@@ -53,6 +53,7 @@ const ENTRIES: &[*const c_void] = &lemon_plugins![
     lemon_vocoder,
     press,
     pulp_filter,
+    ott,
 ];
 
 /// Each one's VST3 copy's class id, by CLAP id: upstream's `Vst3Plugin::VST3_CLASS_ID` (`plugins/*/src/lib.rs`), which
@@ -81,6 +82,7 @@ const VST3_CLASSES: &[(&str, &[u8; 16])] = &[
     ("org.openstudio.citrus", b"LemonStudioCitrs"),
     ("org.openstudio.lemon-drum-sampler", b"LemonStudioDrums"),
     ("org.openstudio.lemon-slicer", b"LemonStudioSlicr"),
+    ("org.openstudio.ott", b"OpenStudioOTT!!!"),
 ];
 
 /// The editor size of a plugin that reports none.
@@ -345,6 +347,7 @@ mod tests {
             row("Lemon Vocoder", "lemon-vocoder", "LemonStudioVocdr"),
             row("Press", "press", "LemonStudioPress"),
             row("Pulp Filter", "pulp-filter", "LemonStudioPulpF"),
+            row("Lemon OTT", "ott", "OpenStudioOTT!!!"),
         ];
         let want: Vec<_> = (want.iter())
             .map(|(n, u, c)| (*n, u.as_str(), c.clone()))
