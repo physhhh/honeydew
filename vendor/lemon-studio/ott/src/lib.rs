@@ -105,9 +105,9 @@ const CONTROLS: [Control; 12] = [
     Control::Knob { id: "out", cx: 188.0, cy: 196.0, r: 34.0, caption: "", bipolar: true },
     Control::Knob { id: "up", cx: 300.0, cy: 288.0, r: 24.0, caption: "", bipolar: false },
     Control::Knob { id: "down", cx: 380.0, cy: 288.0, r: 24.0, caption: "", bipolar: false },
-    Control::Knob { id: "thr_h", cx: 244.0, cy: 64.0, r: 18.0, caption: "", bipolar: true },
-    Control::Knob { id: "thr_m", cx: 244.0, cy: 144.0, r: 18.0, caption: "", bipolar: true },
-    Control::Knob { id: "thr_l", cx: 244.0, cy: 224.0, r: 18.0, caption: "", bipolar: true },
+    Control::Knob { id: "thr_h", cx: 244.0, cy: 64.0, r: 20.0, caption: "", bipolar: true },
+    Control::Knob { id: "thr_m", cx: 244.0, cy: 144.0, r: 20.0, caption: "", bipolar: true },
+    Control::Knob { id: "thr_l", cx: 244.0, cy: 224.0, r: 20.0, caption: "", bipolar: true },
     Control::Knob { id: "gain_h", cx: 456.0, cy: 64.0, r: 22.0, caption: "", bipolar: true },
     Control::Knob { id: "gain_m", cx: 456.0, cy: 144.0, r: 22.0, caption: "", bipolar: true },
     Control::Knob { id: "gain_l", cx: 456.0, cy: 224.0, r: 22.0, caption: "", bipolar: true },
@@ -469,7 +469,7 @@ fn knob(c: &mut Canvas, cx: f32, cy: f32, r: f32, v: f32, bipolar: bool, inside:
     } else if r >= 22.0 {
         Font::new(10).bold()
     } else {
-        Font::new(8).bold()
+        Font::new(9).bold()
     };
     if !title.is_empty() {
         let w = c.text_width(font, title);
@@ -533,7 +533,7 @@ fn editor(c: &mut Canvas, r: Rect, v: &[i32]) {
         .enumerate()
     {
         let cy = 64.0 + i as f32 * 80.0;
-        knob(c, 244.0, cy, 18.0, v[thr].clamp(0, 48) as f32 / 48.0, true, &format!("{:.0}", threshold_db(v[thr].clamp(0, 48))), "THR");
+        knob(c, 244.0, cy, 20.0, v[thr].clamp(0, 48) as f32 / 48.0, true, &format!("{:.0}", threshold_db(v[thr].clamp(0, 48))), "THR");
         knob(c, 456.0, cy, 22.0, (v[gain].clamp(-48, 48) as f32 + 48.0) / 96.0, true, name, "");
     }
     // The amounts under the bars.
