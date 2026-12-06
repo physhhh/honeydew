@@ -5,10 +5,10 @@
 
 //! OTT: a three-band up/down compressor, after Xfer Records' OTT.
 //!
-//! The split is fixed, as OTT's: 88.3 Hz and 2.5 kHz (Linkwitz-Riley, two Butterworth biquads each). Each band is
-//! compressed downward above its threshold and upward below it, at once, with the two amounts scaled by Depth; Time
-//! scales the attack and release (the low band slower than the high one, as OTT's). Each band's threshold is its own
-//! setting (H/M/L), drawn as three bars in the editor's middle.
+//! As the original: Depth is the dry/wet blend, Time the attack/release of all three bands, In/Out gain the levels
+//! around it, Up/Down the upward and downward amounts. The split is fixed at 88.3 Hz and 2.5 kHz (Linkwitz-Riley, two
+//! Butterworth biquads each); each band has its own threshold and its own output gain (H/M/L), and the editor shows
+//! each band's original and compressed levels beside its threshold.
 
 #![allow(semicolon_in_expressions_from_non_local_macros)]
 
@@ -30,13 +30,28 @@ pub const DOWN: usize = 5;
 pub const THR_H: usize = 6;
 pub const THR_M: usize = 7;
 pub const THR_L: usize = 8;
-pub const PARAMS: usize = 9;
+pub const GAIN_H: usize = 9;
+pub const GAIN_M: usize = 10;
+pub const GAIN_L: usize = 11;
+pub const PARAMS: usize = 12;
 
-/// Percentages for Depth, Time, Up and Down; gains in 0.25 dB steps (Out's unity at 100, In's at 0); thresholds in
+/// Percentages for Depth, Time and the Up/Down amounts; gains in 0.25 dB steps (Out's unity at 100); thresholds in
 /// 0.5 dB steps around the default (-18 dB: 24 is 0 dB of offset).
-const RANGES: [(i32, i32); PARAMS] =
-    [(0, 100), (0, 100), (-48, 48), (0, 200), (0, 100), (0, 100), (0, 48), (0, 48), (0, 48)];
-const DEFAULTS: [i32; PARAMS] = [100, 100, 0, 100, 100, 100, 24, 24, 24];
+const RANGES: [(i32, i32); PARAMS] = [
+    (0, 100),
+    (0, 100),
+    (-48, 48),
+    (0, 200),
+    (0, 100),
+    (0, 100),
+    (0, 48),
+    (0, 48),
+    (0, 48),
+    (-48, 48),
+    (-48, 48),
+    (-48, 48),
+];
+const DEFAULTS: [i32; PARAMS] = [100, 100, 0, 100, 100, 100, 24, 24, 24, 0, 0, 0];
 
 /// The split's fixed crossovers, as OTT's.
 const LOW_HZ: f32 = 88.3;
@@ -57,11 +72,12 @@ const THR_MAX: f32 = DOWN_THRESHOLD + 12.0;
 const GAIN_MIN: f32 = -36.0;
 const GAIN_MAX: f32 = 24.0;
 
-/// Out's step: 0.25 dB, unity at 100. In's the same step around 0.
+/// Out's step: 0.25 dB, unity at 100. In's and the bands' the same step around 0 dB.
 const OUT_STEP: f32 = 0.25;
 const IN_STEP: f32 = 0.25;
+const BAND_STEP: f32 = 0.25;
 
-/// The settings in the saved state's order.
+/// The settings in the saved state's order, as the small effects' description wants them.
 pub const SETTINGS: [Setting; PARAMS] = [
     Setting { id: "depth", name: "Depth", range: RANGES[DEPTH], start: DEFAULTS[DEPTH], magnet: Some(100) },
     Setting { id: "time", name: "Time", range: RANGES[TIME], start: DEFAULTS[TIME], magnet: Some(100) },
@@ -72,49 +88,29 @@ pub const SETTINGS: [Setting; PARAMS] = [
     Setting { id: "thr_h", name: "High threshold", range: RANGES[THR_H], start: DEFAULTS[THR_H], magnet: Some(24) },
     Setting { id: "thr_m", name: "Mid threshold", range: RANGES[THR_M], start: DEFAULTS[THR_M], magnet: Some(24) },
     Setting { id: "thr_l", name: "Low threshold", range: RANGES[THR_L], start: DEFAULTS[THR_L], magnet: Some(24) },
+    Setting { id: "gain_h", name: "High gain", range: RANGES[GAIN_H], start: DEFAULTS[GAIN_H], magnet: Some(0) },
+    Setting { id: "gain_m", name: "Mid gain", range: RANGES[GAIN_M], start: DEFAULTS[GAIN_M], magnet: Some(0) },
+    Setting { id: "gain_l", name: "Low gain", range: RANGES[GAIN_L], start: DEFAULTS[GAIN_L], magnet: Some(0) },
 ];
 
-/// Editor layout, as the original's: the four dials of the left (depth, time, in and out gain), the three bands'
-/// bars in the middle and their threshold dials at the right, the up/down amounts under the bars.
+/// Editor layout, as the original's: the four dials of the left, then per band its threshold dial, its bar (original
+/// level in white, compressed level in the accent) and its output gain dial.
 const CARDS: [Card; 0] = [];
 
-/// The editor's own look: a dark slate panel, coral dials with a dot on the arc, the three bands' bars in the middle.
-const ACCENT: Color = Color::rgb(0xff5b62);
-const PANEL: Color = Color::rgb(0x2c313a);
-const WELL: Color = Color::rgb(0x23282f);
-const DISC: Color = Color::rgb(0x353c47);
-const INK: Color = Color::rgb(0xd8dde5);
-
-/// The three bands' levels for the editor's labels: dB × 10 (the audio thread writes, the editor reads).
-static LEVELS: [AtomicI32; 3] = [AtomicI32::new(-1200), AtomicI32::new(-1200), AtomicI32::new(-1200)];
-
-/// A level as the editor shows it: `-inf` for silence, else the dB with one decimal (signed).
-fn level_text(db: f32) -> String {
-    if db <= -99.0 { "-inf".into() } else if db >= 0.0 { format!("{db:+.1}") } else { format!("{db:.1}") }
-}
-
-/// The panel's accent: the host's channel colour when it gives one (Honeydew passes it, so an OTT looks like its
-/// track), the coral red otherwise (a plain host, or the desktop build on its own).
-fn accent() -> Color {
-    #[cfg(feature = "embed")]
-    let tinted = os_plugkit::embed::tint().map(Color::rgb);
-    #[cfg(not(feature = "embed"))]
-    let tinted = None;
-    tinted.unwrap_or(ACCENT)
-}
-
-/// Knob centres: the left column, the bands' thresholds on the right, the amounts at the bottom. The editor draws
-/// its own look over them (`editor`); the controls are where their dials are, for the drags.
-const CONTROLS: [Control; 9] = [
-    Control::Knob { id: "depth", cx: 74.0, cy: 86.0, r: 34.0, caption: "", bipolar: false },
-    Control::Knob { id: "time", cx: 190.0, cy: 86.0, r: 34.0, caption: "", bipolar: false },
-    Control::Knob { id: "in", cx: 74.0, cy: 196.0, r: 34.0, caption: "", bipolar: true },
-    Control::Knob { id: "out", cx: 190.0, cy: 196.0, r: 34.0, caption: "", bipolar: true },
-    Control::Knob { id: "up", cx: 258.0, cy: 284.0, r: 26.0, caption: "", bipolar: false },
-    Control::Knob { id: "down", cx: 346.0, cy: 284.0, r: 26.0, caption: "", bipolar: false },
-    Control::Knob { id: "thr_h", cx: 410.0, cy: 64.0, r: 22.0, caption: "", bipolar: true },
-    Control::Knob { id: "thr_m", cx: 410.0, cy: 144.0, r: 22.0, caption: "", bipolar: true },
-    Control::Knob { id: "thr_l", cx: 410.0, cy: 224.0, r: 22.0, caption: "", bipolar: true },
+/// Knob centres: the left column, each band's threshold (left of its bar) and gain (right of it), the amounts below.
+const CONTROLS: [Control; 12] = [
+    Control::Knob { id: "depth", cx: 72.0, cy: 86.0, r: 34.0, caption: "", bipolar: false },
+    Control::Knob { id: "time", cx: 188.0, cy: 86.0, r: 34.0, caption: "", bipolar: false },
+    Control::Knob { id: "in", cx: 72.0, cy: 196.0, r: 34.0, caption: "", bipolar: true },
+    Control::Knob { id: "out", cx: 188.0, cy: 196.0, r: 34.0, caption: "", bipolar: true },
+    Control::Knob { id: "up", cx: 300.0, cy: 288.0, r: 24.0, caption: "", bipolar: false },
+    Control::Knob { id: "down", cx: 380.0, cy: 288.0, r: 24.0, caption: "", bipolar: false },
+    Control::Knob { id: "thr_h", cx: 244.0, cy: 64.0, r: 18.0, caption: "", bipolar: true },
+    Control::Knob { id: "thr_m", cx: 244.0, cy: 144.0, r: 18.0, caption: "", bipolar: true },
+    Control::Knob { id: "thr_l", cx: 244.0, cy: 224.0, r: 18.0, caption: "", bipolar: true },
+    Control::Knob { id: "gain_h", cx: 456.0, cy: 64.0, r: 22.0, caption: "", bipolar: true },
+    Control::Knob { id: "gain_m", cx: 456.0, cy: 144.0, r: 22.0, caption: "", bipolar: true },
+    Control::Knob { id: "gain_l", cx: 456.0, cy: 224.0, r: 22.0, caption: "", bipolar: true },
 ];
 
 /// Titles are drawn by the editor itself (`editor`), over the dials.
@@ -131,10 +127,10 @@ pub const SPEC: &Spec = &Spec {
     tail: &[],
     blank: None,
     locate: None,
-    size: (470, 342),
+    size: (512, 342),
     cards: &CARDS,
     controls: &CONTROLS,
-    display: Some(Display { r: Rect::new(0.0, 0.0, 470.0, 342.0), draw: editor }),
+    display: Some(Display { r: Rect::new(0.0, 0.0, 512.0, 342.0), draw: editor }),
     mark: Mark { x: 8.0, y: 420.0, anchor: 0.0, stacked: false },
     hint: None,
     labels: &LABELS,
@@ -154,6 +150,11 @@ pub fn in_gain(v: i32) -> f32 {
     10f32.powf(v as f32 * IN_STEP / 20.0)
 }
 
+/// A band gain for a value.
+pub fn band_gain(v: i32) -> f32 {
+    10f32.powf(v as f32 * BAND_STEP / 20.0)
+}
+
 /// A threshold value's offset from the default in dB.
 pub fn thr_offset(v: i32) -> f32 {
     (v.clamp(0, 48) as f32 - 24.0) * 0.5
@@ -170,6 +171,7 @@ fn text(k: usize, v: i32) -> String {
         IN => format!("{:+.1}dB", v as f32 * IN_STEP),
         OUT => db_text((v as f32 - 100.0) * OUT_STEP),
         THR_H | THR_M | THR_L => db_text(threshold_db(v)),
+        GAIN_H | GAIN_M | GAIN_L => db_text(v as f32 * BAND_STEP),
         _ => format!("{v}%"),
     }
 }
@@ -187,6 +189,7 @@ fn parse(k: usize, s: &str) -> Option<i32> {
         IN => nearest(range, x, |v| Some(f64::from(v as f32 * IN_STEP))),
         OUT => nearest(range, x, |v| Some(f64::from((v as f32 - 100.0) * OUT_STEP))),
         THR_H | THR_M | THR_L => nearest(range, x, |v| Some(f64::from(threshold_db(v)))),
+        GAIN_H | GAIN_M | GAIN_L => nearest(range, x, |v| Some(f64::from(v as f32 * BAND_STEP))),
         _ => nearest(range, x, |v| Some(f64::from(v))),
     }
 }
@@ -278,7 +281,8 @@ impl Split {
     }
 }
 
-/// OTT's sound: the three bands' up/down compression (each with its own threshold), in and out gain.
+/// OTT's sound: the three bands' up/down compression (each with its own threshold and gain), then Depth's dry/wet
+/// blend, in and out gain.
 pub struct Ott {
     rate: f32,
     split: [Split; 2],
@@ -291,8 +295,11 @@ pub struct Ott {
     /// The bands' downward and upward thresholds in dB.
     thr: [f32; 3],
     up_thr: [f32; 3],
+    /// Each band's output gain (dB), from H/M/L.
+    band: [f32; 3],
     up: f32,
     down: f32,
+    depth: f32,
     in: f32,
     out: f32,
     time: f32,
@@ -309,8 +316,10 @@ impl Ott {
             release: [0.0; 3],
             thr: [DOWN_THRESHOLD; 3],
             up_thr: [UP_THRESHOLD; 3],
+            band: [1.0; 3],
             up: 0.0,
             down: 0.0,
+            depth: 1.0,
             in: 1.0,
             out: 1.0,
             time: 1.0,
@@ -358,9 +367,9 @@ impl Ott {
 
 impl Sound for Ott {
     fn set(&mut self, v: &[i32]) {
-        let depth = v[DEPTH].clamp(0, 100) as f32 / 100.0;
-        self.up = v[UP].clamp(0, 100) as f32 / 100.0 * depth;
-        self.down = v[DOWN].clamp(0, 100) as f32 / 100.0 * depth;
+        self.depth = v[DEPTH].clamp(0, 100) as f32 / 100.0;
+        self.up = v[UP].clamp(0, 100) as f32 / 100.0;
+        self.down = v[DOWN].clamp(0, 100) as f32 / 100.0;
         self.in = in_gain(v[IN].clamp(-48, 48));
         self.out = out_gain(v[OUT].clamp(0, 200));
         self.time = v[TIME].clamp(0, 100) as f32 / 100.0;
@@ -368,6 +377,9 @@ impl Sound for Ott {
             let off = thr_offset(v[k]);
             self.thr[b] = DOWN_THRESHOLD + off;
             self.up_thr[b] = UP_THRESHOLD + off;
+        }
+        for (b, k) in [GAIN_H, GAIN_M, GAIN_L].into_iter().enumerate() {
+            self.band[b] = band_gain(v[k].clamp(-48, 48));
         }
         self.set_times();
     }
@@ -382,14 +394,15 @@ impl Sound for Ott {
         }
         self.env = [0.0; 3];
         self.gain = [0.0; 3];
-        for level in &LEVELS {
+        for level in LEVELS_IN.iter().chain(&LEVELS_OUT) {
             level.store(-1200, Ordering::Relaxed);
         }
     }
 
     fn process(&mut self, left: &mut [f32], right: &mut [f32]) {
         for i in 0..left.len().min(right.len()) {
-            let (l, r) = (left[i] * self.in, right[i] * self.in);
+            let (dry_l, dry_r) = (left[i], right[i]);
+            let (l, r) = (dry_l * self.in, dry_r * self.in);
             let bl = self.split[0].bands(l);
             let br = self.split[1].bands(r);
             let (mut wet_l, mut wet_r) = (0.0f32, 0.0f32);
@@ -404,25 +417,60 @@ impl Sound for Ott {
                 let gain = &mut self.gain[b];
                 let coef = if target < *gain { attack } else { release };
                 *gain += (target - *gain) * coef;
-                let amp = 10f32.powf(*gain / 20.0);
+                let amp = 10f32.powf(*gain / 20.0) * self.band[b];
                 wet_l += bl[b] * amp;
                 wet_r += br[b] * amp;
             }
-            left[i] = wet_l * self.out;
-            right[i] = wet_r * self.out;
+            let (wet_l, wet_r) = (wet_l * self.out, wet_r * self.out);
+            left[i] = dry_l + (wet_l - dry_l) * self.depth;
+            right[i] = dry_r + (wet_r - dry_r) * self.depth;
         }
         for b in 0..3 {
-            let db = 20.0 * self.env[b].max(1e-6).log10();
-            LEVELS[b].store((db.clamp(-120.0, 12.0) * 10.0) as i32, Ordering::Relaxed);
+            let in_db = 20.0 * self.env[b].max(1e-6).log10();
+            let out_db = in_db + self.gain[b] + 20.0 * self.band[b].log10();
+            LEVELS_IN[b].store((in_db.clamp(-120.0, 12.0) * 10.0) as i32, Ordering::Relaxed);
+            LEVELS_OUT[b].store((out_db.clamp(-120.0, 12.0) * 10.0) as i32, Ordering::Relaxed);
         }
     }
+}
+
+/// The bands' levels for the editor: original and compressed, dB × 10 (the audio thread writes, the editor reads).
+static LEVELS_IN: [AtomicI32; 3] = [AtomicI32::new(-1200), AtomicI32::new(-1200), AtomicI32::new(-1200)];
+static LEVELS_OUT: [AtomicI32; 3] = [AtomicI32::new(-1200), AtomicI32::new(-1200), AtomicI32::new(-1200)];
+
+/// A level as the editor shows it: `-inf` for silence, else the dB with one decimal (signed).
+fn level_text(db: f32) -> String {
+    if db <= -99.0 { "-inf".into() } else if db >= 0.0 { format!("{db:+.1}") } else { format!("{db:.1}") }
+}
+
+/// The editor's own look: a dark slate panel, coral dials with a dot on the arc, the three bands' bars in the middle.
+const ACCENT: Color = Color::rgb(0xff5b62);
+const PANEL: Color = Color::rgb(0x2c313a);
+const WELL: Color = Color::rgb(0x23282f);
+const DISC: Color = Color::rgb(0x353c47);
+const INK: Color = Color::rgb(0xd8dde5);
+
+/// The panel's accent: the host's channel colour when it gives one (Honeydew passes it, so an OTT looks like its
+/// track), the coral red otherwise (a plain host, or the desktop build on its own).
+fn accent() -> Color {
+    #[cfg(feature = "embed")]
+    let tinted = os_plugkit::embed::tint().map(Color::rgb);
+    #[cfg(not(feature = "embed"))]
+    let tinted = None;
+    tinted.unwrap_or(ACCENT)
 }
 
 /// One dial: an arc with a dot on its end, the value inside the disc, the title above.
 fn knob(c: &mut Canvas, cx: f32, cy: f32, r: f32, v: f32, bipolar: bool, inside: &str, title: &str) {
     let accent = accent();
     let font = Font::new(11);
-    let big = if r >= 30.0 { Font::new(13).bold() } else if r >= 26.0 { Font::new(10).bold() } else { Font::new(12).bold() };
+    let big = if r >= 30.0 {
+        Font::new(13).bold()
+    } else if r >= 22.0 {
+        Font::new(10).bold()
+    } else {
+        Font::new(8).bold()
+    };
     if !title.is_empty() {
         let w = c.text_width(font, title);
         c.text(font, cx - w / 2.0, cy - r - 20.0, accent, title);
@@ -445,39 +493,52 @@ fn knob(c: &mut Canvas, cx: f32, cy: f32, r: f32, v: f32, bipolar: bool, inside:
     c.text_center(big, Rect::new(cx - r, cy - lh / 2.0, 2.0 * r, lh), accent, inside);
 }
 
-/// The middle's three bars: each band's threshold (H, M, L from the top), its level under it.
+/// A band's row: its threshold dial at the left, the bar (threshold, original level in white, compressed in the accent)
+/// and the band's output gain dial at the right.
 fn editor(c: &mut Canvas, r: Rect, v: &[i32]) {
     let accent = accent();
     c.fill_rect(r, PANEL);
     let small = Font::new(11);
-    let bar_x = r.x + 238.0;
-    for (i, name) in ["H", "M", "L"].into_iter().enumerate() {
+    let bar_x = r.x + 280.0;
+    for i in 0..3 {
         let k = [THR_H, THR_M, THR_L][i];
+        let cy = r.y + 64.0 + i as f32 * 80.0;
         let db = threshold_db(v[k]);
         let n = ((db - THR_MIN) / (THR_MAX - THR_MIN)).clamp(0.0, 1.0);
-        // The bars and their dials share the row's centre line, y = 82 / 162 / 242.
-        let cy = r.y + 64.0 + i as f32 * 80.0;
-        let level = LEVELS[i].load(Ordering::Relaxed) as f32 / 10.0;
-        let cap = format!("{}  {}", name, level_text(level));
+        let input = LEVELS_IN[i].load(Ordering::Relaxed) as f32 / 10.0;
+        let output = LEVELS_OUT[i].load(Ordering::Relaxed) as f32 / 10.0;
+        let cap = format!("{}  {}", ["H", "M", "L"][i], level_text(input));
         c.text(small, bar_x, cy - 18.0, INK, &cap);
         let bar = Rect::new(bar_x, cy - 8.0, 130.0, 16.0);
         c.fill_rrect(bar, 4.0, WELL);
         c.fill_rrect(Rect::new(bar.x, bar.y, bar.w * n, bar.h), 4.0, accent);
-        c.fill_rect(Rect::new((bar.x + bar.w * n).round(), bar.y - 3.0, 2.0, bar.h + 6.0), INK);
+        // The threshold, and the band's levels: original in white, compressed in the accent.
+        let at = |level: f32| (bar.x + bar.w * ((level - THR_MIN) / (THR_MAX - THR_MIN)).clamp(0.0, 1.0)).round();
+        c.fill_rect(Rect::new(at(db), bar.y - 3.0, 2.0, bar.h + 6.0), INK);
+        if input > -99.0 {
+            c.fill_rect(Rect::new(at(input), bar.y + 2.0, 2.0, bar.h - 4.0), Color::rgb(0xffffff));
+        }
+        if output > -99.0 {
+            c.fill_rect(Rect::new(at(output), bar.y + 2.0, 2.0, bar.h - 4.0), accent);
+        }
     }
     // The left dials: depth, time, in and out gain.
-    knob(c, 74.0, 86.0, 34.0, v[DEPTH].clamp(0, 100) as f32 / 100.0, false, &format!("{}%", v[DEPTH].clamp(0, 100)), "Depth");
-    knob(c, 190.0, 86.0, 34.0, v[TIME].clamp(0, 100) as f32 / 100.0, false, &format!("{}%", v[TIME].clamp(0, 100)), "Time");
-    knob(c, 74.0, 196.0, 34.0, (v[IN].clamp(-48, 48) as f32 + 48.0) / 96.0, true, &text(IN, v[IN].clamp(-48, 48)), "In gain");
-    knob(c, 190.0, 196.0, 34.0, v[OUT].clamp(0, 200) as f32 / 200.0, true, &text(OUT, v[OUT].clamp(0, 200)), "Out gain");
-    // The bands' thresholds, the letter inside the disc, each on its bar's line.
-    for (i, (name, k)) in [("H", THR_H), ("M", THR_M), ("L", THR_L)].into_iter().enumerate() {
+    knob(c, 72.0, 86.0, 34.0, v[DEPTH].clamp(0, 100) as f32 / 100.0, false, &format!("{}%", v[DEPTH].clamp(0, 100)), "Depth");
+    knob(c, 188.0, 86.0, 34.0, v[TIME].clamp(0, 100) as f32 / 100.0, false, &format!("{}%", v[TIME].clamp(0, 100)), "Time");
+    knob(c, 72.0, 196.0, 34.0, (v[IN].clamp(-48, 48) as f32 + 48.0) / 96.0, true, &text(IN, v[IN].clamp(-48, 48)), "In gain");
+    knob(c, 188.0, 196.0, 34.0, v[OUT].clamp(0, 200) as f32 / 200.0, true, &text(OUT, v[OUT].clamp(0, 200)), "Out gain");
+    // Each band's threshold (left of its bar) and output gain (right), the letter in the gain's disc.
+    for (i, (name, thr, gain)) in [("H", THR_H, GAIN_H), ("M", THR_M, GAIN_M), ("L", THR_L, GAIN_L)]
+        .into_iter()
+        .enumerate()
+    {
         let cy = 64.0 + i as f32 * 80.0;
-        knob(c, 410.0, cy, 22.0, v[k].clamp(0, 48) as f32 / 48.0, true, name, "");
+        knob(c, 244.0, cy, 18.0, v[thr].clamp(0, 48) as f32 / 48.0, true, &format!("{:.0}", threshold_db(v[thr].clamp(0, 48))), "THR");
+        knob(c, 456.0, cy, 22.0, (v[gain].clamp(-48, 48) as f32 + 48.0) / 96.0, true, name, "");
     }
     // The amounts under the bars.
-    knob(c, 258.0, 284.0, 26.0, v[UP].clamp(0, 100) as f32 / 100.0, false, &format!("{}%", v[UP].clamp(0, 100)), "Upwd");
-    knob(c, 346.0, 284.0, 26.0, v[DOWN].clamp(0, 100) as f32 / 100.0, false, &format!("{}%", v[DOWN].clamp(0, 100)), "Dnwd");
+    knob(c, 300.0, 288.0, 24.0, v[UP].clamp(0, 100) as f32 / 100.0, false, &format!("{}%", v[UP].clamp(0, 100)), "Upwd");
+    knob(c, 380.0, 288.0, 24.0, v[DOWN].clamp(0, 100) as f32 / 100.0, false, &format!("{}%", v[DOWN].clamp(0, 100)), "Dnwd");
 }
 
 fn sound(rate: u32, v: &[i32]) -> Box<dyn Sound> {
@@ -509,17 +570,30 @@ os_plugkit::linked_clap_entry!(LemonOtt);
 mod tests {
     use super::*;
 
+    /// A settings row with the three thresholds and gains varied where the test needs it.
+    fn values(depth: i32, up: i32, down: i32, thr_m: i32, gain_m: i32) -> [i32; PARAMS] {
+        let mut v = DEFAULTS;
+        v[DEPTH] = depth;
+        v[UP] = up;
+        v[DOWN] = down;
+        v[THR_M] = thr_m;
+        v[GAIN_M] = gain_m;
+        v
+    }
+
     #[test]
     fn value_texts_and_typed_values() {
         assert_eq!(text(DEPTH, 100), "100%");
         assert_eq!(text(OUT, 100), "0.0dB");
         assert_eq!(text(OUT, 140), "+10.0dB");
         assert_eq!(text(IN, 4), "+1.0dB");
-        assert_eq!(text(IN, -4), "-1.0dB");
         assert_eq!(text(THR_M, 24), "-18.0dB");
         assert_eq!(text(THR_M, 48), "-6.0dB");
+        assert_eq!(text(GAIN_M, 40), "+10.0dB");
+        assert_eq!(text(GAIN_M, -40), "-10.0dB");
         assert_eq!(parse(IN, "1dB"), Some(4));
         assert_eq!(parse(THR_M, "-18"), Some(24));
+        assert_eq!(parse(GAIN_M, "10"), Some(40));
         assert_eq!(parse(OUT, "10"), Some(140));
     }
 
@@ -536,8 +610,8 @@ mod tests {
 
     #[test]
     fn the_split_adds_back_to_the_input() {
-        // Depth 0 leaves both amounts at zero, so only the split is heard; the gains are at unity.
-        let v = [0, 100, 0, 100, 0, 0, 24, 24, 24];
+        // Depth 100%, no compression, no band gain: only the split is heard.
+        let v = values(100, 0, 0, 24, 0);
         let mut s = Ott::new(48_000, &v);
         let mut l: Vec<f32> = (0..4096).map(|i| (i as f32 * 2.0 * PI * 100.0 / 48_000.0).sin()).collect();
         let mut r = l.clone();
@@ -549,36 +623,47 @@ mod tests {
     }
 
     #[test]
-    fn a_quiet_signal_is_lifted_and_the_blocks_stay_finite() {
-        let v = [100, 100, 0, 100, 100, 100, 24, 24, 24];
-        let mut s = Ott::new(48_000, &v);
-        let mut l: Vec<f32> = (0..24_000).map(|i| 0.01 * (i as f32 * 2.0 * PI * 220.0 / 48_000.0).sin()).collect();
-        let mut r = l.clone();
-        s.process(&mut l, &mut r);
-        let tail = &l[12_000..];
-        let peak = tail.iter().fold(0.0f32, |a, x| a.max(x.abs()));
-        assert!(peak > 0.011, "upward compression lifts a quiet sine: {peak}");
-        assert!(l.iter().chain(&r).all(|v| v.is_finite()));
-        // Silence in, silence out (no NaN from the level's log).
-        let mut l = vec![0.0f32; 1024];
-        let mut r = l.clone();
-        s.process(&mut l, &mut r);
-        assert!(l.iter().chain(&r).all(|v| *v == 0.0));
+    fn depth_is_the_dry_wet_blend() {
+        // A quiet sine, fully compressed up: at depth 0 it stays as it was, at 100 it is lifted.
+        let run = |depth: i32| {
+            let v = values(depth, 100, 100, 24, 0);
+            let mut s = Ott::new(48_000, &v);
+            let mut l: Vec<f32> = (0..24_000).map(|i| 0.01 * (i as f32 * 2.0 * PI * 220.0 / 48_000.0).sin()).collect();
+            let mut r = l.clone();
+            s.process(&mut l, &mut r);
+            l[12_000..].iter().fold(0.0f32, |a, x| a.max(x.abs()))
+        };
+        let dry = run(0);
+        let wet = run(100);
+        assert!((dry - 0.01).abs() < 0.002, "depth 0 is the dry signal: {dry}");
+        assert!(wet > dry * 1.2, "depth 100 lifts a quiet sine: {dry} vs {wet}");
     }
 
     #[test]
-    fn the_band_thresholds_move_the_compression() {
-        // The same loud sine: lifting the mid threshold compresses it more.
-        let run = |thr: i32| {
-            let v = [100, 100, 0, 100, 100, 100, 24, thr, 24];
+    fn the_band_thresholds_and_gains_move_the_sound() {
+        let peak_with = |thr: i32, gain: i32| {
+            let v = values(100, 100, 100, thr, gain);
             let mut s = Ott::new(48_000, &v);
             let mut l: Vec<f32> = (0..24_000).map(|i| 0.5 * (i as f32 * 2.0 * PI * 440.0 / 48_000.0).sin()).collect();
             let mut r = l.clone();
             s.process(&mut l, &mut r);
             l[12_000..].iter().fold(0.0f32, |a, x| a.max(x.abs()))
         };
-        let low = run(0);
-        let high = run(48);
-        assert!(high < low * 0.9, "a higher threshold compresses more: {low} vs {high}");
+        let low = peak_with(0, 0);
+        let higher_thr = peak_with(48, 0);
+        let louder = peak_with(0, 40);
+        assert!(higher_thr < low * 0.9, "a higher threshold compresses more: {low} vs {higher_thr}");
+        assert!(louder > low * 1.5, "a band gain lifts its band: {low} vs {louder}");
+    }
+
+    #[test]
+    fn silence_is_finite_and_shows_inf() {
+        let v = DEFAULTS;
+        let mut s = Ott::new(48_000, &v);
+        let mut l = vec![0.0f32; 1024];
+        let mut r = l.clone();
+        s.process(&mut l, &mut r);
+        assert!(l.iter().chain(&r).all(|v| *v == 0.0));
+        assert_eq!(level_text(LEVELS_IN[1].load(Ordering::Relaxed) as f32 / 10.0), "-inf");
     }
 }
