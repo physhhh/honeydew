@@ -97,15 +97,15 @@ fn accent() -> Color {
 /// Knob centres: the left column, the bands' thresholds on the right, the amounts at the bottom. The editor draws
 /// its own look over them (`editor`); the controls are where their dials are, for the drags.
 const CONTROLS: [Control; 9] = [
-    Control::Knob { id: "depth", cx: 88.0, cy: 104.0, r: 34.0, caption: "", bipolar: false },
-    Control::Knob { id: "time", cx: 204.0, cy: 104.0, r: 34.0, caption: "", bipolar: false },
-    Control::Knob { id: "in", cx: 88.0, cy: 214.0, r: 34.0, caption: "", bipolar: true },
-    Control::Knob { id: "out", cx: 204.0, cy: 214.0, r: 34.0, caption: "", bipolar: true },
-    Control::Knob { id: "up", cx: 272.0, cy: 302.0, r: 26.0, caption: "", bipolar: false },
-    Control::Knob { id: "down", cx: 360.0, cy: 302.0, r: 26.0, caption: "", bipolar: false },
-    Control::Knob { id: "thr_h", cx: 424.0, cy: 88.0, r: 32.0, caption: "", bipolar: true },
-    Control::Knob { id: "thr_m", cx: 424.0, cy: 168.0, r: 32.0, caption: "", bipolar: true },
-    Control::Knob { id: "thr_l", cx: 424.0, cy: 248.0, r: 32.0, caption: "", bipolar: true },
+    Control::Knob { id: "depth", cx: 74.0, cy: 86.0, r: 34.0, caption: "", bipolar: false },
+    Control::Knob { id: "time", cx: 190.0, cy: 86.0, r: 34.0, caption: "", bipolar: false },
+    Control::Knob { id: "in", cx: 74.0, cy: 196.0, r: 34.0, caption: "", bipolar: true },
+    Control::Knob { id: "out", cx: 190.0, cy: 196.0, r: 34.0, caption: "", bipolar: true },
+    Control::Knob { id: "up", cx: 258.0, cy: 284.0, r: 26.0, caption: "", bipolar: false },
+    Control::Knob { id: "down", cx: 346.0, cy: 284.0, r: 26.0, caption: "", bipolar: false },
+    Control::Knob { id: "thr_h", cx: 410.0, cy: 64.0, r: 22.0, caption: "", bipolar: true },
+    Control::Knob { id: "thr_m", cx: 410.0, cy: 144.0, r: 22.0, caption: "", bipolar: true },
+    Control::Knob { id: "thr_l", cx: 410.0, cy: 224.0, r: 22.0, caption: "", bipolar: true },
 ];
 
 /// Titles are drawn by the editor itself (`editor`), over the dials.
@@ -406,22 +406,25 @@ impl Sound for Ott {
 fn knob(c: &mut Canvas, cx: f32, cy: f32, r: f32, v: f32, bipolar: bool, inside: &str, title: &str) {
     let accent = accent();
     let font = Font::new(11);
-    let big = if r < 30.0 { Font::new(11).bold() } else { Font::new(13).bold() };
+    let big = if r >= 30.0 { Font::new(13).bold() } else if r >= 26.0 { Font::new(10).bold() } else { Font::new(12).bold() };
     if !title.is_empty() {
         let w = c.text_width(font, title);
         c.text(font, cx - w / 2.0, cy - r - 20.0, accent, title);
     }
-    let lw = 6.0;
+    // The ring: nearly all the way round, as the reference's, with a dot at the value's end.
+    let lw = if r < 26.0 { 6.0 } else { 7.0 };
     let ring = r - lw / 2.0;
-    let (start, sweep) = (0.75 * PI, 1.5 * PI);
+    let (start, sweep) = (2.0 * PI / 3.0, 5.0 * PI / 3.0);
     c.arc(cx, cy, ring, start, sweep, lw, WELL);
     let a0 = if bipolar { start + sweep / 2.0 } else { start };
     let a = start + sweep * v.clamp(0.0, 1.0);
     if (a - a0).abs() > 0.02 {
         c.arc(cx, cy, ring, a0.min(a), (a - a0).abs(), lw, accent);
     }
-    c.fill_circle(cx + ring * a.cos(), cy + ring * a.sin(), 4.5, accent);
-    c.fill_circle(cx, cy, r - lw - 2.0, DISC);
+    c.fill_circle(cx + ring * a.cos(), cy + ring * a.sin(), 5.0, accent);
+    let disc = r - lw - 2.0;
+    c.fill_circle(cx, cy, disc, DISC);
+    c.stroke_circle(cx, cy, disc - 0.5, 1.0, WELL);
     let lh = c.line_height(big);
     c.text_center(big, Rect::new(cx - r, cy - lh / 2.0, 2.0 * r, lh), accent, inside);
 }
@@ -431,31 +434,33 @@ fn editor(c: &mut Canvas, r: Rect, v: &[i32]) {
     let accent = accent();
     c.fill_rect(r, PANEL);
     let small = Font::new(11);
+    let bar_x = r.x + 238.0;
     for (i, name) in ["H", "M", "L"].into_iter().enumerate() {
         let k = [THR_H, THR_M, THR_L][i];
         let db = threshold_db(v[k]);
         let n = ((db - THR_MIN) / (THR_MAX - THR_MIN)).clamp(0.0, 1.0);
-        let y = r.y + 54.0 + i as f32 * 80.0;
+        // The bars and their dials share the row's centre line, y = 82 / 162 / 242.
+        let cy = r.y + 64.0 + i as f32 * 80.0;
         let cap = format!("{}  {:.1}", name, db);
-        c.text(small, r.x + 252.0, y, INK, &cap);
-        let bar = Rect::new(r.x + 252.0, y + 20.0, 130.0, 16.0);
+        c.text(small, bar_x, cy - 18.0, INK, &cap);
+        let bar = Rect::new(bar_x, cy - 8.0, 130.0, 16.0);
         c.fill_rrect(bar, 4.0, WELL);
         c.fill_rrect(Rect::new(bar.x, bar.y, bar.w * n, bar.h), 4.0, accent);
         c.fill_rect(Rect::new((bar.x + bar.w * n).round(), bar.y - 3.0, 2.0, bar.h + 6.0), INK);
     }
     // The left dials: depth, time, in and out gain.
-    knob(c, 88.0, 104.0, 34.0, v[DEPTH].clamp(0, 200) as f32 / 200.0, false, &format!("{}%", v[DEPTH].clamp(0, 200)), "Depth");
-    knob(c, 204.0, 104.0, 34.0, v[TIME].clamp(0, 200) as f32 / 200.0, false, &format!("{}%", v[TIME].clamp(0, 200)), "Time");
-    knob(c, 88.0, 214.0, 34.0, (v[IN].clamp(-48, 48) as f32 + 48.0) / 96.0, true, &text(IN, v[IN].clamp(-48, 48)), "In gain");
-    knob(c, 204.0, 214.0, 34.0, v[OUT].clamp(0, 200) as f32 / 200.0, true, &text(OUT, v[OUT].clamp(0, 200)), "Out gain");
-    // The bands' thresholds, the letter inside the disc.
+    knob(c, 74.0, 86.0, 34.0, v[DEPTH].clamp(0, 200) as f32 / 200.0, false, &format!("{}%", v[DEPTH].clamp(0, 200)), "Depth");
+    knob(c, 190.0, 86.0, 34.0, v[TIME].clamp(0, 200) as f32 / 200.0, false, &format!("{}%", v[TIME].clamp(0, 200)), "Time");
+    knob(c, 74.0, 196.0, 34.0, (v[IN].clamp(-48, 48) as f32 + 48.0) / 96.0, true, &text(IN, v[IN].clamp(-48, 48)), "In gain");
+    knob(c, 190.0, 196.0, 34.0, v[OUT].clamp(0, 200) as f32 / 200.0, true, &text(OUT, v[OUT].clamp(0, 200)), "Out gain");
+    // The bands' thresholds, the letter inside the disc, each on its bar's line.
     for (i, (name, k)) in [("H", THR_H), ("M", THR_M), ("L", THR_L)].into_iter().enumerate() {
-        let cy = 88.0 + i as f32 * 80.0;
-        knob(c, 424.0, cy, 32.0, v[k].clamp(0, 48) as f32 / 48.0, true, name, "");
+        let cy = 64.0 + i as f32 * 80.0;
+        knob(c, 410.0, cy, 22.0, v[k].clamp(0, 48) as f32 / 48.0, true, name, "");
     }
     // The amounts under the bars.
-    knob(c, 272.0, 302.0, 26.0, v[UP].clamp(0, 200) as f32 / 200.0, false, &format!("{}%", v[UP].clamp(0, 200)), "Upwd");
-    knob(c, 360.0, 302.0, 26.0, v[DOWN].clamp(0, 200) as f32 / 200.0, false, &format!("{}%", v[DOWN].clamp(0, 200)), "Dnwd");
+    knob(c, 258.0, 284.0, 26.0, v[UP].clamp(0, 200) as f32 / 200.0, false, &format!("{}%", v[UP].clamp(0, 200)), "Upwd");
+    knob(c, 346.0, 284.0, 26.0, v[DOWN].clamp(0, 200) as f32 / 200.0, false, &format!("{}%", v[DOWN].clamp(0, 200)), "Dnwd");
 }
 
 fn sound(rate: u32, v: &[i32]) -> Box<dyn Sound> {
