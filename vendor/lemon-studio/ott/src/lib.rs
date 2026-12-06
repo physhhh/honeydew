@@ -13,6 +13,7 @@
 #![allow(semicolon_in_expressions_from_non_local_macros)]
 
 use std::f32::consts::{FRAC_1_SQRT_2, PI};
+use std::sync::atomic::{AtomicI32, Ordering};
 
 use lemon_small_fx::params::{leading_number, nearest};
 use lemon_small_fx::{Card, Control, Display, Kind, Mark, Setting, SmallFx, Sound, Spec};
@@ -34,7 +35,7 @@ pub const PARAMS: usize = 9;
 /// Percentages for Depth, Time, Up and Down; gains in 0.25 dB steps (Out's unity at 100, In's at 0); thresholds in
 /// 0.5 dB steps around the default (-18 dB: 24 is 0 dB of offset).
 const RANGES: [(i32, i32); PARAMS] =
-    [(0, 200), (0, 200), (-48, 48), (0, 200), (0, 200), (0, 200), (0, 48), (0, 48), (0, 48)];
+    [(0, 100), (0, 100), (-48, 48), (0, 200), (0, 100), (0, 100), (0, 48), (0, 48), (0, 48)];
 const DEFAULTS: [i32; PARAMS] = [100, 100, 0, 100, 100, 100, 24, 24, 24];
 
 /// The split's fixed crossovers, as OTT's.
@@ -83,6 +84,14 @@ const PANEL: Color = Color::rgb(0x2c313a);
 const WELL: Color = Color::rgb(0x23282f);
 const DISC: Color = Color::rgb(0x353c47);
 const INK: Color = Color::rgb(0xd8dde5);
+
+/// The three bands' levels for the editor's labels: dB × 10 (the audio thread writes, the editor reads).
+static LEVELS: [AtomicI32; 3] = [AtomicI32::new(-1200), AtomicI32::new(-1200), AtomicI32::new(-1200)];
+
+/// A level as the editor shows it: `-inf` for silence, else the dB with one decimal (signed).
+fn level_text(db: f32) -> String {
+    if db <= -99.0 { "-inf".into() } else if db >= 0.0 { format!("{db:+.1}") } else { format!("{db:.1}") }
+}
 
 /// The panel's accent: the host's channel colour when it gives one (Honeydew passes it, so an OTT looks like its
 /// track), the coral red otherwise (a plain host, or the desktop build on its own).
@@ -349,12 +358,12 @@ impl Ott {
 
 impl Sound for Ott {
     fn set(&mut self, v: &[i32]) {
-        let depth = v[DEPTH].clamp(0, 200) as f32 / 100.0;
-        self.up = v[UP].clamp(0, 200) as f32 / 100.0 * depth;
-        self.down = v[DOWN].clamp(0, 200) as f32 / 100.0 * depth;
+        let depth = v[DEPTH].clamp(0, 100) as f32 / 100.0;
+        self.up = v[UP].clamp(0, 100) as f32 / 100.0 * depth;
+        self.down = v[DOWN].clamp(0, 100) as f32 / 100.0 * depth;
         self.in = in_gain(v[IN].clamp(-48, 48));
         self.out = out_gain(v[OUT].clamp(0, 200));
-        self.time = v[TIME].clamp(0, 200) as f32 / 100.0;
+        self.time = v[TIME].clamp(0, 100) as f32 / 100.0;
         for (b, k) in [THR_H, THR_M, THR_L].into_iter().enumerate() {
             let off = thr_offset(v[k]);
             self.thr[b] = DOWN_THRESHOLD + off;
@@ -373,6 +382,9 @@ impl Sound for Ott {
         }
         self.env = [0.0; 3];
         self.gain = [0.0; 3];
+        for level in &LEVELS {
+            level.store(-1200, Ordering::Relaxed);
+        }
     }
 
     fn process(&mut self, left: &mut [f32], right: &mut [f32]) {
@@ -398,6 +410,10 @@ impl Sound for Ott {
             }
             left[i] = wet_l * self.out;
             right[i] = wet_r * self.out;
+        }
+        for b in 0..3 {
+            let db = 20.0 * self.env[b].max(1e-6).log10();
+            LEVELS[b].store((db.clamp(-120.0, 12.0) * 10.0) as i32, Ordering::Relaxed);
         }
     }
 }
@@ -441,7 +457,8 @@ fn editor(c: &mut Canvas, r: Rect, v: &[i32]) {
         let n = ((db - THR_MIN) / (THR_MAX - THR_MIN)).clamp(0.0, 1.0);
         // The bars and their dials share the row's centre line, y = 82 / 162 / 242.
         let cy = r.y + 64.0 + i as f32 * 80.0;
-        let cap = format!("{}  {:.1}", name, db);
+        let level = LEVELS[i].load(Ordering::Relaxed) as f32 / 10.0;
+        let cap = format!("{}  {}", name, level_text(level));
         c.text(small, bar_x, cy - 18.0, INK, &cap);
         let bar = Rect::new(bar_x, cy - 8.0, 130.0, 16.0);
         c.fill_rrect(bar, 4.0, WELL);
@@ -449,8 +466,8 @@ fn editor(c: &mut Canvas, r: Rect, v: &[i32]) {
         c.fill_rect(Rect::new((bar.x + bar.w * n).round(), bar.y - 3.0, 2.0, bar.h + 6.0), INK);
     }
     // The left dials: depth, time, in and out gain.
-    knob(c, 74.0, 86.0, 34.0, v[DEPTH].clamp(0, 200) as f32 / 200.0, false, &format!("{}%", v[DEPTH].clamp(0, 200)), "Depth");
-    knob(c, 190.0, 86.0, 34.0, v[TIME].clamp(0, 200) as f32 / 200.0, false, &format!("{}%", v[TIME].clamp(0, 200)), "Time");
+    knob(c, 74.0, 86.0, 34.0, v[DEPTH].clamp(0, 100) as f32 / 100.0, false, &format!("{}%", v[DEPTH].clamp(0, 100)), "Depth");
+    knob(c, 190.0, 86.0, 34.0, v[TIME].clamp(0, 100) as f32 / 100.0, false, &format!("{}%", v[TIME].clamp(0, 100)), "Time");
     knob(c, 74.0, 196.0, 34.0, (v[IN].clamp(-48, 48) as f32 + 48.0) / 96.0, true, &text(IN, v[IN].clamp(-48, 48)), "In gain");
     knob(c, 190.0, 196.0, 34.0, v[OUT].clamp(0, 200) as f32 / 200.0, true, &text(OUT, v[OUT].clamp(0, 200)), "Out gain");
     // The bands' thresholds, the letter inside the disc, each on its bar's line.
@@ -459,8 +476,8 @@ fn editor(c: &mut Canvas, r: Rect, v: &[i32]) {
         knob(c, 410.0, cy, 22.0, v[k].clamp(0, 48) as f32 / 48.0, true, name, "");
     }
     // The amounts under the bars.
-    knob(c, 258.0, 284.0, 26.0, v[UP].clamp(0, 200) as f32 / 200.0, false, &format!("{}%", v[UP].clamp(0, 200)), "Upwd");
-    knob(c, 346.0, 284.0, 26.0, v[DOWN].clamp(0, 200) as f32 / 200.0, false, &format!("{}%", v[DOWN].clamp(0, 200)), "Dnwd");
+    knob(c, 258.0, 284.0, 26.0, v[UP].clamp(0, 100) as f32 / 100.0, false, &format!("{}%", v[UP].clamp(0, 100)), "Upwd");
+    knob(c, 346.0, 284.0, 26.0, v[DOWN].clamp(0, 100) as f32 / 100.0, false, &format!("{}%", v[DOWN].clamp(0, 100)), "Dnwd");
 }
 
 fn sound(rate: u32, v: &[i32]) -> Box<dyn Sound> {
