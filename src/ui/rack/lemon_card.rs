@@ -50,6 +50,8 @@ const TYPE_IN_W: f32 = 140.0;
 pub(crate) struct LemonCard {
     /// The editor shown ([`plugins::lemon_editor`]).
     editor: embed::Parent,
+    /// The channel colour last given to the editor (`embed::set_ink`).
+    ink: u32,
     texture: Option<TextureHandle>,
     /// The frame shown, its size in pixels and when it came.
     version: u64,
@@ -116,6 +118,7 @@ pub(crate) fn show(
     plugin: &Builtin,
     card: &mut LemonCard,
     m: &Metrics,
+    ink: Color32,
 ) -> bool {
     let ctx = ui.ctx().clone();
     let ppp = ctx.pixels_per_point();
@@ -135,6 +138,12 @@ pub(crate) fn show(
             editor,
             ..LemonCard::default()
         };
+    }
+    // The plugin draws in the channel's colour, as its card's frame does (OTT).
+    let rgb = (u32::from(ink.r()) << 16) | (u32::from(ink.g()) << 8) | u32::from(ink.b());
+    if card.ink != rgb {
+        embed::set_ink(editor, rgb);
+        card.ink = rgb;
     }
     let size = shown_size(Some(card), plugin);
     let rect = Rect::from_min_size(

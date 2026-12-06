@@ -968,6 +968,10 @@ mod gui {
 
         fn paint(&mut self) {
             self.dirty = false;
+            // Honeydew (vendored change): the card's channel colour, for a plugin that draws in it (OTT).
+            if let Some(rgb) = os_plugkit::embed::ink(self.win.id()) {
+                os_plugkit::embed::set_tint(rgb);
+            }
             self.logic.paint(&mut self.canvas, &self.palette);
             self.buf.resize((self.size.0 * self.size.1) as usize, 0);
             self.canvas.copy_to_xrgb(&mut self.buf);

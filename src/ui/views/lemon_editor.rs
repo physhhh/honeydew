@@ -68,7 +68,16 @@ pub fn show(
         .fade_in(false)
         .show(&ctx, |ui| {
             ui.allocate_exact_size(screen.size(), Sense::hover());
-            running = lemon_card::show(ui, rect, ch.id, module, plugin, &mut state.card, m);
+            running = lemon_card::show(
+                ui,
+                rect,
+                ch.id,
+                module,
+                plugin,
+                &mut state.card,
+                m,
+                crate::theme::channel_color(ch.hue, &app.cx.theme).to_color32(),
+            );
             // The busy screen's abort: a `background` disc, the X in `text`.
             let x = filled_circle_button(ui, id.with("close"), disc.center(), disc.width(), bg);
             draw_icon(

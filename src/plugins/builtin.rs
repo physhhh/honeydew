@@ -347,7 +347,7 @@ mod tests {
             row("Lemon Vocoder", "lemon-vocoder", "LemonStudioVocdr"),
             row("Press", "press", "LemonStudioPress"),
             row("Pulp Filter", "pulp-filter", "LemonStudioPulpF"),
-            row("Lemon OTT", "ott", "OpenStudioOTT!!!"),
+            row("OTT", "ott", "OpenStudioOTT!!!"),
         ];
         let want: Vec<_> = (want.iter())
             .map(|(n, u, c)| (*n, u.as_str(), c.clone()))

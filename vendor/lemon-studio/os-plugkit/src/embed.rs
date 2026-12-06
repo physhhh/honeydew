@@ -119,6 +119,8 @@ struct Inner {
     locked: bool,
     frame: Frame,
     size: (u32, u32),
+    /// The colour the host draws this editor's card with (a channel's), 0xRRGGBB; 0 = none given.
+    ink: u32,
     modal: Option<Pending>,
     replay: Option<Replay>,
 }
@@ -217,6 +219,39 @@ pub fn backing_scale(parent: Parent) -> f32 {
     SCALES.lock().unwrap_or_else(|e| e.into_inner()).get(&parent).copied().unwrap_or(1.0)
 }
 
+/// Honeydew (vendored addition): the colour the host draws editor `parent`'s channel in, as 0xRRGGBB; the plugin draws
+/// its editor with it so a card looks like its channel. The editors of a channel each get its own. 0 = none.
+pub fn set_ink(parent: Parent, rgb: u32) {
+    if let Some(state) = get(parent) {
+        let mut i = state.lock();
+        if i.ink != rgb {
+            i.ink = rgb;
+            i.events.push_back(Input::Expose);
+        }
+    }
+}
+
+/// Plugins: the host's colour for editor `parent` ([`set_ink`]), or `None` when the host gave none (a plain host).
+pub fn ink(parent: Parent) -> Option<u32> {
+    get(parent).map(|s| s.lock().ink).filter(|&c| c != 0)
+}
+
+thread_local! {
+    /// The colour of the editor painting on this thread (each editor runs on one, so it is that editor's).
+    static TINT: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
+}
+
+/// Editor: the colour this thread's editor draws in (its host's channel colour), before a frame's paint.
+pub fn set_tint(rgb: u32) {
+    TINT.with(|t| t.set(rgb));
+}
+
+/// Editor: [`set_tint`]'s colour, if one was given.
+pub fn tint() -> Option<u32> {
+    let v = TINT.with(|t| t.get());
+    (v != 0).then_some(v)
+}
+
 /// Opens editor `parent`, `size` device pixels, and runs `run` with its window until it waits for input.
 pub fn spawn(parent: Parent, size: (u32, u32), slot: &Slot, run: impl FnOnce(Window) + Send + 'static) -> Option<EditorThread> {
     let state = Arc::new(State::default());
@@ -261,6 +296,11 @@ pub struct Window {
 }
 
 impl Window {
+    /// The handle the host opened this editor for (its [`ink`] is the channel's colour).
+    pub fn id(&self) -> Parent {
+        self.id
+    }
+
     /// No input is waiting: a good moment to paint.
     pub fn idle(&self) -> bool {
         self.state.lock().events.is_empty()

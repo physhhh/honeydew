@@ -2461,7 +2461,7 @@ impl RackPanel {
                 lemon_card::paint(ui, content, state);
                 return edits;
             }
-            let running = lemon_card::show(ui, content, self.channel_id, id, plugin, state, m);
+            let running = lemon_card::show(ui, content, self.channel_id, id, plugin, state, m, ink);
             self.lemon_wheel |= lemon_card::over(state);
             if running {
                 edits.sample = lemon_card::wants_file(state);
