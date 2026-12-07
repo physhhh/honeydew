@@ -89,6 +89,16 @@ pub struct VitalParams {
 
     #[id = "poly"]
     pub polyphony: FloatParam,
+    #[id = "f1on"]
+    pub filter1_on: FloatParam,
+    #[id = "f2on"]
+    pub filter2_on: FloatParam,
+    #[id = "o1dst"]
+    pub osc1_destination: FloatParam,
+    #[id = "o2dst"]
+    pub osc2_destination: FloatParam,
+    #[id = "o3dst"]
+    pub osc3_destination: FloatParam,
 }
 
 impl Default for VitalParams {
@@ -130,6 +140,11 @@ impl Default for VitalParams {
             env1_sustain: linear("Env 1 Sustain", 0.8, 0.0, 1.0),
             env1_release: linear("Env 1 Release", 0.3, 0.0, 1.0),
             polyphony: linear("Polyphony", 16.0, 1.0, 32.0),
+            filter1_on: linear("Filter 1 On", 0.0, 0.0, 1.0),
+            filter2_on: linear("Filter 2 On", 0.0, 0.0, 1.0),
+            osc1_destination: linear("Osc 1 Destination", 0.0, 0.0, 3.0),
+            osc2_destination: linear("Osc 2 Destination", 0.0, 0.0, 3.0),
+            osc3_destination: linear("Osc 3 Destination", 0.0, 0.0, 3.0),
         }
     }
 }
@@ -170,7 +185,8 @@ impl VitalParams {
         ];
         for i in 0..2 {
             // Vital's init patch leaves both filters off; their knobs stay neutral until an on-switch exists.
-            engine.set(if i == 0 { "filter_1_on" } else { "filter_2_on" }, 0.0);
+            let on = if i == 0 { v(&self.filter1_on) } else { v(&self.filter2_on) };
+            engine.set(if i == 0 { "filter_1_on" } else { "filter_2_on" }, if on > 0.5 { 1.0 } else { 0.0 });
             for j in 0..4 {
                 engine.set(FILTER_NAMES[i][j], v(filter_values[i][j]));
             }
@@ -180,6 +196,9 @@ impl VitalParams {
         engine.set("env_1_sustain", v(&self.env1_sustain));
         engine.set("env_1_release", seconds(&self.env1_release));
         engine.set("polyphony", v(&self.polyphony));
+        engine.set("osc_1_destination", v(&self.osc1_destination));
+        engine.set("osc_2_destination", v(&self.osc2_destination));
+        engine.set("osc_3_destination", v(&self.osc3_destination));
     }
 }
 

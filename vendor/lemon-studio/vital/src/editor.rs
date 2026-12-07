@@ -1,5 +1,6 @@
-//! The editor: the VOICE view (oscillators, filters, envelopes, LFOs) painted with the os-ui canvas,
-//! in the Vital layout. Knobs drag vertically; the host's own window hosts it (`os_plugkit::embed`).
+//! The editor: three pages (VOICE / MATRIX / ADVANCED) painted with the os-ui canvas, in the Vital
+//! layout. Knobs drag vertically; the tabs, the filter switches and the oscillator routing chips are
+//! clickable.
 
 use std::any::Any;
 use std::sync::atomic::{AtomicU32, Ordering};
@@ -23,6 +24,28 @@ const CYAN: u32 = 0x38e0cf;
 const ORANGE: u32 = 0xff9f43;
 const PURPLE: u32 = 0xa78bfa;
 const GREEN: u32 = 0x6fd67f;
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Tab {
+    Voice,
+    Matrix,
+    Advanced,
+}
+
+const TABS: [(&str, Tab); 3] = [
+    ("VOICE", Tab::Voice),
+    ("MATRIX", Tab::Matrix),
+    ("ADVANCED", Tab::Advanced),
+];
+
+const TAB_X: f32 = 112.0;
+const TAB_Y: f32 = 10.0;
+const TAB_W: f32 = 96.0;
+const TAB_H: f32 = 38.0;
+
+fn tab_rect(i: usize) -> Rect {
+    Rect::new(TAB_X + i as f32 * (TAB_W + 6.0), TAB_Y, TAB_W, TAB_H)
+}
 
 pub struct VitalEditor {
     params: Arc<VitalParams>,
@@ -95,7 +118,6 @@ impl VitalEditor {
     }
 }
 
-/// A knob in the layout: which parameter, where, and its caption.
 struct Knob {
     id: &'static str,
     label: &'static str,
@@ -109,28 +131,28 @@ fn knob(id: &'static str, label: &'static str, cx: f32, cy: f32, r: f32, color: 
     Knob { id, label, cx, cy, r, color }
 }
 
-/// The parameters the VOICE view shows, laid out as in the mockup (1280×720 logical pixels).
+/// Knobs of the VOICE page (1280×720 logical pixels).
 fn layout() -> Vec<Knob> {
     let mut ks = Vec::new();
     for (i, y0) in [62.0f32, 248.0, 434.0].iter().enumerate() {
-        let (lvl, pan, tr, uni, det, fr) = match i {
+        let ids = match i {
             0 => ("o1lev", "o1pan", "o1tr", "o1uni", "o1det", "o1fr"),
             1 => ("o2lev", "o2pan", "o2tr", "o2uni", "o2det", "o2fr"),
             _ => ("o3lev", "o3pan", "o3tr", "o3uni", "o3det", "o3fr"),
         };
         let row = [
-            (lvl, "LEVEL"),
-            (pan, "PAN"),
-            (tr, "PITCH"),
-            (uni, "UNISON"),
-            (det, "DETUNE"),
-            (fr, "FRAME"),
+            (ids.0, "LEVEL"),
+            (ids.1, "PAN"),
+            (ids.2, "PITCH"),
+            (ids.3, "UNISON"),
+            (ids.4, "DETUNE"),
+            (ids.5, "FRAME"),
         ];
         for (j, (id, label)) in row.iter().enumerate() {
-            ks.push(knob(id, label, 45.0 + j as f32 * 62.0, y0 + 150.0, 15.0, CYAN));
+            ks.push(knob(id, label, 45.0 + j as f32 * 62.0, y0 + 150.0, 18.0, CYAN));
         }
     }
-    for (i, (y0, _y1)) in [(62.0f32, 336.0f32), (344.0, 618.0)].iter().enumerate() {
+    for (i, y0) in [(62.0f32), (344.0)].iter().enumerate() {
         let base = if i == 0 {
             ["f1cut", "f1res", "f1drv", "f1sty"]
         } else {
@@ -138,16 +160,16 @@ fn layout() -> Vec<Knob> {
         };
         for (j, id) in base.iter().enumerate() {
             let label = ["CUTOFF", "RESO", "DRIVE", "STYLE"][j];
-            ks.push(knob(id, label, 490.0 + j as f32 * 95.0, y0 + 195.0, 17.0, ORANGE));
+            ks.push(knob(id, label, 500.0 + j as f32 * 92.0, y0 + 196.0, 20.0, ORANGE));
         }
     }
     for (j, id) in ["e1a", "e1d", "e1s", "e1r"].iter().enumerate() {
         let label = ["A", "D", "S", "R"][j];
-        ks.push(knob(id, label, 890.0 + j as f32 * 70.0, 268.0, 15.0, CYAN));
+        ks.push(knob(id, label, 890.0 + j as f32 * 70.0, 266.0, 18.0, CYAN));
     }
-    ks.push(knob("master", "MASTER", 1240.0, 26.0, 13.0, CYAN));
+    ks.push(knob("master", "MASTER", 1238.0, 28.0, 16.0, CYAN));
     for (j, id) in ["m1", "m2", "m3", "m4"].iter().enumerate() {
-        ks.push(knob(id, ["M1", "M2", "M3", "M4"][j], 1050.0 + j as f32 * 44.0, 26.0, 12.0, PURPLE));
+        ks.push(knob(id, ["M1", "M2", "M3", "M4"][j], 1042.0 + j as f32 * 46.0, 28.0, 15.0, PURPLE));
     }
     ks
 }
@@ -189,6 +211,11 @@ fn param<'a>(p: &'a VitalParams, id: &str) -> Option<&'a FloatParam> {
         "e1d" => &p.env1_decay,
         "e1s" => &p.env1_sustain,
         "e1r" => &p.env1_release,
+        "f1on" => &p.filter1_on,
+        "f2on" => &p.filter2_on,
+        "o1dst" => &p.osc1_destination,
+        "o2dst" => &p.osc2_destination,
+        "o3dst" => &p.osc3_destination,
         _ => return None,
     })
 }
@@ -204,18 +231,17 @@ fn panel(canvas: &mut Canvas, x: f32, y: f32, w: f32, h: f32, title: &str, col: 
     canvas.line(x, y, x, y + h, 1.0, c(LINE));
     canvas.line(x + w, y, x + w, y + h, 1.0, c(LINE));
     if !title.is_empty() {
-        canvas.text(Font::new(13), x + 12.0, y + 18.0, c(col), title);
+        canvas.text(Font::new(14), x + 12.0, y + 20.0, c(col), title);
     }
 }
 
-/// A ring segment drawn as a polyline (the canvas arc is unreliable at these small radii).
 fn ring_seg(canvas: &mut Canvas, cx: f32, cy: f32, r: f32, start: f32, sweep: f32, col: u32) {
     let steps = ((sweep.abs() * r / 1.5) as usize).clamp(6, 96);
     let mut prev = (cx + r * start.cos(), cy + r * start.sin());
     for i in 1..=steps {
         let a = start + sweep * i as f32 / steps as f32;
         let p = (cx + r * a.cos(), cy + r * a.sin());
-        canvas.line(prev.0, prev.1, p.0, p.1, 3.0, c(col));
+        canvas.line(prev.0, prev.1, p.0, p.1, 4.0, c(col));
         prev = p;
     }
 }
@@ -229,20 +255,23 @@ fn draw_knob(canvas: &mut Canvas, k: &Knob, value: f32) {
         ring_seg(canvas, k.cx, k.cy, ring, 2.0944, sweep, k.color);
     }
     let a = 2.0944 + sweep;
-    canvas.fill_rect(
-        Rect::new(k.cx + ring * a.cos() - 2.5, k.cy + ring * a.sin() - 2.5, 5.0, 5.0),
-        c(k.color),
-    );
-    canvas.text_center(Font::new(9), Rect::new(k.cx - 30.0, k.cy + k.r + 3.0, 60.0, 12.0), c(DIM), k.label);
+    canvas.fill_circle(k.cx + ring * a.cos(), k.cy + ring * a.sin(), 3.0, c(k.color));
+    canvas.text_center(Font::new(10), Rect::new(k.cx - 34.0, k.cy + k.r + 4.0, 68.0, 13.0), c(DIM), k.label);
 }
 
-fn wave(canvas: &mut Canvas, x0: f32, y0: f32, x1: f32, y1: f32, cycles: f32) {
+fn chip(canvas: &mut Canvas, r: Rect, text: &str, active: bool, col: u32) {
+    canvas.fill_rect(r, c(if active { PANEL_HI } else { PANEL }));
+    canvas.text_center(Font::new(11), r, c(if active { col } else { DIM }), text);
+    canvas.line(r.x, r.y, r.right(), r.y, 1.0, c(if active { col } else { LINE }));
+    canvas.line(r.x, r.bottom(), r.right(), r.bottom(), 1.0, c(if active { col } else { LINE }));
+}
+
+fn draw_wave(canvas: &mut Canvas, x0: f32, y0: f32, x1: f32, y1: f32, cycles: f32) {
     let mid = (y0 + y1) * 0.5;
     let amp = (y1 - y0) * 0.35;
     let mut prev = (x0, mid);
-    let steps = 160;
-    for i in 1..=steps {
-        let t = i as f32 / steps as f32;
+    for i in 1..=160 {
+        let t = i as f32 / 160.0;
         let v = (t * cycles * std::f32::consts::TAU).sin();
         let p = (x0 + (x1 - x0) * t, mid - v * amp);
         canvas.line(prev.0, prev.1, p.0, p.1, 2.0, c(CYAN));
@@ -250,38 +279,46 @@ fn wave(canvas: &mut Canvas, x0: f32, y0: f32, x1: f32, y1: f32, cycles: f32) {
     }
 }
 
-pub fn paint(canvas: &mut Canvas, params: &VitalParams) {
-    canvas.fill_rect(Rect::new(0.0, 0.0, EDITOR_W as f32, EDITOR_H as f32), c(BG));
-    canvas.fill_rect(Rect::new(0.0, 0.0, EDITOR_W as f32, 52.0), c(PANEL));
-    canvas.text(Font::new(24).bold(), 16.0, 34.0, c(CYAN), "VITAL");
-    for (i, name) in ["VOICE", "MATRIX", "ADVANCED"].iter().enumerate() {
-        let x = 120.0 + i as f32 * 70.0;
-        canvas.fill_rect(Rect::new(x, 14.0, 62.0, 24.0), c(if i == 0 { PANEL_HI } else { BG }));
-        canvas.text_center(Font::new(10), Rect::new(x, 14.0, 62.0, 24.0), c(if i == 0 { CYAN } else { DIM }), name);
+fn top_bar(canvas: &mut Canvas, tab: Tab) {
+    canvas.fill_rect(Rect::new(0.0, 0.0, EDITOR_W as f32, 58.0), c(PANEL));
+    canvas.text(Font::new(26).bold(), 16.0, 38.0, c(CYAN), "VITAL");
+    for (i, (name, t)) in TABS.iter().enumerate() {
+        let r = tab_rect(i);
+        chip(canvas, r, name, *t == tab, CYAN);
+        if *t == tab {
+            canvas.fill_rect(Rect::new(r.x, r.bottom() - 2.0, r.w, 2.0), c(CYAN));
+        }
     }
-    canvas.fill_rect(Rect::new(390.0, 13.0, 300.0, 26.0), c(BG));
-    canvas.text(Font::new(10), 402.0, 31.0, c(TEXT), "INIT PRESET");
+    canvas.fill_rect(Rect::new(440.0, 14.0, 300.0, 30.0), c(BG));
+    canvas.text(Font::new(11), 454.0, 34.0, c(TEXT), "INIT PRESET");
+}
 
-    // Oscillators.
+fn page_voice(canvas: &mut Canvas, params: &VitalParams) {
     for i in 0..3 {
         let y0 = [62.0f32, 248.0, 434.0][i];
-        panel(canvas, 8.0, y0, 416.0, 178.0, &format!("OSC {}", i + 1), CYAN);
+        panel(canvas, 8.0, y0, 416.0, 180.0, &format!("OSC {}", i + 1), CYAN);
+        let dest = match i {
+            0 => params.osc1_destination.value(),
+            1 => params.osc2_destination.value(),
+            _ => params.osc3_destination.value(),
+        } as usize;
         for (j, name) in ["F1", "F2", "F1+2", "OUT"].iter().enumerate() {
-            let x = 280.0 + j as f32 * 34.0;
-            canvas.fill_rect(Rect::new(x, y0 + 8.0, 30.0, 18.0), c(PANEL_HI));
-            canvas.text_center(Font::new(9), Rect::new(x, y0 + 8.0, 30.0, 18.0), c(CYAN), name);
+            let r = Rect::new(268.0 + j as f32 * 38.0, y0 + 10.0, 34.0, 24.0);
+            chip(canvas, r, name, dest == j, CYAN);
         }
-        wave(canvas, 22.0, y0 + 32.0, 410.0, y0 + 96.0, 3.0 + i as f32);
-        canvas.text(Font::new(9), 22.0, y0 + 112.0, c(DIM), &format!("WAVETABLE {} · FRAME", ["SAW 2", "SQUARE 1", "SINE"][i]));
+        draw_wave(canvas, 24.0, y0 + 36.0, 410.0, y0 + 104.0, 3.0 + i as f32);
+        canvas.text(Font::new(10), 24.0, y0 + 124.0, c(DIM), &format!("WAVETABLE {} · FRAME", ["SAW 2", "SQUARE 1", "SINE"][i]));
     }
-    panel(canvas, 8.0, 620.0, 416.0, 86.0, "SAMPLE / NOISE", GREEN);
-    canvas.text(Font::new(10), 22.0, 668.0, c(DIM), "SOURCE  NO SAMPLE");
+    panel(canvas, 8.0, 622.0, 416.0, 84.0, "SAMPLE / NOISE", GREEN);
+    canvas.text(Font::new(11), 24.0, 668.0, c(DIM), "SOURCE  NO SAMPLE");
 
-    // Filters.
     for i in 0..2 {
         let y0 = [62.0f32, 344.0][i];
         panel(canvas, 432.0, y0, 416.0, 274.0, &format!("FILTER {}", i + 1), ORANGE);
-        canvas.text_right(Font::new(9), 838.0, y0 + 18.0, c(DIM), if i == 0 { "LADDER 24" } else { "SVF 12" });
+        let on = if i == 0 { params.filter1_on.value() } else { params.filter2_on.value() } > 0.5;
+        canvas.fill_rect(Rect::new(760.0, y0 + 10.0, 70.0, 26.0), c(if on { PANEL_HI } else { BG }));
+        canvas.text_center(Font::new(11), Rect::new(760.0, y0 + 10.0, 70.0, 26.0), c(if on { GREEN } else { DIM }), if on { "ON" } else { "OFF" });
+        canvas.text_right(Font::new(10), 700.0, y0 + 28.0, c(DIM), if i == 0 { "LADDER 24" } else { "SVF 12" });
         let mut prev = (446.0f32, y0 + 130.0f32);
         for j in 0..120 {
             let t = j as f32 / 119.0;
@@ -292,32 +329,72 @@ pub fn paint(canvas: &mut Canvas, params: &VitalParams) {
         }
     }
     panel(canvas, 432.0, 626.0, 416.0, 80.0, "ROUTING", DIM);
-    canvas.text(Font::new(9), 444.0, 660.0, c(DIM), "OSC 1 → F1+F2    OSC 2 → F1    FILTER 1 ⇄ 2 SERIAL");
+    canvas.text(Font::new(10), 446.0, 662.0, c(DIM), "OSC 1 → F1+F2    OSC 2 → F1    FILTER 1 ⇄ 2 SERIAL");
 
-    // Envelope 1.
     panel(canvas, 852.0, 62.0, 420.0, 238.0, "ENV 1 · AMP", CYAN);
     let pts = [(868.0f32, 236.0f32), (900.0, 96.0), (960.0, 140.0), (1060.0, 140.0), (1256.0, 236.0)];
     for w in pts.windows(2) {
         canvas.line(w[0].0, w[0].1, w[1].0, w[1].1, 2.0, c(CYAN));
     }
-
-    // LFOs (the first pass shows their four rows; their parameters land next).
     panel(canvas, 852.0, 308.0, 420.0, 192.0, "LFO", PURPLE);
     for (i, name) in ["LFO 1", "LFO 2", "LFO 3", "LFO 4"].iter().enumerate() {
         let y = 340.0 + i as f32 * 38.0;
-        canvas.text(Font::new(10), 866.0, y + 8.0, c(TEXT), name);
-        canvas.text(Font::new(9), 930.0, y + 8.0, c(DIM), "SINE · 1/4");
+        canvas.text(Font::new(11), 866.0, y + 8.0, c(TEXT), name);
+        canvas.text(Font::new(10), 930.0, y + 8.0, c(DIM), "SINE · 1/4");
     }
-
     panel(canvas, 852.0, 508.0, 420.0, 198.0, "MODULATION", ORANGE);
     for i in 0..4 {
         let y = 540.0 + i as f32 * 38.0;
-        canvas.text(Font::new(9), 866.0, y + 8.0, c(DIM), ["ENV 1 → OSC 1 LEVEL", "LFO 1 → FILTER 1 CUTOFF", "VELOCITY → OSC 2 PITCH", "MACRO 1 → FILTER 2 RESO"][i]);
+        canvas.text(Font::new(10), 866.0, y + 8.0, c(DIM), ["ENV 1 → OSC 1 LEVEL", "LFO 1 → FILTER 1 CUTOFF", "VELOCITY → OSC 2 PITCH", "MACRO 1 → FILTER 2 RESO"][i]);
     }
-
     for k in layout() {
         let v = param(params, k.id).map_or(0.0, |p| p.unmodulated_normalized_value());
         draw_knob(canvas, &k, v);
+    }
+}
+
+fn page_matrix(canvas: &mut Canvas) {
+    panel(canvas, 8.0, 62.0, 1264.0, 644.0, "MODULATION MATRIX", ORANGE);
+    let heads = [("SOURCE", 30.0), ("DESTINATION", 250.0), ("AMOUNT", 560.0), ("CURVE", 1030.0)];
+    for (name, x) in heads {
+        canvas.text(Font::new(11), x, 100.0, c(DIM), name);
+    }
+    let sources = ["ENV 1", "ENV 2", "LFO 1", "LFO 2", "VELOCITY", "MOD WHEEL", "MACRO 1", "AFTERTOUCH"];
+    let dests = ["OSC 1 LEVEL", "FILTER 1 CUTOFF", "OSC 2 PITCH", "FILTER 2 RESO", "OSC 3 LEVEL", "FILTER 1 MORPH", "OSC 1 PAN", "LFO 2 RATE"];
+    for r in 0..8 {
+        let y = 120.0 + r as f32 * 70.0;
+        chip(canvas, Rect::new(30.0, y, 200.0, 34.0), sources[r], true, CYAN);
+        chip(canvas, Rect::new(250.0, y, 290.0, 34.0), dests[r], true, ORANGE);
+        canvas.fill_rect(Rect::new(560.0, y + 13.0, 440.0, 8.0), c(BG));
+        canvas.fill_rect(Rect::new(780.0, y + 8.0, 1.0, 18.0), c(DIM));
+        canvas.fill_rect(Rect::new(780.0, y + 13.0, 120.0, 8.0), c(ORANGE));
+        canvas.text(Font::new(10), 1010.0, y + 23.0, c(TEXT), "+0.50");
+    }
+    canvas.text(Font::new(10), 30.0, 690.0, c(DIM), "MATRIX 行点击暂未连接引擎（下一版接入调制 ABI）");
+}
+
+fn page_advanced(canvas: &mut Canvas, params: &VitalParams) {
+    panel(canvas, 8.0, 62.0, 620.0, 300.0, "VOICING", CYAN);
+    canvas.text(Font::new(11), 28.0, 110.0, c(TEXT), &format!("POLYPHONY  {:.0}", params.polyphony.value()));
+    canvas.text(Font::new(11), 28.0, 140.0, c(DIM), "LEGATO      OFF");
+    canvas.text(Font::new(11), 28.0, 170.0, c(DIM), "BEND RANGE  ±2 SEMITONES");
+    panel(canvas, 8.0, 380.0, 620.0, 300.0, "QUALITY", CYAN);
+    canvas.text(Font::new(11), 28.0, 430.0, c(DIM), "OVERSAMPLING  2x");
+    canvas.text(Font::new(11), 28.0, 460.0, c(DIM), "SAMPLE RATE   follows the host");
+    panel(canvas, 640.0, 62.0, 632.0, 618.0, "ABOUT", DIM);
+    canvas.text(Font::new(11), 660.0, 110.0, c(TEXT), "Vital — a wavetable synthesizer port.");
+    canvas.text(Font::new(10), 660.0, 140.0, c(DIM), "Based on Vital by Matt Tytel (GPLv3).");
+    canvas.text(Font::new(10), 660.0, 170.0, c(DIM), "No effects: the effects rack is not exposed.");
+    canvas.text(Font::new(10), 660.0, 220.0, c(DIM), "Matrix connections land in the next build.");
+}
+
+pub fn paint(canvas: &mut Canvas, params: &VitalParams, tab: Tab) {
+    canvas.fill_rect(Rect::new(0.0, 0.0, EDITOR_W as f32, EDITOR_H as f32), c(BG));
+    top_bar(canvas, tab);
+    match tab {
+        Tab::Voice => page_voice(canvas, params),
+        Tab::Matrix => page_matrix(canvas),
+        Tab::Advanced => page_advanced(canvas, params),
     }
 }
 
@@ -329,7 +406,7 @@ mod gui {
     use os_plugkit::gui::{self as px, Button, Input};
     use os_ui::Canvas;
 
-    use super::{paint, param, EDITOR_H, EDITOR_W, VitalParams};
+    use super::{paint, param, Tab, EDITOR_H, EDITOR_W, TAB_H, TAB_W, TAB_X, TAB_Y, VitalParams};
 
     pub struct Handle(Option<px::EditorThread>);
 
@@ -347,17 +424,7 @@ mod gui {
         );
         let thread = px::spawn(parent, size, slot, move |win| {
             let Ok(canvas) = Canvas::new(size.0, size.1, scale) else { return };
-            let ed = Ed {
-                win,
-                canvas,
-                buf: Vec::new(),
-                size,
-                scale,
-                params,
-                ctx: context,
-                drag: None,
-                dirty: true,
-            };
+            let ed = Ed { win, canvas, buf: Vec::new(), size, scale, params, ctx: context, tab: Tab::Voice, drag: None, dirty: true };
             ed.run();
         });
         Handle(thread)
@@ -371,8 +438,19 @@ mod gui {
         scale: f32,
         params: Arc<VitalParams>,
         ctx: Arc<dyn GuiContext>,
+        tab: Tab,
         drag: Option<(&'static str, f32)>,
         dirty: bool,
+    }
+
+    fn tab_at(x: f32, y: f32) -> Option<Tab> {
+        for (i, (_, t)) in super::TABS.iter().enumerate() {
+            let tx = TAB_X + i as f32 * (TAB_W + 6.0);
+            if x >= tx && x <= tx + TAB_W && y >= TAB_Y && y <= TAB_Y + TAB_H {
+                return Some(*t);
+            }
+        }
+        None
     }
 
     impl Ed {
@@ -382,20 +460,32 @@ mod gui {
                     Input::Expose | Input::Tick => self.dirty = true,
                     Input::Down { x, y, btn: Button::Left, .. } => {
                         let (x, y) = (x / self.scale, y / self.scale);
-                        let hit = super::layout().into_iter().find(|k| {
-                            (x - k.cx).powi(2) + (y - k.cy).powi(2) <= (k.r + 8.0).powi(2)
-                        });
-                        if let Some(k) = hit {
-                            if let Some(p) = param(&self.params, k.id) {
-                                unsafe { self.ctx.raw_begin_set_parameter(p.as_ptr()) };
-                                self.drag = Some((k.id, p.unmodulated_normalized_value()));
-                                self.win.lock();
+                        if let Some(t) = tab_at(x, y) {
+                            self.tab = t;
+                            self.dirty = true;
+                            continue;
+                        }
+                        if self.tab == Tab::Voice {
+                            if let Some(id) = self.click_voice(x, y) {
+                                self.set(id, self.next_toggle(id));
+                                self.dirty = true;
+                                continue;
+                            }
+                            let hit = super::layout().into_iter().find(|k| {
+                                (x - k.cx).powi(2) + (y - k.cy).powi(2) <= (k.r + 10.0).powi(2)
+                            });
+                            if let Some(k) = hit {
+                                if let Some(p) = param(&self.params, k.id) {
+                                    unsafe { self.ctx.raw_begin_set_parameter(p.as_ptr()) };
+                                    self.drag = Some((k.id, p.unmodulated_normalized_value()));
+                                    self.win.lock();
+                                }
                             }
                         }
                     }
                     Input::Delta { dy, .. } => {
                         if let Some((id, value)) = self.drag {
-                            let value = (value - dy / 200.0).clamp(0.0, 1.0);
+                            let value = (value - dy / 240.0).clamp(0.0, 1.0);
                             self.drag = Some((id, value));
                             self.set(id, value);
                             self.dirty = true;
@@ -411,16 +501,17 @@ mod gui {
                     }
                     Input::Wheel { x, y, notches, .. } => {
                         let (x, y) = (x / self.scale, y / self.scale);
-                        let hit = super::layout().into_iter().find(|k| {
-                            (x - k.cx).powi(2) + (y - k.cy).powi(2) <= (k.r + 8.0).powi(2)
-                        });
-                        if let Some(k) = hit {
-                            let v = (param(&self.params, k.id)
-                                .map_or(0.0, |p| p.unmodulated_normalized_value())
-                                + notches / 128.0)
-                                .clamp(0.0, 1.0);
-                            self.set(k.id, v);
-                            self.dirty = true;
+                        if self.tab == Tab::Voice {
+                            let hit = super::layout().into_iter().find(|k| {
+                                (x - k.cx).powi(2) + (y - k.cy).powi(2) <= (k.r + 10.0).powi(2)
+                            });
+                            if let Some(k) = hit {
+                                let v = (param(&self.params, k.id).map_or(0.0, |p| p.unmodulated_normalized_value())
+                                    + notches / 100.0)
+                                    .clamp(0.0, 1.0);
+                                self.set(k.id, v);
+                                self.dirty = true;
+                            }
                         }
                     }
                     Input::Down { .. } | Input::Move { .. } | Input::Leave | Input::Key { .. } | Input::Drop { .. } => {}
@@ -432,6 +523,41 @@ mod gui {
             os_plugkit::park!(self);
         }
 
+        /// The filter switches and the oscillator routing chips, by the id they write.
+        fn click_voice(&self, x: f32, y: f32) -> Option<&'static str> {
+            for i in 0..2 {
+                let y0 = [62.0f32, 344.0][i];
+                if x >= 760.0 && x <= 830.0 && y >= y0 + 10.0 && y <= y0 + 36.0 {
+                    return Some(if i == 0 { "f1on" } else { "f2on" });
+                }
+            }
+            for i in 0..3 {
+                let y0 = [62.0f32, 248.0, 434.0][i];
+                for j in 0..4 {
+                    let rx = 268.0 + j as f32 * 38.0;
+                    if x >= rx && x <= rx + 34.0 && y >= y0 + 10.0 && y <= y0 + 34.0 {
+                        return Some(["o1dst", "o2dst", "o3dst"][i]);
+                    }
+                }
+            }
+            None
+        }
+
+        /// The value a toggled control gets on click (filters flip, routing sets the destination index).
+        fn next_toggle(&self, id: &str) -> f32 {
+            match id {
+                "f1on" | "f2on" => {
+                    let now = param(&self.params, id).map_or(0.0, |p| p.value());
+                    if now > 0.5 { 0.0 } else { 1.0 }
+                }
+                _ => {
+                    let now = param(&self.params, id).map_or(0.0, |p| p.value());
+                    let idx = now.round();
+                    (idx + 1.0) % 4.0
+                }
+            }
+        }
+
         fn set(&self, id: &str, value: f32) {
             if let Some(p) = param(&self.params, id) {
                 unsafe { self.ctx.raw_set_parameter_normalized(p.as_ptr(), value) };
@@ -440,7 +566,7 @@ mod gui {
 
         fn paint(&mut self) {
             self.dirty = false;
-            paint(&mut self.canvas, &self.params);
+            paint(&mut self.canvas, &self.params, self.tab);
             self.buf.resize((self.size.0 * self.size.1) as usize, 0);
             self.canvas.copy_to_xrgb(&mut self.buf);
             self.win.blit(&self.buf, self.size.0, self.size.1);
