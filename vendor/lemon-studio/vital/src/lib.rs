@@ -12,11 +12,13 @@ use std::sync::Arc;
 
 use nih_plug::prelude::*;
 
-use params::VitalParams;
+use params::{VitalParams, MOD_AMOUNT_NAMES, MOD_DESTS, MOD_SOURCES};
 
 pub struct Vital {
     params: Arc<VitalParams>,
     engine: engine::Engine,
+    /// What each modulation slot is connected to ((source, destination) indices; -1 = none).
+    mod_state: [(i32, i32); 8],
 }
 
 impl Default for Vital {
@@ -24,6 +26,7 @@ impl Default for Vital {
         Self {
             params: Arc::new(VitalParams::default()),
             engine: engine::Engine::new(44100.0),
+            mod_state: [(-1, -1); 8],
         }
     }
 }
@@ -66,6 +69,7 @@ impl Plugin for Vital {
     }
 
     fn reset(&mut self) {
+        self.mod_state = [(-1, -1); 8];
         self.engine = engine::Engine::new(self.engine.rate() as f32);
     }
 
@@ -76,6 +80,7 @@ impl Plugin for Vital {
         ctx: &mut impl ProcessContext<Self>,
     ) -> ProcessStatus {
         self.params.apply(&self.engine);
+        self.apply_modulations();
         let len = buffer.samples();
         let out = buffer.as_slice();
         for ch in out.iter_mut() {
@@ -109,6 +114,32 @@ impl Plugin for Vital {
             self.engine.render(&mut left[0][at..len], &mut right[0][at..len]);
         }
         ProcessStatus::KeepAlive
+    }
+}
+
+impl Vital {
+    /// Reconnect the matrix rows whose source/destination changed, and follow the amounts.
+    fn apply_modulations(&mut self) {
+        for i in 0..8 {
+            let source = self.params.mod_source(i).round().clamp(0.0, 7.0) as usize;
+            let dest = self.params.mod_dest(i).round().clamp(0.0, 7.0) as usize;
+            let amount = self.params.mod_amount(i);
+            let key = (source as i32, dest as i32);
+            if amount.abs() < 0.001 {
+                if self.mod_state[i] != (-1, -1) {
+                    self.engine.disconnect_modulation(i);
+                    self.mod_state[i] = (-1, -1);
+                }
+            } else if self.mod_state[i] != key {
+                if self.mod_state[i] != (-1, -1) {
+                    self.engine.disconnect_modulation(i);
+                }
+                if self.engine.connect_modulation(i, MOD_SOURCES[source], MOD_DESTS[dest]) {
+                    self.mod_state[i] = key;
+                }
+            }
+            self.engine.set(MOD_AMOUNT_NAMES[i], amount);
+        }
     }
 }
 

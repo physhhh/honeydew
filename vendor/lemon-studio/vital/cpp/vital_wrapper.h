@@ -29,6 +29,10 @@ int vital_wavetable_set(VitalEngine* engine, int osc, const float* frames, int f
 int vital_wavetable_draw(VitalEngine* engine, int osc, const float* stroke_xy, int points,
                          int harmonics, float smooth);
 // Replace an oscillator's wavetable from mono audio (mode 0 = single cycle, 1 = pitch splice).
+// Modulation: source/destination names of Vital's engine, amount -1..1 (see the matrix page).
+int vital_connect_modulation(VitalEngine* engine, int index, const char* source, const char* destination);
+int vital_disconnect_modulation(VitalEngine* engine, int index);
+
 int vital_wavetable_import(VitalEngine* engine, int osc, const float* mono, int samples, int rate,
                            int mode, int frames);
 

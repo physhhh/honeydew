@@ -99,6 +99,54 @@ pub struct VitalParams {
     pub osc2_destination: FloatParam,
     #[id = "o3dst"]
     pub osc3_destination: FloatParam,
+    #[id = "ms1"]
+    pub mod1_src: FloatParam,
+    #[id = "md1"]
+    pub mod1_dst: FloatParam,
+    #[id = "ma1"]
+    pub mod1_amt: FloatParam,
+    #[id = "ms2"]
+    pub mod2_src: FloatParam,
+    #[id = "md2"]
+    pub mod2_dst: FloatParam,
+    #[id = "ma2"]
+    pub mod2_amt: FloatParam,
+    #[id = "ms3"]
+    pub mod3_src: FloatParam,
+    #[id = "md3"]
+    pub mod3_dst: FloatParam,
+    #[id = "ma3"]
+    pub mod3_amt: FloatParam,
+    #[id = "ms4"]
+    pub mod4_src: FloatParam,
+    #[id = "md4"]
+    pub mod4_dst: FloatParam,
+    #[id = "ma4"]
+    pub mod4_amt: FloatParam,
+    #[id = "ms5"]
+    pub mod5_src: FloatParam,
+    #[id = "md5"]
+    pub mod5_dst: FloatParam,
+    #[id = "ma5"]
+    pub mod5_amt: FloatParam,
+    #[id = "ms6"]
+    pub mod6_src: FloatParam,
+    #[id = "md6"]
+    pub mod6_dst: FloatParam,
+    #[id = "ma6"]
+    pub mod6_amt: FloatParam,
+    #[id = "ms7"]
+    pub mod7_src: FloatParam,
+    #[id = "md7"]
+    pub mod7_dst: FloatParam,
+    #[id = "ma7"]
+    pub mod7_amt: FloatParam,
+    #[id = "ms8"]
+    pub mod8_src: FloatParam,
+    #[id = "md8"]
+    pub mod8_dst: FloatParam,
+    #[id = "ma8"]
+    pub mod8_amt: FloatParam,
 }
 
 impl Default for VitalParams {
@@ -145,6 +193,30 @@ impl Default for VitalParams {
             osc1_destination: linear("Osc 1 Destination", 0.0, 0.0, 3.0),
             osc2_destination: linear("Osc 2 Destination", 0.0, 0.0, 3.0),
             osc3_destination: linear("Osc 3 Destination", 0.0, 0.0, 3.0),
+            mod1_src: linear("Mod 1 Source", 0.0, 0.0, 7.0),
+            mod1_dst: linear("Mod 1 Destination", 0.0, 0.0, 7.0),
+            mod1_amt: linear("Mod 1 Amount", 0.0, -1.0, 1.0),
+            mod2_src: linear("Mod 2 Source", 0.0, 0.0, 7.0),
+            mod2_dst: linear("Mod 2 Destination", 0.0, 0.0, 7.0),
+            mod2_amt: linear("Mod 2 Amount", 0.0, -1.0, 1.0),
+            mod3_src: linear("Mod 3 Source", 0.0, 0.0, 7.0),
+            mod3_dst: linear("Mod 3 Destination", 0.0, 0.0, 7.0),
+            mod3_amt: linear("Mod 3 Amount", 0.0, -1.0, 1.0),
+            mod4_src: linear("Mod 4 Source", 0.0, 0.0, 7.0),
+            mod4_dst: linear("Mod 4 Destination", 0.0, 0.0, 7.0),
+            mod4_amt: linear("Mod 4 Amount", 0.0, -1.0, 1.0),
+            mod5_src: linear("Mod 5 Source", 0.0, 0.0, 7.0),
+            mod5_dst: linear("Mod 5 Destination", 0.0, 0.0, 7.0),
+            mod5_amt: linear("Mod 5 Amount", 0.0, -1.0, 1.0),
+            mod6_src: linear("Mod 6 Source", 0.0, 0.0, 7.0),
+            mod6_dst: linear("Mod 6 Destination", 0.0, 0.0, 7.0),
+            mod6_amt: linear("Mod 6 Amount", 0.0, -1.0, 1.0),
+            mod7_src: linear("Mod 7 Source", 0.0, 0.0, 7.0),
+            mod7_dst: linear("Mod 7 Destination", 0.0, 0.0, 7.0),
+            mod7_amt: linear("Mod 7 Amount", 0.0, -1.0, 1.0),
+            mod8_src: linear("Mod 8 Source", 0.0, 0.0, 7.0),
+            mod8_dst: linear("Mod 8 Destination", 0.0, 0.0, 7.0),
+            mod8_amt: linear("Mod 8 Amount", 0.0, -1.0, 1.0),
         }
     }
 }
@@ -200,6 +272,32 @@ impl VitalParams {
         engine.set("osc_2_destination", v(&self.osc2_destination));
         engine.set("osc_3_destination", v(&self.osc3_destination));
     }
+}
+
+/// Vital's modulation sources and the destinations the matrix exposes.
+pub const MOD_SOURCES: [&str; 8] = [
+    "env_1", "env_2", "env_3", "lfo_1", "lfo_2", "lfo_3", "velocity", "mod_wheel",
+];
+pub const MOD_SOURCE_NAMES: [&str; 8] = [
+    "ENV 1", "ENV 2", "ENV 3", "LFO 1", "LFO 2", "LFO 3", "VELOCITY", "MOD WHEEL",
+];
+pub const MOD_DESTS: [&str; 8] = [
+    "osc_1_level", "filter_1_cutoff", "osc_2_transpose", "filter_2_cutoff",
+    "osc_3_level", "osc_1_pan", "filter_1_resonance", "osc_2_level",
+];
+pub const MOD_DEST_NAMES: [&str; 8] = [
+    "OSC 1 LEVEL", "FILTER 1 CUTOFF", "OSC 2 PITCH", "FILTER 2 CUTOFF",
+    "OSC 3 LEVEL", "OSC 1 PAN", "FILTER 1 RESO", "OSC 2 LEVEL",
+];
+pub const MOD_AMOUNT_NAMES: [&str; 8] = [
+    "modulation_1_amount", "modulation_2_amount", "modulation_3_amount", "modulation_4_amount",
+    "modulation_5_amount", "modulation_6_amount", "modulation_7_amount", "modulation_8_amount",
+];
+
+impl VitalParams {
+    pub fn mod_source(&self, i: usize) -> f32 { [&self.mod1_src, &self.mod2_src, &self.mod3_src, &self.mod4_src, &self.mod5_src, &self.mod6_src, &self.mod7_src, &self.mod8_src][i].value() }
+    pub fn mod_dest(&self, i: usize) -> f32 { [&self.mod1_dst, &self.mod2_dst, &self.mod3_dst, &self.mod4_dst, &self.mod5_dst, &self.mod6_dst, &self.mod7_dst, &self.mod8_dst][i].value() }
+    pub fn mod_amount(&self, i: usize) -> f32 { [&self.mod1_amt, &self.mod2_amt, &self.mod3_amt, &self.mod4_amt, &self.mod5_amt, &self.mod6_amt, &self.mod7_amt, &self.mod8_amt][i].value() }
 }
 
 pub fn params() -> Arc<VitalParams> {

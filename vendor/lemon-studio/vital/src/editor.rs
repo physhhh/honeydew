@@ -9,7 +9,7 @@ use std::sync::Arc;
 use nih_plug::prelude::*;
 use os_ui::{Canvas, Color, Font, Rect};
 
-use crate::params::VitalParams;
+use crate::params::{VitalParams, MOD_DEST_NAMES, MOD_SOURCE_NAMES};
 
 pub const EDITOR_W: u32 = 1280;
 pub const EDITOR_H: u32 = 720;
@@ -216,6 +216,30 @@ fn param<'a>(p: &'a VitalParams, id: &str) -> Option<&'a FloatParam> {
         "o1dst" => &p.osc1_destination,
         "o2dst" => &p.osc2_destination,
         "o3dst" => &p.osc3_destination,
+        "ms1" => &p.mod1_src,
+        "md1" => &p.mod1_dst,
+        "ma1" => &p.mod1_amt,
+        "ms2" => &p.mod2_src,
+        "md2" => &p.mod2_dst,
+        "ma2" => &p.mod2_amt,
+        "ms3" => &p.mod3_src,
+        "md3" => &p.mod3_dst,
+        "ma3" => &p.mod3_amt,
+        "ms4" => &p.mod4_src,
+        "md4" => &p.mod4_dst,
+        "ma4" => &p.mod4_amt,
+        "ms5" => &p.mod5_src,
+        "md5" => &p.mod5_dst,
+        "ma5" => &p.mod5_amt,
+        "ms6" => &p.mod6_src,
+        "md6" => &p.mod6_dst,
+        "ma6" => &p.mod6_amt,
+        "ms7" => &p.mod7_src,
+        "md7" => &p.mod7_dst,
+        "ma7" => &p.mod7_amt,
+        "ms8" => &p.mod8_src,
+        "md8" => &p.mod8_dst,
+        "ma8" => &p.mod8_amt,
         _ => return None,
     })
 }
@@ -353,24 +377,39 @@ fn page_voice(canvas: &mut Canvas, params: &VitalParams) {
     }
 }
 
-fn page_matrix(canvas: &mut Canvas) {
+fn page_matrix(canvas: &mut Canvas, params: &VitalParams) {
     panel(canvas, 8.0, 62.0, 1264.0, 644.0, "MODULATION MATRIX", ORANGE);
-    let heads = [("SOURCE", 30.0), ("DESTINATION", 250.0), ("AMOUNT", 560.0), ("CURVE", 1030.0)];
-    for (name, x) in heads {
-        canvas.text(Font::new(11), x, 100.0, c(DIM), name);
+    for (name, x) in [("SOURCE", 30.0), ("DESTINATION", 250.0), ("AMOUNT", 560.0), ("", 1030.0)] {
+        if !name.is_empty() {
+            canvas.text(Font::new(11), x, 100.0, c(DIM), name);
+        }
     }
-    let sources = ["ENV 1", "ENV 2", "LFO 1", "LFO 2", "VELOCITY", "MOD WHEEL", "MACRO 1", "AFTERTOUCH"];
-    let dests = ["OSC 1 LEVEL", "FILTER 1 CUTOFF", "OSC 2 PITCH", "FILTER 2 RESO", "OSC 3 LEVEL", "FILTER 1 MORPH", "OSC 1 PAN", "LFO 2 RATE"];
     for r in 0..8 {
         let y = 120.0 + r as f32 * 70.0;
-        chip(canvas, Rect::new(30.0, y, 200.0, 34.0), sources[r], true, CYAN);
-        chip(canvas, Rect::new(250.0, y, 290.0, 34.0), dests[r], true, ORANGE);
-        canvas.fill_rect(Rect::new(560.0, y + 13.0, 440.0, 8.0), c(BG));
-        canvas.fill_rect(Rect::new(780.0, y + 8.0, 1.0, 18.0), c(DIM));
-        canvas.fill_rect(Rect::new(780.0, y + 13.0, 120.0, 8.0), c(ORANGE));
-        canvas.text(Font::new(10), 1010.0, y + 23.0, c(TEXT), "+0.50");
+        let src = params.mod_source(r).round().clamp(0.0, 7.0) as usize;
+        let dst = params.mod_dest(r).round().clamp(0.0, 7.0) as usize;
+        let amt = params.mod_amount(r);
+        chip(canvas, mod_rect(r, 0), MOD_SOURCE_NAMES[src], true, CYAN);
+        chip(canvas, mod_rect(r, 1), MOD_DEST_NAMES[dst], true, ORANGE);
+        let slider = mod_rect(r, 2);
+        canvas.fill_rect(Rect::new(slider.x, slider.y + 8.0, slider.w, 8.0), c(BG));
+        canvas.fill_rect(Rect::new(slider.x + slider.w * 0.5 - 0.5, slider.y + 3.0, 1.0, 18.0), c(DIM));
+        let mid = slider.x + slider.w * 0.5;
+        let end = mid + slider.w * 0.5 * amt;
+        canvas.fill_rect(Rect::new(mid.min(end), slider.y + 8.0, (end - mid).abs(), 8.0), c(ORANGE));
+        canvas.text(Font::new(10), 1010.0, y + 23.0, c(TEXT), &format!("{amt:+.2}"));
     }
-    canvas.text(Font::new(10), 30.0, 690.0, c(DIM), "MATRIX 行点击暂未连接引擎（下一版接入调制 ABI）");
+    canvas.text(Font::new(10), 30.0, 690.0, c(DIM), "点 SOURCE / DEST 切换目标，拖 AMOUNT 调深度；深度非 0 时接入引擎");
+}
+
+/// A matrix row's clickable rects: 0 = source, 1 = destination, 2 = amount.
+fn mod_rect(row: usize, part: usize) -> Rect {
+    let y = 120.0 + row as f32 * 70.0;
+    match part {
+        0 => Rect::new(30.0, y, 200.0, 34.0),
+        1 => Rect::new(250.0, y, 290.0, 34.0),
+        _ => Rect::new(560.0, y + 4.0, 440.0, 24.0),
+    }
 }
 
 fn page_advanced(canvas: &mut Canvas, params: &VitalParams) {
@@ -393,9 +432,15 @@ pub fn paint(canvas: &mut Canvas, params: &VitalParams, tab: Tab) {
     top_bar(canvas, tab);
     match tab {
         Tab::Voice => page_voice(canvas, params),
-        Tab::Matrix => page_matrix(canvas),
+        Tab::Matrix => page_matrix(canvas, params),
         Tab::Advanced => page_advanced(canvas, params),
     }
+}
+
+#[derive(Clone, Copy)]
+enum Drag {
+    Knob(&'static str, f32),
+    Mod(usize, f32),
 }
 
 #[cfg(any(target_os = "linux", all(feature = "embed", not(target_os = "macos"))))]
@@ -406,7 +451,7 @@ mod gui {
     use os_plugkit::gui::{self as px, Button, Input};
     use os_ui::Canvas;
 
-    use super::{paint, param, Tab, EDITOR_H, EDITOR_W, TAB_H, TAB_W, TAB_X, TAB_Y, VitalParams};
+    use super::{mod_rect, paint, param, Drag, Tab, EDITOR_H, EDITOR_W, TAB_H, TAB_W, TAB_X, TAB_Y, VitalParams};
 
     pub struct Handle(Option<px::EditorThread>);
 
@@ -430,6 +475,14 @@ mod gui {
         Handle(thread)
     }
 
+    /// The params of each matrix row: source, destination, amount.
+    const MODS: [[&str; 3]; 8] = [
+        ["ms1", "md1", "ma1"], ["ms2", "md2", "ma2"], ["ms3", "md3", "ma3"], ["ms4", "md4", "ma4"],
+        ["ms5", "md5", "ma5"], ["ms6", "md6", "ma6"], ["ms7", "md7", "ma7"], ["ms8", "md8", "ma8"],
+    ];
+    fn px2(v: f32) -> f32 { v }
+    fn py2(v: f32) -> f32 { v }
+
     struct Ed {
         win: px::Window,
         canvas: Canvas,
@@ -439,7 +492,7 @@ mod gui {
         params: Arc<VitalParams>,
         ctx: Arc<dyn GuiContext>,
         tab: Tab,
-        drag: Option<(&'static str, f32)>,
+        drag: Option<Drag>,
         dirty: bool,
     }
 
@@ -465,6 +518,33 @@ mod gui {
                             self.dirty = true;
                             continue;
                         }
+                        if self.tab == Tab::Matrix {
+                            for row in 0..8 {
+                                if mod_rect(row, 0).contains(px2(x), py2(y)) {
+                                    let id = MODS[row][0];
+                                    let n = (param(&self.params, id).map_or(0.0, |p| p.value()).round() + 1.0) % 8.0;
+                                    self.set(id, n);
+                                    self.dirty = true;
+                                    break;
+                                }
+                                if mod_rect(row, 1).contains(px2(x), py2(y)) {
+                                    let id = MODS[row][1];
+                                    let n = (param(&self.params, id).map_or(0.0, |p| p.value()).round() + 1.0) % 8.0;
+                                    self.set(id, n);
+                                    self.dirty = true;
+                                    break;
+                                }
+                                if mod_rect(row, 2).contains(px2(x), py2(y)) {
+                                    let id = MODS[row][2];
+                                    if let Some(p) = param(&self.params, id) {
+                                        unsafe { self.ctx.raw_begin_set_parameter(p.as_ptr()) };
+                                        self.drag = Some(Drag::Mod(row, p.unmodulated_normalized_value()));
+                                    }
+                                    break;
+                                }
+                            }
+                            continue;
+                        }
                         if self.tab == Tab::Voice {
                             if let Some(id) = self.click_voice(x, y) {
                                 self.set(id, self.next_toggle(id));
@@ -477,30 +557,72 @@ mod gui {
                             if let Some(k) = hit {
                                 if let Some(p) = param(&self.params, k.id) {
                                     unsafe { self.ctx.raw_begin_set_parameter(p.as_ptr()) };
-                                    self.drag = Some((k.id, p.unmodulated_normalized_value()));
+                                    self.drag = Some(Drag::Knob(k.id, p.unmodulated_normalized_value()));
                                     self.win.lock();
                                 }
                             }
                         }
                     }
                     Input::Delta { dy, .. } => {
-                        if let Some((id, value)) = self.drag {
-                            let value = (value - dy / 240.0).clamp(0.0, 1.0);
-                            self.drag = Some((id, value));
-                            self.set(id, value);
-                            self.dirty = true;
+                        match self.drag {
+                            Some(Drag::Knob(id, value)) => {
+                                let value = (value - dy / 240.0).clamp(0.0, 1.0);
+                                self.drag = Some(Drag::Knob(id, value));
+                                self.set(id, value);
+                                self.dirty = true;
+                            }
+                            Some(Drag::Mod(row, value)) => {
+                                let value = (value - dy / 120.0).clamp(0.0, 1.0);
+                                self.drag = Some(Drag::Mod(row, value));
+                                self.set(MODS[row][2], value);
+                                self.dirty = true;
+                            }
+                            None => {}
                         }
                     }
                     Input::Up { .. } => {
-                        if let Some((id, _)) = self.drag.take() {
-                            if let Some(p) = param(&self.params, id) {
-                                unsafe { self.ctx.raw_end_set_parameter(p.as_ptr()) };
+                        if let Some(drag) = self.drag.take() {
+                            let id = match drag {
+                                Drag::Knob(id, _) => Some(id),
+                                Drag::Mod(row, _) => Some(MODS[row][2]),
+                            };
+                            if let Some(id) = id {
+                                if let Some(p) = param(&self.params, id) {
+                                    unsafe { self.ctx.raw_end_set_parameter(p.as_ptr()) };
+                                }
                             }
                         }
                         self.win.unlock();
                     }
                     Input::Wheel { x, y, notches, .. } => {
                         let (x, y) = (x / self.scale, y / self.scale);
+                        if self.tab == Tab::Matrix {
+                            for row in 0..8 {
+                                if mod_rect(row, 0).contains(px2(x), py2(y)) {
+                                    let id = MODS[row][0];
+                                    let n = (param(&self.params, id).map_or(0.0, |p| p.value()).round() + 1.0) % 8.0;
+                                    self.set(id, n);
+                                    self.dirty = true;
+                                    break;
+                                }
+                                if mod_rect(row, 1).contains(px2(x), py2(y)) {
+                                    let id = MODS[row][1];
+                                    let n = (param(&self.params, id).map_or(0.0, |p| p.value()).round() + 1.0) % 8.0;
+                                    self.set(id, n);
+                                    self.dirty = true;
+                                    break;
+                                }
+                                if mod_rect(row, 2).contains(px2(x), py2(y)) {
+                                    let id = MODS[row][2];
+                                    if let Some(p) = param(&self.params, id) {
+                                        unsafe { self.ctx.raw_begin_set_parameter(p.as_ptr()) };
+                                        self.drag = Some(Drag::Mod(row, p.unmodulated_normalized_value()));
+                                    }
+                                    break;
+                                }
+                            }
+                            continue;
+                        }
                         if self.tab == Tab::Voice {
                             let hit = super::layout().into_iter().find(|k| {
                                 (x - k.cx).powi(2) + (y - k.cy).powi(2) <= (k.r + 10.0).powi(2)

@@ -8,6 +8,9 @@
 
 #include "sound_engine.h"
 #include "sample_source.h"
+#include "synth_parameters.h"
+#include "synth_types.h"
+#include "modulation_connection_processor.h"
 #include "wave_frame.h"
 #include "wavetable.h"
 #include "vital_wt.h"
@@ -124,6 +127,48 @@ void vital_render_planar(VitalEngine* engine, float* left, float* right, int fra
     }
     done += block;
   }
+}
+
+static bool build_change(VitalEngine* e, int index, modulation_change* change) {
+  if (e == nullptr || change == nullptr || index < 0) return false;
+  ModulationConnectionBank& bank = e->engine.getModulationBank();
+  if (index >= int(bank.numConnections())) return false;
+  ModulationConnection* connection = bank.atIndex(index);
+  if (connection == nullptr) return false;
+  change->source = e->engine.getModulationSource(connection->source_name);
+  change->mono_destination = e->engine.getMonoModulationDestination(connection->destination_name);
+  change->mono_modulation_switch = e->engine.getMonoModulationSwitch(connection->destination_name);
+  change->destination_scale = Parameters::getParameterRange(connection->destination_name);
+  change->poly_modulation_switch = e->engine.getPolyModulationSwitch(connection->destination_name);
+  change->poly_destination = e->engine.getPolyModulationDestination(connection->destination_name);
+  change->modulation_processor = connection->modulation_processor.get();
+  change->disconnecting = false;
+  change->num_audio_rate = 0;
+  return change->source && change->mono_destination && change->mono_modulation_switch &&
+         change->modulation_processor;
+}
+
+int vital_connect_modulation(VitalEngine* engine, int index, const char* source,
+                             const char* destination) {
+  if (engine == nullptr || source == nullptr || destination == nullptr) return 0;
+  ModulationConnectionBank& bank = engine->engine.getModulationBank();
+  if (index < 0 || index >= int(bank.numConnections())) return 0;
+  bank.atIndex(index)->resetConnection(source, destination);
+  modulation_change change;
+  if (!build_change(engine, index, &change)) {
+    bank.atIndex(index)->resetConnection("", "");
+    return 0;
+  }
+  engine->engine.connectModulation(change);
+  return 1;
+}
+
+int vital_disconnect_modulation(VitalEngine* engine, int index) {
+  if (engine == nullptr) return 0;
+  modulation_change change;
+  if (!build_change(engine, index, &change)) return 0;
+  engine->engine.disconnectModulation(change);
+  return 1;
 }
 
 int vital_wavetable_set(VitalEngine* engine, int osc, const float* frames, int frame_count) {

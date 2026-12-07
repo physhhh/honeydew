@@ -27,6 +27,8 @@ unsafe extern "C" {
         harmonics: i32,
         smooth: f32,
     ) -> i32;
+    fn vital_connect_modulation(engine: *mut VitalOpaque, index: i32, source: *const c_char, destination: *const c_char) -> i32;
+    fn vital_disconnect_modulation(engine: *mut VitalOpaque, index: i32) -> i32;
     fn vital_wavetable_import(
         engine: *mut VitalOpaque,
         osc: i32,
@@ -128,6 +130,24 @@ impl Engine {
                 smooth,
             ) != 0
         }
+    }
+
+    /// Connect modulation `index` from a Vital source to a destination (names from `params::MOD_*`).
+    pub fn connect_modulation(&self, index: usize, source: &str, destination: &str) -> bool {
+        if self.raw.is_null() {
+            return false;
+        }
+        let (Ok(s), Ok(d)) = (CString::new(source), CString::new(destination)) else {
+            return false;
+        };
+        unsafe { vital_connect_modulation(self.raw, index as i32, s.as_ptr(), d.as_ptr()) != 0 }
+    }
+
+    pub fn disconnect_modulation(&self, index: usize) -> bool {
+        if self.raw.is_null() {
+            return false;
+        }
+        unsafe { vital_disconnect_modulation(self.raw, index as i32) != 0 }
     }
 
     /// Replace an oscillator's wavetable from mono audio (mode 0 = single cycle, 1 = pitch splice).
