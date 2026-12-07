@@ -215,6 +215,28 @@ fn param<'a>(p: &'a VitalParams, id: &str) -> Option<&'a FloatParam> {
         "e1d" => &p.env1_decay,
         "e1s" => &p.env1_sustain,
         "e1r" => &p.env1_release,
+        "o1on" => &p.osc1_on,
+        "o2on" => &p.osc2_on,
+        "o3on" => &p.osc3_on,
+        "noise" => &p.noise_on,
+        "o1det" => &p.osc1_detune,
+        "o1ph" => &p.osc1_phase,
+        "o1mode" => &p.osc1_morph,
+        "o1pmode" => &p.osc1_pmorph,
+        "o2det" => &p.osc2_detune,
+        "o2ph" => &p.osc2_phase,
+        "o2mode" => &p.osc2_morph,
+        "o2pmode" => &p.osc2_pmorph,
+        "o3det" => &p.osc3_detune,
+        "o3ph" => &p.osc3_phase,
+        "o3mode" => &p.osc3_morph,
+        "o3pmode" => &p.osc3_pmorph,
+        "voices" => &p.voices,
+        "bend" => &p.bend,
+        "veltrk" => &p.veltrk,
+        "spread" => &p.spread,
+        "glide" => &p.glide,
+        "slope" => &p.slope,
         "f1on" => &p.filter1_on,
         "f2on" => &p.filter2_on,
         "o1dst" => &p.osc1_destination,
@@ -507,9 +529,9 @@ fn page_advanced(canvas: &mut Canvas, params: &VitalParams) {
     canvas.text(Font::new(10), 660.0, 220.0, c(DIM), "Matrix connections land in the next build.");
 }
 
-pub fn paint(canvas: &mut Canvas, params: &VitalParams, tab: Tab, custom: &[[f32; 64]; 3], lfo: &[f32; 64]) {
+pub fn paint(canvas: &mut Canvas, params: &VitalParams, tab: Tab, custom: &[[f32; 64]; 3], drawn: &[bool; 3], lfo: &[f32; 64], lfo_custom: bool, env_idx: usize, lfo_idx: usize) {
     if tab == Tab::Voice {
-        crate::view::paint(canvas, params, custom, lfo);
+        crate::view::paint(canvas, params, custom, drawn, lfo, lfo_custom, env_idx, lfo_idx);
         return;
     }
     canvas.fill_rect(Rect::new(0.0, 0.0, EDITOR_W as f32, EDITOR_H as f32), c(BG));
@@ -526,6 +548,8 @@ pub fn paint(canvas: &mut Canvas, params: &VitalParams, tab: Tab, custom: &[[f32
 enum Drag {
     Knob(&'static str, f32),
     Mod(usize, f32),
+    EnvPoint(u8, [f32; 4], f32, f32),
+    LfoPoint(usize),
 }
 
 #[cfg(any(target_os = "linux", all(feature = "embed", not(target_os = "macos"))))]
@@ -555,7 +579,7 @@ mod gui {
         );
         let thread = px::spawn(parent, size, slot, move |win| {
             let Ok(canvas) = Canvas::new(size.0, size.1, scale) else { return };
-            let ed = Ed { win, canvas, buf: Vec::new(), size, scale, params, ctx: context, tab: Tab::Voice, drag: None, dirty: true, wave: [[0.0; 64]; 3], drawing: None, lfo: [0.0; 64], lfo_draw: false };
+            let ed = Ed { win, canvas, buf: Vec::new(), size, scale, params, ctx: context, tab: Tab::Voice, drag: None, dirty: true, wave: [[0.0; 64]; 3], drawn: [false; 3], drawing: None, lfo: [0.0; 64], lfo_draw: false, lfo_custom: false, env_idx: 0, lfo_idx: 0, held_note: None, imports: None };
             ed.run();
         });
         Handle(thread)
@@ -569,6 +593,92 @@ mod gui {
     fn px2(v: f32) -> f32 { v }
     fn py2(v: f32) -> f32 { v }
 
+    fn scan_wavs() -> Vec<String> {
+        let base = "/storage/emulated/0/Android/data/dev.daijro.honeydew.debug/files";
+        let _ = std::fs::create_dir_all(base);
+        let _ = std::fs::create_dir_all(format!("{base}/samples"));
+        let mut out = Vec::new();
+        for dir in [
+            base,
+            &format!("{base}/samples"),
+            "/sdcard/Android/data/dev.daijro.honeydew.debug/files",
+        ] {
+            if let Ok(rd) = std::fs::read_dir(&dir) {
+                for e in rd.flatten() {
+                    let p = e.path();
+                    if p.extension().map_or(false, |x| x.eq_ignore_ascii_case("wav")) {
+                        if let Some(s) = p.to_str() { out.push(s.to_string()); }
+                    }
+                }
+            }
+        }
+        out.sort();
+        out.truncate(10);
+        out
+    }
+
+    fn read_wav(path: &str) -> Option<(Vec<f32>, i32)> {
+        let b = std::fs::read(path).ok()?;
+        if b.len() < 44 || &b[0..4] != b"RIFF" || &b[8..12] != b"WAVE" { return None; }
+        let (mut pos, mut ch, mut rate, mut bits) = (12usize, 1u16, 44100i32, 16u16);
+        let mut data: Option<(usize, usize)> = None;
+        while pos + 8 <= b.len() {
+            let id = &b[pos..pos + 4];
+            let sz = u32::from_le_bytes([b[pos + 4], b[pos + 5], b[pos + 6], b[pos + 7]]) as usize;
+            let body = pos + 8;
+            if id == b"fmt " && body + 16 <= b.len() {
+                ch = u16::from_le_bytes([b[body + 2], b[body + 3]]).max(1);
+                rate = u32::from_le_bytes([b[body + 4], b[body + 5], b[body + 6], b[body + 7]]) as i32;
+                bits = u16::from_le_bytes([b[body + 14], b[body + 15]]);
+            } else if id == b"data" {
+                data = Some((body, sz.min(b.len().saturating_sub(body))));
+            }
+            pos = body + sz + (sz & 1);
+        }
+        let (start, len) = data?;
+        let bytes = bits as usize / 8;
+        if bytes == 0 { return None; }
+        let frames = len / (bytes * ch as usize);
+        let mut mono = Vec::with_capacity(frames);
+        for f in 0..frames {
+            let mut acc = 0.0f32;
+            for c in 0..ch as usize {
+                let o = start + (f * ch as usize + c) * bytes;
+                if o + bytes > b.len() { break; }
+                let v = match bytes {
+                    1 => (b[o] as f32 - 128.0) / 128.0,
+                    2 => i16::from_le_bytes([b[o], b[o + 1]]) as f32 / 32768.0,
+                    3 => i32::from_le_bytes([0, b[o], b[o + 1], b[o + 2]]) as f32 / 8_388_608.0,
+                    _ => i32::from_le_bytes([b[o], b[o + 1], b[o + 2], b[o + 3]]) as f32 / 2_147_483_648.0,
+                };
+                acc += v;
+            }
+            mono.push(acc / ch as f32);
+        }
+        Some((mono, rate))
+    }
+
+    fn white_note(i: usize) -> u8 {
+        const SEMI: [u8; 7] = [0, 2, 4, 5, 7, 9, 11];
+        48 + (i / 7) as u8 * 12 + SEMI[i % 7]
+    }
+
+    pub(crate) fn key_at(x: f32, y: f32) -> Option<u8> {
+        if y < 660.0 || y > 720.0 || x < 72.0 { return None; }
+        let kw = (1280.0 - 72.0) / 14.0;
+        for j in 0..14usize {
+            if [0usize, 1, 3, 4, 5].contains(&(j % 7)) {
+                let bw = kw * 0.5;
+                let bx = 72.0 + (j as f32 + 1.0) * kw - bw * 0.5;
+                if x >= bx && x <= bx + bw && y <= 660.0 + 38.0 {
+                    return Some(white_note(j) + 1);
+                }
+            }
+        }
+        let i = (((x - 72.0) / kw).floor() as usize).min(13);
+        Some(white_note(i))
+    }
+
     struct Ed {
         win: px::Window,
         canvas: Canvas,
@@ -581,9 +691,15 @@ mod gui {
         drag: Option<Drag>,
         dirty: bool,
         wave: [[f32; 64]; 3],
+        drawn: [bool; 3],
         drawing: Option<usize>,
         lfo: [f32; 64],
         lfo_draw: bool,
+        lfo_custom: bool,
+        env_idx: usize,
+        lfo_idx: usize,
+        held_note: Option<u8>,
+        imports: Option<(usize, Vec<String>)>,
     }
 
     fn tab_at(x: f32, y: f32) -> Option<Tab> {
@@ -603,6 +719,29 @@ mod gui {
                     Input::Expose | Input::Tick => self.dirty = true,
                     Input::Down { x, y, btn: Button::Left, .. } => {
                         let (x, y) = (x / self.scale, y / self.scale);
+                        if let Some((osc, files)) = self.imports.clone() {
+                            let mut picked = false;
+                            for (k, f) in files.iter().enumerate() {
+                                let top = 164.0 + k as f32 * 26.0;
+                                if x >= 752.0 && x <= 1228.0 && y >= top && y <= top + 22.0 {
+                                    if let Some((mono, rate)) = read_wav(f) {
+                                        crate::waveq::push_import(osc, mono, rate);
+                                        self.drawn[osc] = true;
+                                        picked = true;
+                                    }
+                                    break;
+                                }
+                            }
+                            self.imports = None;
+                            self.dirty = true;
+                            let _ = picked;
+                            continue;
+                        }
+                        if let Some(n) = key_at(x, y) {
+                            crate::waveq::note(n, true);
+                            self.held_note = Some(n);
+                            continue;
+                        }
                         if let Some(t) = tab_at(x, y) {
                             self.tab = t;
                             self.dirty = true;
@@ -654,7 +793,35 @@ mod gui {
                             if self.lfo_draw {
                                 self.draw_lfo_point(x, y);
                             }
-                            if self.click_voice_layout(x, y) || self.click_voice(x, y) {
+                            // ENV corner handles
+                            let env_r = os_ui::Rect::new(716.0, 60.0, 548.0, 130.0);
+                            let (x0, x1) = (env_r.x + 8.0, env_r.right() - 8.0);
+                            let (yb, yt) = (env_r.bottom() - 8.0, env_r.y + 10.0);
+                            let a = super::value_of(&self.params, "e1a");
+                            let d = super::value_of(&self.params, "e1d");
+                            let sus = super::value_of(&self.params, "e1s");
+                            let rel = super::value_of(&self.params, "e1r");
+                            let ys = yb - (yb - yt) * sus;
+                            let pt1 = (x0 + 20.0 + a * 90.0, yt);
+                            let pt2 = (pt1.0 + 30.0 + d * 90.0, ys);
+                            let pt3 = (x1 - 30.0 - rel * 90.0, ys);
+                            for (k, (px, py)) in [pt1, pt2, (pt3.0, ys)].iter().enumerate() {
+                                if (x - px).powi(2) + (y - py).powi(2) <= 324.0 {
+                                    self.drag = Some(Drag::EnvPoint(k as u8, [a, d, sus, rel], x, y));
+                                    self.dirty = true;
+                                    return;
+                                }
+                            }
+                            // LFO points
+                            let lfo_r = os_ui::Rect::new(716.0, 286.0, 548.0, 110.0);
+                            if x >= lfo_r.x && x <= lfo_r.right() && y >= lfo_r.y && y <= lfo_r.bottom() {
+                                let t = ((x - lfo_r.x - 8.0) / (lfo_r.w - 16.0)).clamp(0.0, 1.0);
+                                let idx = (t * 63.0).round() as usize;
+                                self.drag = Some(Drag::LfoPoint(idx));
+                                self.dirty = true;
+                                return;
+                            }
+                            if self.click_voice_layout(x, y) {
                                 self.dirty = true;
                                 continue;
                             }
@@ -684,17 +851,23 @@ mod gui {
                                 self.set_plain(MODS[row][2], value);
                                 self.dirty = true;
                             }
+                            Some(Drag::EnvPoint(..)) | Some(Drag::LfoPoint(_)) => {}
                             None => {}
                         }
                     }
                     Input::Up { .. } => {
+                        if let Some(n) = self.held_note.take() {
+                            crate::waveq::note(n, false);
+                        }
                         if let Some(i) = self.drawing {
                             crate::waveq::push(i, &self.wave[i]);
+                            self.drawn[i] = true;
                         }
                         if let Some(drag) = self.drag.take() {
                             let id = match drag {
                                 Drag::Knob(id, _) => Some(id),
                                 Drag::Mod(row, _) => Some(MODS[row][2]),
+                                Drag::EnvPoint(..) | Drag::LfoPoint(_) => None,
                             };
                             if let Some(id) = id {
                                 if let Some(p) = param(&self.params, id) {
@@ -748,6 +921,41 @@ mod gui {
                     }
                     Input::Move { x, y } => {
                         let (x, y) = (x / self.scale, y / self.scale);
+                        if let Some(drag) = self.drag {
+                            match drag {
+                                Drag::EnvPoint(k, start, sx, sy) => {
+                                    let dx = x - sx;
+                                    let dy = y - sy;
+                                    let env_r = os_ui::Rect::new(716.0, 60.0, 548.0, 130.0);
+                                    let h = env_r.h - 18.0;
+                                    match k {
+                                        0 => self.set("e1a", (start[0] + dx / 90.0).clamp(0.0, 1.0)),
+                                        1 => {
+                                            self.set("e1d", (start[1] + dx / 90.0).clamp(0.0, 1.0));
+                                            self.set("e1s", (start[2] - dy / h).clamp(0.0, 1.0));
+                                        }
+                                        2 => self.set("e1s", (start[2] - dy / h).clamp(0.0, 1.0)),
+                                        _ => {
+                                            self.set("e1r", (start[3] + dx / 90.0).clamp(0.0, 1.0));
+                                            self.set("e1s", (start[2] - dy / h).clamp(0.0, 1.0));
+                                        }
+                                    }
+                                    self.dirty = true;
+                                }
+                                Drag::LfoPoint(_) => {
+                                    let r = os_ui::Rect::new(716.0, 286.0, 548.0, 110.0);
+                                    if x >= r.x && x <= r.right() && y >= r.y && y <= r.bottom() {
+                                        let t = ((x - r.x - 8.0) / (r.w - 16.0)).clamp(0.0, 1.0);
+                                        let idx = (t * 63.0).round() as usize;
+                                        let v = ((r.cy() - y) / (r.h * 0.34)).clamp(-1.0, 1.0);
+                                        self.lfo[idx] = v;
+                                        self.lfo_custom = true;
+                                        self.dirty = true;
+                                    }
+                                }
+                                _ => {}
+                            }
+                        }
                         if self.drawing.is_some() {
                             self.draw_wave_point(x, y);
                         }
@@ -788,7 +996,7 @@ mod gui {
         fn click_voice_layout(&mut self, x: f32, y: f32) -> bool {
             use crate::layout::{self, Widget};
             let inside = |r: os_ui::Rect| x >= r.x && x <= r.right() && y >= r.y && y <= r.bottom();
-            let hit = |cx: f32, cy: f32| (x - cx).powi(2) + (y - cy).powi(2) <= 144.0;
+            let hit = |cx: f32, cy: f32| (x - cx).powi(2) + (y - cy).powi(2) <= 484.0;
             for i in 0..3 {
                 let cy = 56.0 + i as f32 * 128.0 + 8.0;
                 if hit(80.0, cy) {
@@ -824,6 +1032,11 @@ mod gui {
                         return true;
                     }
                     Widget::Chip { id, values, .. } => {
+                        if id.contains("shp") {
+                            let k = if id.starts_with("o1") { 0 } else if id.starts_with("o2") { 1 } else { 2 };
+                            self.wave[k] = [0.0; 64];
+                            self.drawn[k] = false;
+                        }
                         let now = super::value_of(&self.params, id);
                         let n = values.len().max(2) as f32;
                         let idx = (now * (n - 1.0)).round();
@@ -831,11 +1044,10 @@ mod gui {
                         self.set_plain(id, next);
                         return true;
                     }
-                    Widget::Cell { id, .. } => {
+                    Widget::Cell { id, title } => {
                         let r = it.rect;
-                        let band_y = r.y + 14.0;
-                        let band_b = r.bottom() - 13.0;
-                        if y >= band_y && y <= band_b {
+                        let bar = title.is_empty() && y >= r.bottom() - 13.0;
+                        if !bar {
                             if let Some(p) = param(&self.params, id) {
                                 unsafe { self.ctx.raw_begin_set_parameter(p.as_ptr()) };
                                 self.drag = Some(Drag::Knob(id, p.unmodulated_normalized_value()));
@@ -857,8 +1069,14 @@ mod gui {
                     Widget::Tab { index } => {
                         if it.rect.y < 50.0 {
                             self.tab = [Tab::Voice, Tab::Matrix, Tab::Advanced][*index % 3];
-                            return true;
+                        } else if it.rect.y < 280.0 {
+                            self.env_idx = (*index).min(2);
+                        } else {
+                            self.lfo_idx = (*index).min(3);
                         }
+                        // ENV/LFO page tabs consume the click so the legacy hit-test
+                        // (old filter rects) cannot fire underneath them.
+                        return true;
                     }
                     _ => {}
                 }
@@ -919,10 +1137,82 @@ mod gui {
 
         fn paint(&mut self) {
             self.dirty = false;
-            paint(&mut self.canvas, &self.params, self.tab, &self.wave, &self.lfo);
+            paint(&mut self.canvas, &self.params, self.tab, &self.wave, &self.drawn, &self.lfo, self.lfo_custom, self.env_idx, self.lfo_idx);
+            if let Some((osc, files)) = &self.imports {
+                let panel = os_ui::Rect::new(740.0, 150.0, 500.0, 40.0 + files.len().max(1) as f32 * 26.0);
+                self.canvas.fill_rect(panel, os_ui::Color::rgb(0x1b2533));
+                for (k, f) in files.iter().enumerate() {
+                    let name = std::path::Path::new(f).file_name().and_then(|n| n.to_str()).unwrap_or(f);
+                    self.canvas.text(os_ui::Font::new(10), 752.0, 172.0 + k as f32 * 26.0, os_ui::Color::rgb(0xdfeef3), name);
+                }
+                if files.is_empty() {
+                    self.canvas.text(os_ui::Font::new(10), 752.0, 172.0, os_ui::Color::rgb(0x6b7688), "no wav in app files/");
+                }
+                let _ = osc;
+            }
             self.buf.resize((self.size.0 * self.size.1) as usize, 0);
             self.canvas.copy_to_xrgb(&mut self.buf);
             self.win.blit(&self.buf, self.size.0, self.size.1);
         }
+    }
+}
+
+#[cfg(test)]
+mod toggle_tests {
+    use super::param;
+    use crate::params::VitalParams;
+
+    #[test]
+    fn toggle_ids_map_to_params() {
+        let p = VitalParams::default();
+        for id in ["o1on", "o2on", "o3on", "noise", "f1on", "f2on"] {
+            assert!(param(&p, id).is_some(), "{id} has no parameter mapping");
+        }
+    }
+}
+
+#[cfg(test)]
+mod layout_binding_tests {
+    use super::param;
+    use crate::layout::{self, Widget};
+    use crate::params::VitalParams;
+
+    #[test]
+    fn cells_and_chips_have_parameters() {
+        let p = VitalParams::default();
+        for it in layout::voice() {
+            let id = match &it.widget {
+                Widget::Cell { id, .. } | Widget::Chip { id, .. } => *id,
+                _ => continue,
+            };
+            assert!(param(&p, id).is_some(), "control {id} has no parameter mapping");
+        }
+    }
+
+    #[test]
+    fn global_knobs_have_parameters() {
+        let p = VitalParams::default();
+        for id in ["voices", "bend", "veltrk", "spread", "glide", "slope"] {
+            assert!(param(&p, id).is_some(), "{id} has no parameter");
+        }
+    }
+}
+
+#[cfg(test)]
+mod keyboard_tests {
+    use super::gui::key_at;
+
+    #[test]
+    fn white_keys_start_at_c3() {
+        assert_eq!(key_at(80.0, 700.0), Some(48));
+        let kw = (1280.0 - 72.0) / 14.0;
+        assert_eq!(key_at(72.0 + kw * 1.5, 700.0), Some(50));
+    }
+
+    #[test]
+    fn black_key_hit() {
+        let kw = (1280.0 - 72.0) / 14.0;
+        let bx = 72.0 + kw - kw * 0.25;
+        assert_eq!(key_at(bx, 670.0), Some(49));
     }
 }

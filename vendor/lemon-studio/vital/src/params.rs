@@ -101,6 +101,18 @@ pub struct VitalParams {
 
     #[id = "poly"]
     pub polyphony: FloatParam,
+    #[id = "voices"]
+    pub voices: FloatParam,
+    #[id = "bend"]
+    pub bend: FloatParam,
+    #[id = "veltrk"]
+    pub veltrk: FloatParam,
+    #[id = "spread"]
+    pub spread: FloatParam,
+    #[id = "glide"]
+    pub glide: FloatParam,
+    #[id = "slope"]
+    pub slope: FloatParam,
     #[id = "f1on"]
     pub filter1_on: FloatParam,
     #[id = "f2on"]
@@ -236,6 +248,12 @@ impl Default for VitalParams {
             env1_decay_power: linear("Env 1 Decay Curve", 1.0, 0.1, 4.0),
             env1_release_power: linear("Env 1 Release Curve", 1.0, 0.1, 4.0),
             polyphony: linear("Polyphony", 16.0, 1.0, 32.0),
+            voices: linear("Voices", 16.0, 1.0, 32.0),
+            bend: linear("Bend Range", 2.0, 0.0, 24.0),
+            veltrk: linear("Velocity Track", 0.5, 0.0, 1.0),
+            spread: linear("Voice Spread", 0.0, -1.0, 1.0),
+            glide: linear("Glide", 0.0, 0.0, 2.0),
+            slope: linear("Portamento Slope", 0.5, 0.0, 1.0),
             filter1_on: linear("Filter 1 On", 0.0, 0.0, 1.0),
             filter2_on: linear("Filter 2 On", 0.0, 0.0, 1.0),
             osc1_destination: linear("Osc 1 Destination", 0.0, 0.0, 3.0),
@@ -333,7 +351,12 @@ impl VitalParams {
         engine.set("env_1_attack_power", v(&self.env1_attack_power));
         engine.set("env_1_decay_power", v(&self.env1_decay_power));
         engine.set("env_1_release_power", v(&self.env1_release_power));
-        engine.set("polyphony", v(&self.polyphony));
+        engine.set("polyphony", v(&self.voices));
+        engine.set("pitch_bend_range", v(&self.bend));
+        engine.set("velocity_track", v(&self.veltrk));
+        engine.set("voice_tune", v(&self.spread));
+        engine.set("portamento_time", v(&self.glide));
+        engine.set("portamento_slope", v(&self.slope));
         engine.set("osc_1_on", v(&self.osc1_on));
         engine.set("osc_2_on", v(&self.osc2_on));
         engine.set("osc_3_on", v(&self.osc3_on));

@@ -70,23 +70,21 @@ pub fn voice() -> Vec<Item> {
     for (i, (_, _)) in TABS.iter().enumerate() {
         v.push(item(88.0 + i as f32 * 102.0, 10.0, 96.0, 38.0, Widget::Tab { index: i }));
     }
-    v.push(item(1214.0, 14.0, 36.0, 36.0, Widget::Knob { id: "master", label: "", r: 15.0 }));
+    v.push(item(1214.0, 14.0, 36.0, 36.0, Widget::Knob { id: "master", label: "", r: 18.0 }));
 
     // Left column: four macros and the two wheels.
     for i in 0..4 {
         let id = ["m1", "m2", "m3", "m4"][i];
-        v.push(item(26.0, 96.0 + i as f32 * 132.0, 44.0, 48.0, Widget::Knob { id, label: ["MACRO 1", "MACRO 2", "MACRO 3", "MACRO 4"][i], r: 17.0 }));
+        v.push(item(26.0, 96.0 + i as f32 * 132.0, 44.0, 44.0, Widget::Knob { id, label: ["MACRO 1", "MACRO 2", "MACRO 3", "MACRO 4"][i], r: 21.0 }));
     }
-    v.push(item(12.0, 596.0, 48.0, 44.0, Widget::Slider { id: "pitch_wheel" }));
-    v.push(item(12.0, 650.0, 48.0, 44.0, Widget::Slider { id: "mod_wheel" }));
 
     // OSC rows.
     for i in 0..3 {
         let y = 56.0 + i as f32 * 128.0;
         v.push(item(278.0, y + 88.0, 28.0, 28.0, Widget::Icon { kind: IconKind::Draw, osc: i }));
         v.push(item(416.0, y + 88.0, 28.0, 28.0, Widget::Icon { kind: IconKind::Import, osc: i }));
-        v.push(item(176.0, y + 64.0, 44.0, 40.0, Widget::Knob { id: ["o1lev", "o2lev", "o3lev"][i], label: "LEVEL", r: 16.0 }));
-        v.push(item(222.0, y + 64.0, 44.0, 40.0, Widget::Knob { id: ["o1pan", "o2pan", "o3pan"][i], label: "PAN", r: 16.0 }));
+        v.push(item(176.0, y + 62.0, 44.0, 44.0, Widget::Knob { id: ["o1lev", "o2lev", "o3lev"][i], label: "LEVEL", r: 21.0 }));
+        v.push(item(222.0, y + 62.0, 44.0, 44.0, Widget::Knob { id: ["o1pan", "o2pan", "o3pan"][i], label: "PAN", r: 21.0 }));
         // waveform display + shape chip
         v.push(item(272.0, y + 2.0, 180.0, 118.0, Widget::Text { label: "WAVE" }));
         v.push(item(282.0, y + 8.0, 110.0, 22.0, Widget::Chip {
@@ -111,9 +109,9 @@ pub fn voice() -> Vec<Item> {
     for i in 0..2 {
         let x = 72.0 + i as f32 * 302.0;
         v.push(item(x + 6.0, 504.0, 282.0, 56.0, Widget::Curve { id: if i == 0 { "f1cut" } else { "f2cut" } }));
-        v.push(item(x + 6.0, 580.0, 44.0, 40.0, Widget::Knob { id: if i == 0 { "f1drv" } else { "f2drv" }, label: "DRIVE", r: 16.0 }));
-        v.push(item(x + 62.0, 580.0, 44.0, 40.0, Widget::Knob { id: if i == 0 { "f1res" } else { "f2res" }, label: "MIX", r: 16.0 }));
-        v.push(item(x + 118.0, 580.0, 44.0, 40.0, Widget::Knob { id: if i == 0 { "f1sty" } else { "f2sty" }, label: "TYPE", r: 16.0 }));
+        v.push(item(x + 6.0, 578.0, 44.0, 44.0, Widget::Knob { id: if i == 0 { "f1drv" } else { "f2drv" }, label: "DRIVE", r: 21.0 }));
+        v.push(item(x + 62.0, 578.0, 44.0, 44.0, Widget::Knob { id: if i == 0 { "f1res" } else { "f2res" }, label: "MIX", r: 21.0 }));
+        v.push(item(x + 118.0, 578.0, 44.0, 44.0, Widget::Knob { id: if i == 0 { "f1sty" } else { "f2sty" }, label: "TYPE", r: 21.0 }));
     }
 
     // Right column: ENV, LFO, global.
@@ -126,7 +124,7 @@ pub fn voice() -> Vec<Item> {
         ("e1d", "DECAY"), ("e1s", "SUSTAIN"), ("e1r", "RELEASE"),
     ];
     for (j, (id, label)) in env_knobs.iter().enumerate() {
-        v.push(item(720.0 + j as f32 * 88.0, 200.0, 44.0, 40.0, Widget::Knob { id, label, r: 16.0 }));
+        v.push(item(720.0 + j as f32 * 88.0, 200.0, 44.0, 44.0, Widget::Knob { id, label, r: 21.0 }));
     }
     for i in 0..4 {
         v.push(item(688.0, 288.0 + i as f32 * 24.0, 24.0, 22.0, Widget::Tab { index: i }));
@@ -134,15 +132,15 @@ pub fn voice() -> Vec<Item> {
     v.push(item(716.0, 286.0, 548.0, 110.0, Widget::Curve { id: "lfo" }));
     v.push(item(1232.0, 290.0, 24.0, 24.0, Widget::Icon { kind: IconKind::Draw, osc: 3 }));
     for (j, (id, label)) in [("l1rate", "RATE"), ("l1sync", "SYNC"), ("l1depth", "DEPTH")].iter().enumerate() {
-        v.push(item(720.0 + j as f32 * 88.0, 400.0, 44.0, 40.0, Widget::Knob { id, label, r: 16.0 }));
+        v.push(item(720.0 + j as f32 * 88.0, 398.0, 44.0, 44.0, Widget::Knob { id, label, r: 21.0 }));
     }
     for (j, (id, label)) in [
         ("voices", "VOICES"), ("bend", "BEND"), ("veltrk", "VEL TRK"), ("spread", "SPREAD"),
     ].iter().enumerate() {
-        v.push(item(700.0 + j as f32 * 126.0, 500.0, 44.0, 40.0, Widget::Knob { id, label, r: 16.0 }));
+        v.push(item(700.0 + j as f32 * 126.0, 498.0, 44.0, 44.0, Widget::Knob { id, label, r: 21.0 }));
     }
     for (j, (id, label)) in [("glide", "GLIDE"), ("slope", "SLOPE"), ("legato", "LEGATO")].iter().enumerate() {
-        v.push(item(700.0 + j as f32 * 126.0, 560.0, 44.0, 40.0, Widget::Knob { id, label, r: 16.0 }));
+        v.push(item(700.0 + j as f32 * 126.0, 558.0, 44.0, 44.0, Widget::Knob { id, label, r: 21.0 }));
     }
 
     v
@@ -197,6 +195,22 @@ mod tests {
                 let xo = a.rect.x < b.rect.right() - 0.5 && b.rect.x < a.rect.right() - 0.5;
                 let yo = a.rect.y < b.rect.bottom() - 0.5 && b.rect.y < a.rect.bottom() - 0.5;
                 assert!(!(xo && yo), "cells overlap: {:?} vs {:?}", a.rect, b.rect);
+            }
+        }
+    }
+
+    #[test]
+    fn knobs_do_not_overlap() {
+        let knobs: Vec<_> = voice().into_iter().filter_map(|i| match i.widget {
+            Widget::Knob { r, .. } => Some((i.rect, r)),
+            _ => None,
+        }).collect();
+        for (a, (ra, rra)) in knobs.iter().enumerate() {
+            for (b, (rb, rrb)) in knobs.iter().enumerate().skip(a + 1) {
+                let dx = ra.cx() - rb.cx();
+                let dy = ra.cy() - rb.cy();
+                let d = (dx * dx + dy * dy).sqrt();
+                assert!(d >= rra + rrb + 2.0, "knobs overlap: {ra:?} r{rra} vs {rb:?} r{rrb} d={d}");
             }
         }
     }

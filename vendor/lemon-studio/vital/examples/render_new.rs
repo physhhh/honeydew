@@ -9,7 +9,7 @@ fn main() {
     let mut cv = Canvas::new(W as u32, H as u32, 1.0).unwrap();
     let custom = [[0.0f32; 64]; 3];
     let lfo = [0.0f32; 64];
-    view::paint(&mut cv, &p, &custom, &lfo);
+    view::paint(&mut cv, &p, &custom, &[false; 3], &lfo, false, 0, 0);
 
     let mut px = vec![0u32; (W as u32 * H as u32) as usize];
     cv.copy_to_xrgb(&mut px);

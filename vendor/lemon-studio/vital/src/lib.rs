@@ -16,6 +16,24 @@ pub mod waveq {
     /// (osc index, flat (x, y) stroke points)
     pub static QUEUE: Mutex<Vec<(usize, Vec<f32>)>> = Mutex::new(Vec::new());
 
+    /// (osc, mono samples, sample rate, frames) imported from a wav file.
+    pub static IMPORT_QUEUE: Mutex<Vec<(usize, Vec<f32>, i32, i32)>> = Mutex::new(Vec::new());
+
+    /// Keyboard notes from the editor: (note, on, velocity).
+    pub static NOTES: Mutex<Vec<(u8, bool, f32)>> = Mutex::new(Vec::new());
+
+    pub fn note(note: u8, on: bool) {
+        if let Ok(mut q) = NOTES.lock() {
+            q.push((note, on, 0.8));
+        }
+    }
+
+    pub fn push_import(osc: usize, mono: Vec<f32>, rate: i32) {
+        if let Ok(mut q) = IMPORT_QUEUE.lock() {
+            q.push((osc, mono, rate, 1));
+        }
+    }
+
     pub fn push(osc: usize, pts: &[f32; 64]) {
         let mut stroke = Vec::with_capacity(128);
         for (i, v) in pts.iter().enumerate() {
@@ -42,6 +60,8 @@ pub struct Vital {
     mod_state: [(i32, i32); 8],
     /// The builtin shape each oscillator's wavetable was set to (-1 = untouched).
     shape_state: [i32; 3],
+    /// Oscillators whose wavetable was replaced by a hand-drawn stroke.
+    custom_wave: [bool; 3],
 }
 
 impl Default for Vital {
@@ -51,6 +71,7 @@ impl Default for Vital {
             engine: engine::Engine::new(44100.0),
             mod_state: [(-1, -1); 8],
             shape_state: [-1; 3],
+            custom_wave: [false; 3],
         }
     }
 }
@@ -149,6 +170,7 @@ impl Vital {
         for i in 0..3 {
             let shape = self.params.osc_shape(i).round() as i32;
             if shape != self.shape_state[i] {
+                self.custom_wave[i] = false;
                 if self.engine.set_shape(i, shape) {
                     self.shape_state[i] = shape;
                 }
@@ -159,8 +181,21 @@ impl Vital {
     fn apply_hand_drawn_waves(&mut self) {
         let Ok(mut q) = crate::waveq::QUEUE.lock() else { return };
         for (osc, stroke) in q.drain(..) {
-            let _ = self.engine.wavetable_draw(osc, &stroke, 128, 0.0);
-            self.shape_state[osc] = -1;
+            if self.engine.wavetable_draw(osc, &stroke, 128, 0.0) {
+                self.custom_wave[osc] = true;
+            }
+        }
+        if let Ok(mut nq) = crate::waveq::NOTES.lock() {
+            for (note, on, vel) in nq.drain(..) {
+                if on { self.engine.note_on(note, vel); } else { self.engine.note_off(note); }
+            }
+        }
+        if let Ok(mut q) = crate::waveq::IMPORT_QUEUE.lock() {
+            for (osc, mono, rate, frames) in q.drain(..) {
+                if self.engine.wavetable_import(osc, &mono, rate, 0, frames) {
+                    self.custom_wave[osc] = true;
+                }
+            }
         }
     }
 

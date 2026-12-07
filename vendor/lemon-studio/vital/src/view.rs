@@ -17,7 +17,7 @@ const PURPLE: u32 = 0xa78bfa;
 
 fn c(v: u32) -> Color { Color::rgb(v) }
 
-pub fn paint(cv: &mut Canvas, p: &VitalParams, custom: &[[f32; 64]; 3], lfo: &[f32; 64]) {
+pub fn paint(cv: &mut Canvas, p: &VitalParams, custom: &[[f32; 64]; 3], drawn: &[bool; 3], lfo: &[f32; 64], lfo_custom: bool, env_idx: usize, lfo_idx: usize) {
     cv.fill_rect(Rect::new(0.0, 0.0, layout::W, layout::H), c(BG));
     cv.fill_rect(Rect::new(0.0, 0.0, layout::LEFT_W, layout::H), c(0x0c0e11));
     cv.line(layout::LEFT_W, layout::TOP_H, layout::LEFT_W, layout::H, 1.0, c(LINE));
@@ -59,7 +59,7 @@ pub fn paint(cv: &mut Canvas, p: &VitalParams, custom: &[[f32; 64]; 3], lfo: &[f
         let shape = (match i { 0 => p.osc1_shape.value(), 1 => p.osc2_shape.value(), _ => p.osc3_shape.value() } * 5.0) as usize;
         let mid = box_r.cy();
         let amp = box_r.h * 0.30;
-        let has_custom = custom[i].iter().any(|v| v.abs() > 0.001);
+        let has_custom = drawn[i];
         let mut prev = (box_r.x + 6.0, mid);
         for k in 1..=120 {
             let t = k as f32 / 120.0;
@@ -90,11 +90,12 @@ pub fn paint(cv: &mut Canvas, p: &VitalParams, custom: &[[f32; 64]; 3], lfo: &[f
         match &it.widget {
             Widget::Knob { id, label, r: rad } => {
                 let v = value_of(p, id).clamp(0.0, 1.0);
+                let dimmed = *id == "legato";
                 let (cx, cy) = (r.cx(), r.cy());
                 cv.fill_circle(cx, cy, *rad, c(PANEL_HI));
                 cv.fill_circle(cx, cy, *rad - 2.0, c(0x11151a));
                 let a = -2.356 + v * 4.712;
-                cv.line(cx, cy, cx + a.cos() * (*rad - 4.0), cy + a.sin() * (*rad - 4.0), 2.0, c(CYAN));
+                cv.line(cx, cy, cx + a.cos() * (*rad - 4.0), cy + a.sin() * (*rad - 4.0), 2.0, c(if dimmed { DIM } else { CYAN }));
                 if !label.is_empty() {
                     cv.text_center(Font::new(9), Rect::new(r.x - 6.0, r.bottom() + 2.0, r.w + 12.0, 12.0), c(DIM), label);
                 }
@@ -133,7 +134,7 @@ pub fn paint(cv: &mut Canvas, p: &VitalParams, custom: &[[f32; 64]; 3], lfo: &[f
                 }
                 // 2) knob band
                 let has_bar = title.is_empty();
-                let (cx, cy, rr) = (r.cx(), r.y + 14.0 + (r.h - 14.0 - if has_bar { 13.0 } else { 0.0 }) * 0.5, 10.0);
+                let (cx, cy, rr) = (r.cx(), r.y + 14.0 + (r.h - 14.0 - if has_bar { 13.0 } else { 0.0 }) * 0.5, 14.0);
                 cv.fill_circle(cx, cy, rr + 2.0, c(PANEL_HI));
                 cv.fill_circle(cx, cy, rr, c(0x11151a));
                 let mut prev = (cx + rr * 2.094f32.cos(), cy + rr * 2.094f32.sin());
@@ -196,13 +197,20 @@ pub fn paint(cv: &mut Canvas, p: &VitalParams, custom: &[[f32; 64]; 3], lfo: &[f
                 }
             }
             Widget::Tab { index } => {
-                cv.fill_rect(r, c(PANEL_HI));
+                let selected = if r.y < 50.0 {
+                    *index == 0
+                } else if r.y < 280.0 {
+                    *index == env_idx
+                } else {
+                    *index == lfo_idx
+                };
+                cv.fill_rect(r, c(if selected { 0x243140 } else { PANEL_HI }));
                 if r.y < 50.0 {
                     let name = ["VOICE", "MATRIX", "ADVANCED"][*index as usize % 3];
-                    let col = if *index == 0 { CYAN } else { DIM };
+                    let col = if selected { CYAN } else { DIM };
                     cv.text_center(Font::new(10), r, c(col), name);
                 } else {
-                    cv.text_center(Font::new(9), r, c(DIM), &format!("{}", index + 1));
+                    cv.text_center(Font::new(9), r, c(if selected { CYAN } else { DIM }), &format!("{}", index + 1));
                 }
             }
             Widget::Icon { kind, osc } => {
@@ -231,7 +239,8 @@ pub fn paint(cv: &mut Canvas, p: &VitalParams, custom: &[[f32; 64]; 3], lfo: &[f
     for i in 0..2 {
         let x = 72.0 + i as f32 * 302.0;
         let on = if i == 0 { p.filter1_on.value() } else { p.filter2_on.value() } > 0.5;
-        cv.fill_circle(x + 18.0, 516.0, 6.0, c(if on { 0x6fd67f } else { 0x3a424c }));
+        cv.fill_circle(x + 18.0, 516.0, 8.0, c(if on { 0x6fd67f } else { 0x3a424c }));
+        cv.fill_circle(x + 18.0, 516.0, 5.0, c(if on { 0x1a1f26 } else { 0x14171b }));
         cv.text(Font::new(11), x + 32.0, 521.0, c(if on { 0xff9f43 } else { DIM }), &format!("FILTER {}", i + 1));
         let style = if i == 0 { p.filter1_style.value() } else { p.filter2_style.value() } as usize;
         let chip = Rect::new(x + 210.0, 618.0, 76.0, 24.0);
@@ -250,7 +259,8 @@ pub fn paint(cv: &mut Canvas, p: &VitalParams, custom: &[[f32; 64]; 3], lfo: &[f
     for i in 0..3 {
         let y = 56.0 + i as f32 * 128.0;
         let on = p.osc_on(i) > 0.5;
-        cv.fill_circle(80.0, y + 8.0, 5.0, c(if on { 0x6fd67f } else { 0x3a424c }));
+        cv.fill_circle(84.0, y + 12.0, 8.0, c(if on { 0x6fd67f } else { 0x3a424c }));
+        cv.fill_circle(84.0, y + 12.0, 5.0, c(if on { 0x1a1f26 } else { 0x14171b }));
         cv.text(Font::new(12), 136.0, y + 20.0, c(if on { CYAN } else { DIM }), &format!("OSC {}", i + 1));
     }
 
@@ -281,7 +291,7 @@ pub fn paint(cv: &mut Canvas, p: &VitalParams, custom: &[[f32; 64]; 3], lfo: &[f
     {
         let r = Rect::new(716.0, 286.0, 548.0, 110.0);
         let mut prev: Option<(f32, f32)> = None;
-        let has_custom = lfo.iter().any(|v| v.abs() > 0.001);
+        let has_custom = lfo_custom;
         for i in 0..64 {
             let t = i as f32 / 63.0;
             let x = r.x + 8.0 + t * (r.w - 16.0);
@@ -320,7 +330,8 @@ pub fn paint(cv: &mut Canvas, p: &VitalParams, custom: &[[f32; 64]; 3], lfo: &[f
     // NOISE row
     {
         let noise = p.noise_on.value() > 0.5;
-        cv.fill_circle(88.0, 470.0, 6.0, c(if noise { 0x6fd67f } else { 0x3a424c }));
+        cv.fill_circle(90.0, 472.0, 8.0, c(if noise { 0x6fd67f } else { 0x3a424c }));
+        cv.fill_circle(90.0, 472.0, 5.0, c(if noise { 0x1a1f26 } else { 0x14171b }));
         cv.text(Font::new(11), 102.0, 476.0, c(if noise { 0x6fd67f } else { DIM }), "NOISE");
     }
 
@@ -328,19 +339,11 @@ pub fn paint(cv: &mut Canvas, p: &VitalParams, custom: &[[f32; 64]; 3], lfo: &[f
     for i in 0..2 {
         let x = 72.0 + i as f32 * 302.0;
         let on = if i == 0 { p.filter1_on.value() } else { p.filter2_on.value() } > 0.5;
-        cv.fill_circle(x + 18.0, 516.0, 6.0, c(if on { 0x6fd67f } else { 0x3a424c }));
+        cv.fill_circle(x + 18.0, 516.0, 8.0, c(if on { 0x6fd67f } else { 0x3a424c }));
+        cv.fill_circle(x + 18.0, 516.0, 5.0, c(if on { 0x1a1f26 } else { 0x14171b }));
         cv.text(Font::new(11), x + 32.0, 521.0, c(if on { 0xff9f43 } else { DIM }), &format!("FILTER {}", i + 1));
     }
 
-    for (k, (name, val)) in [("PITCH", 0.5f32), ("MOD", 0.15f32)].iter().enumerate() {
-        let r = Rect::new(34.0, 560.0 + k as f32 * 62.0, 30.0, 56.0);
-        cv.fill_rect(r, c(PANEL_HI));
-        cv.line(r.x, r.y, r.right(), r.y, 1.0, c(LINE));
-        cv.line(r.x, r.bottom(), r.right(), r.bottom(), 1.0, c(LINE));
-        let hy = r.y + 4.0 + (1.0 - val) * (r.h - 8.0);
-        cv.fill_rect(Rect::new(r.x + 3.0, hy - 3.0, r.w - 6.0, 6.0), c(CYAN));
-        cv.text(Font::new(8), 4.0, r.y + 12.0, c(DIM), name);
-    }
     let kw = (layout::W - layout::LEFT_W) / 14.0;
     for i in 0..14 {
         let r = Rect::new(layout::LEFT_W + i as f32 * kw, layout::KEY_Y, kw - 1.0, 60.0);
@@ -365,6 +368,6 @@ mod tests {
     fn paints_without_panic() {
         let p = VitalParams::default();
         let mut cv = Canvas::new(layout::W as u32, layout::H as u32, 1.0).unwrap();
-        paint(&mut cv, &p, &[[0.0f32; 64]; 3], &[0.0f32; 64]);
+        paint(&mut cv, &p, &[[0.0f32; 64]; 3], &[false; 3], &[0.0f32; 64], false, 0, 0);
     }
 }
