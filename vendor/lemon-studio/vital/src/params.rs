@@ -31,6 +31,8 @@ pub struct VitalParams {
     pub osc1_unison: FloatParam,
     #[id = "o1det"]
     pub osc1_detune: FloatParam,
+    #[id = "o1ph"]
+    pub osc1_phase: FloatParam,
     #[id = "o1fr"]
     pub osc1_frame: FloatParam,
 
@@ -44,6 +46,8 @@ pub struct VitalParams {
     pub osc2_unison: FloatParam,
     #[id = "o2det"]
     pub osc2_detune: FloatParam,
+    #[id = "o2ph"]
+    pub osc2_phase: FloatParam,
     #[id = "o2fr"]
     pub osc2_frame: FloatParam,
 
@@ -57,6 +61,8 @@ pub struct VitalParams {
     pub osc3_unison: FloatParam,
     #[id = "o3det"]
     pub osc3_detune: FloatParam,
+    #[id = "o3ph"]
+    pub osc3_phase: FloatParam,
     #[id = "o3fr"]
     pub osc3_frame: FloatParam,
 
@@ -86,6 +92,12 @@ pub struct VitalParams {
     pub env1_sustain: FloatParam,
     #[id = "e1r"]
     pub env1_release: FloatParam,
+    #[id = "e1ap"]
+    pub env1_attack_power: FloatParam,
+    #[id = "e1dp"]
+    pub env1_decay_power: FloatParam,
+    #[id = "e1rp"]
+    pub env1_release_power: FloatParam,
 
     #[id = "poly"]
     pub polyphony: FloatParam,
@@ -105,6 +117,30 @@ pub struct VitalParams {
     pub osc2_shape: FloatParam,
     #[id = "o3shp"]
     pub osc3_shape: FloatParam,
+    #[id = "o1pmorph"]
+    pub osc1_pmorph: FloatParam,
+    #[id = "o2pmorph"]
+    pub osc2_pmorph: FloatParam,
+    #[id = "o3pmorph"]
+    pub osc3_pmorph: FloatParam,
+    #[id = "l1freq"]
+    pub lfo1_rate: FloatParam,
+    #[id = "l1sync"]
+    pub lfo1_sync: FloatParam,
+    #[id = "o1morph"]
+    pub osc1_morph: FloatParam,
+    #[id = "o2morph"]
+    pub osc2_morph: FloatParam,
+    #[id = "o3morph"]
+    pub osc3_morph: FloatParam,
+    #[id = "o1on"]
+    pub osc1_on: FloatParam,
+    #[id = "o2on"]
+    pub osc2_on: FloatParam,
+    #[id = "o3on"]
+    pub osc3_on: FloatParam,
+    #[id = "noise"]
+    pub noise_on: FloatParam,
     #[id = "ms1"]
     pub mod1_src: FloatParam,
     #[id = "md1"]
@@ -168,6 +204,9 @@ impl Default for VitalParams {
             osc1_transpose: linear("Osc 1 Transpose", 0.0, -48.0, 48.0),
             osc1_unison: linear("Osc 1 Unison", 1.0, 1.0, 16.0),
             osc1_detune: linear("Osc 1 Detune", 0.0, 0.0, 1.0),
+            osc1_phase: linear("Osc 1 Phase", 0.0, 0.0, 1.0),
+            osc2_phase: linear("Osc 2 Phase", 0.0, 0.0, 1.0),
+            osc3_phase: linear("Osc 3 Phase", 0.0, 0.0, 1.0),
             osc1_frame: linear("Osc 1 Frame", 0.0, 0.0, 1.0),
             osc2_level: linear("Osc 2 Level", 0.0, 0.0, 1.0),
             osc2_pan: linear("Osc 2 Pan", 0.0, -1.0, 1.0),
@@ -193,6 +232,9 @@ impl Default for VitalParams {
             env1_decay: linear("Env 1 Decay", 0.4, 0.0, 1.0),
             env1_sustain: linear("Env 1 Sustain", 0.8, 0.0, 1.0),
             env1_release: linear("Env 1 Release", 0.3, 0.0, 1.0),
+            env1_attack_power: linear("Env 1 Attack Curve", 1.0, 0.1, 4.0),
+            env1_decay_power: linear("Env 1 Decay Curve", 1.0, 0.1, 4.0),
+            env1_release_power: linear("Env 1 Release Curve", 1.0, 0.1, 4.0),
             polyphony: linear("Polyphony", 16.0, 1.0, 32.0),
             filter1_on: linear("Filter 1 On", 0.0, 0.0, 1.0),
             filter2_on: linear("Filter 2 On", 0.0, 0.0, 1.0),
@@ -202,6 +244,18 @@ impl Default for VitalParams {
             osc1_shape: linear("Osc 1 Shape", 5.0, 0.0, 5.0),
             osc2_shape: linear("Osc 2 Shape", 0.0, 0.0, 5.0),
             osc3_shape: linear("Osc 3 Shape", 0.0, 0.0, 5.0),
+            osc1_pmorph: linear("Osc 1 Phase Morph", 0.0, 0.0, 6.0),
+            osc2_pmorph: linear("Osc 2 Phase Morph", 0.0, 0.0, 6.0),
+            osc3_pmorph: linear("Osc 3 Phase Morph", 0.0, 0.0, 6.0),
+            lfo1_rate: linear("LFO 1 Rate", 0.5, 0.0, 1.0),
+            lfo1_sync: linear("LFO 1 Sync", 1.0, 0.0, 1.0),
+            osc1_morph: linear("Osc 1 Morph", 0.0, 0.0, 6.0),
+            osc2_morph: linear("Osc 2 Morph", 0.0, 0.0, 6.0),
+            osc3_morph: linear("Osc 3 Morph", 0.0, 0.0, 6.0),
+            osc1_on: linear("Osc 1 On", 1.0, 0.0, 1.0),
+            osc2_on: linear("Osc 2 On", 0.0, 0.0, 1.0),
+            osc3_on: linear("Osc 3 On", 0.0, 0.0, 1.0),
+            noise_on: linear("Noise On", 0.0, 0.0, 1.0),
             mod1_src: linear("Mod 1 Source", 0.0, 0.0, 7.0),
             mod1_dst: linear("Mod 1 Destination", 0.0, 0.0, 7.0),
             mod1_amt: linear("Mod 1 Amount", 0.0, -1.0, 1.0),
@@ -276,7 +330,22 @@ impl VitalParams {
         engine.set("env_1_decay", seconds(&self.env1_decay));
         engine.set("env_1_sustain", v(&self.env1_sustain));
         engine.set("env_1_release", seconds(&self.env1_release));
+        engine.set("env_1_attack_power", v(&self.env1_attack_power));
+        engine.set("env_1_decay_power", v(&self.env1_decay_power));
+        engine.set("env_1_release_power", v(&self.env1_release_power));
         engine.set("polyphony", v(&self.polyphony));
+        engine.set("osc_1_on", v(&self.osc1_on));
+        engine.set("osc_2_on", v(&self.osc2_on));
+        engine.set("osc_3_on", v(&self.osc3_on));
+        engine.set("sample_on", v(&self.noise_on));
+        engine.set("lfo_1_sync", v(&self.lfo1_sync));
+        engine.set("lfo_1_frequency", v(&self.lfo1_rate));
+        engine.set("osc_1_phase", v(&self.osc1_phase));
+        engine.set("osc_2_phase", v(&self.osc2_phase));
+        engine.set("osc_3_phase", v(&self.osc3_phase));
+        engine.set("osc_1_frame", v(&self.osc1_frame));
+        engine.set("osc_2_frame", v(&self.osc2_frame));
+        engine.set("osc_3_frame", v(&self.osc3_frame));
         engine.set("osc_1_destination", v(&self.osc1_destination));
         engine.set("osc_2_destination", v(&self.osc2_destination));
         engine.set("osc_3_destination", v(&self.osc3_destination));
@@ -284,28 +353,43 @@ impl VitalParams {
 }
 
 /// Vital's modulation sources and the destinations the matrix exposes.
-pub const MOD_SOURCES: [&str; 8] = [
-    "env_1", "env_2", "env_3", "lfo_1", "lfo_2", "lfo_3", "velocity", "mod_wheel",
+pub const MOD_SOURCES: [&str; 14] = [
+    "env_1", "env_2", "env_3", "lfo_1", "lfo_2", "lfo_3", "lfo_4", "lfo_5",
+    "lfo_6", "lfo_7", "lfo_8", "velocity", "mod_wheel", "random",
 ];
-pub const MOD_SOURCE_NAMES: [&str; 8] = [
-    "ENV 1", "ENV 2", "ENV 3", "LFO 1", "LFO 2", "LFO 3", "VELOCITY", "MOD WHEEL",
+pub const MOD_SOURCE_NAMES: [&str; 14] = [
+    "ENV 1", "ENV 2", "ENV 3", "LFO 1", "LFO 2", "LFO 3", "LFO 4", "LFO 5",
+    "LFO 6", "LFO 7", "LFO 8", "VELOCITY", "MOD WHEEL", "RANDOM",
 ];
-pub const MOD_DESTS: [&str; 8] = [
-    "osc_1_level", "filter_1_cutoff", "osc_2_transpose", "filter_2_cutoff",
-    "osc_3_level", "osc_1_pan", "filter_1_resonance", "osc_2_level",
+pub const MOD_DESTS: [&str; 14] = [
+    "osc_1_level", "osc_1_pan", "osc_1_transpose", "osc_1_frame", "osc_1_phase", "osc_1_unison_detune",
+    "osc_2_level", "osc_2_pan", "osc_2_transpose", "osc_2_frame",
+    "filter_1_cutoff", "filter_1_resonance", "filter_2_cutoff", "filter_2_resonance",
 ];
-pub const MOD_DEST_NAMES: [&str; 8] = [
-    "OSC 1 LEVEL", "FILTER 1 CUTOFF", "OSC 2 PITCH", "FILTER 2 CUTOFF",
-    "OSC 3 LEVEL", "OSC 1 PAN", "FILTER 1 RESO", "OSC 2 LEVEL",
+pub const MOD_DEST_NAMES: [&str; 14] = [
+    "OSC 1 LEVEL", "OSC 1 PAN", "OSC 1 PITCH", "OSC 1 FRAME", "OSC 1 PHASE", "OSC 1 DETUNE",
+    "OSC 2 LEVEL", "OSC 2 PAN", "OSC 2 PITCH", "OSC 2 FRAME",
+    "FILTER 1 CUTOFF", "FILTER 1 RESO", "FILTER 2 CUTOFF", "FILTER 2 RESO",
 ];
 pub const MOD_AMOUNT_NAMES: [&str; 8] = [
     "modulation_1_amount", "modulation_2_amount", "modulation_3_amount", "modulation_4_amount",
     "modulation_5_amount", "modulation_6_amount", "modulation_7_amount", "modulation_8_amount",
 ];
 
-pub const SHAPE_NAMES: [&str; 6] = ["SINE", "SAT", "TRI", "SQUARE", "PULSE", "SAW"];
+pub const FILTER_MODEL_NAMES: [&str; 8] = ["ANALOG", "DIRTY", "LADDER", "DIGITAL", "DIODE", "FORMANT", "COMB", "PHASER"];
+
+pub const SHAPE_NAMES: [&str; 6] = ["SINE", "SAW", "TRI", "SQUARE", "PULSE", "SAW"];
 
 impl VitalParams {
+    pub fn osc_morph(&self, i: usize) -> f32 {
+        [&self.osc1_morph, &self.osc2_morph, &self.osc3_morph][i].value()
+    }
+    pub fn osc_frame(&self, i: usize) -> f32 {
+        [&self.osc1_frame, &self.osc2_frame, &self.osc3_frame][i].value()
+    }
+    pub fn osc_on(&self, i: usize) -> f32 {
+        [&self.osc1_on, &self.osc2_on, &self.osc3_on][i].value()
+    }
     pub fn osc_shape(&self, i: usize) -> f32 {
         [&self.osc1_shape, &self.osc2_shape, &self.osc3_shape][i].value()
     }

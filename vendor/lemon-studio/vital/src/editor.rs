@@ -32,6 +32,10 @@ pub enum Tab {
     Advanced,
 }
 
+const FILTER_MODELS: [&str; 8] = [
+    "ANALOG", "DIRTY", "LADDER", "DIGITAL", "DIODE", "FORMANT", "COMB", "PHASER",
+];
+
 const TABS: [(&str, Tab); 3] = [
     ("VOICE", Tab::Voice),
     ("MATRIX", Tab::Matrix),
@@ -152,7 +156,7 @@ fn layout() -> Vec<Knob> {
             ks.push(knob(id, label, 45.0 + j as f32 * 62.0, y0 + 150.0, 18.0, CYAN));
         }
     }
-    for (i, y0) in [(62.0f32), (344.0)].iter().enumerate() {
+    for (i, y0) in [62.0f32, 344.0].iter().enumerate() {
         let base = if i == 0 {
             ["f1cut", "f1res", "f1drv", "f1sty"]
         } else {
@@ -160,18 +164,18 @@ fn layout() -> Vec<Knob> {
         };
         for (j, id) in base.iter().enumerate() {
             let label = ["CUTOFF", "RESO", "DRIVE", "STYLE"][j];
-            ks.push(knob(id, label, 500.0 + j as f32 * 92.0, y0 + 196.0, 20.0, ORANGE));
+            ks.push(knob(id, label, 500.0 + j as f32 * 92.0, y0 + 224.0, 20.0, ORANGE));
         }
     }
-    for (j, id) in ["e1a", "e1d", "e1s", "e1r"].iter().enumerate() {
-        let label = ["A", "D", "S", "R"][j];
-        ks.push(knob(id, label, 890.0 + j as f32 * 70.0, 266.0, 18.0, CYAN));
-    }
-    ks.push(knob("master", "MASTER", 1238.0, 28.0, 16.0, CYAN));
+    ks.push(knob("master", "MASTER", 1224.0, 34.0, 24.0, CYAN));
     for (j, id) in ["m1", "m2", "m3", "m4"].iter().enumerate() {
-        ks.push(knob(id, ["M1", "M2", "M3", "M4"][j], 1042.0 + j as f32 * 46.0, 28.0, 15.0, PURPLE));
+        ks.push(knob(id, ["M1", "M2", "M3", "M4"][j], 48.0, 118.0 + j as f32 * 132.0, 20.0, PURPLE));
     }
     ks
+}
+
+pub fn value_of(p: &VitalParams, id: &str) -> f32 {
+    param(p, id).map_or(0.0, |x| x.unmodulated_normalized_value())
 }
 
 fn param<'a>(p: &'a VitalParams, id: &str) -> Option<&'a FloatParam> {
@@ -318,8 +322,21 @@ fn draw_wave(canvas: &mut Canvas, x0: f32, y0: f32, x1: f32, y1: f32, cycles: f3
     }
 }
 
+fn left_column(canvas: &mut Canvas) {
+    canvas.fill_rect(Rect::new(0.0, 56.0, 96.0, EDITOR_H as f32 - 56.0), c(PANEL));
+    canvas.line(96.0, 56.0, 96.0, EDITOR_H as f32, 1.0, c(LINE));
+    for (i, name) in ["MACRO 1", "MACRO 2", "MACRO 3", "MACRO 4"].iter().enumerate() {
+        canvas.text_center(Font::new(10), Rect::new(4.0, 190.0 + i as f32 * 132.0, 88.0, 12.0), c(DIM), name);
+    }
+    for (i, name) in ["PITCH", "MOD"].iter().enumerate() {
+        let y = 598.0 + i as f32 * 58.0;
+        canvas.fill_rect(Rect::new(20.0, y, 56.0, 44.0), c(PANEL_HI));
+        canvas.text_center(Font::new(9), Rect::new(20.0, y, 56.0, 44.0), c(DIM), name);
+    }
+}
+
 fn top_bar(canvas: &mut Canvas, tab: Tab) {
-    canvas.fill_rect(Rect::new(0.0, 0.0, EDITOR_W as f32, 58.0), c(PANEL));
+    canvas.fill_rect(Rect::new(0.0, 0.0, EDITOR_W as f32, 64.0), c(PANEL));
     canvas.text(Font::new(26).bold(), 16.0, 38.0, c(CYAN), "VITAL");
     for (i, (name, t)) in TABS.iter().enumerate() {
         let r = tab_rect(i);
@@ -335,7 +352,19 @@ fn top_bar(canvas: &mut Canvas, tab: Tab) {
 fn page_voice(canvas: &mut Canvas, params: &VitalParams) {
     for i in 0..3 {
         let y0 = [62.0f32, 248.0, 434.0][i];
-        panel(canvas, 8.0, y0, 416.0, 180.0, &format!("OSC {}", i + 1), CYAN);
+        panel(canvas, 8.0, y0, 416.0, 180.0, "", CYAN);
+        // framed pencil button: opens the wavetable drawing page (click wired next pass)
+        let bx = 14.0;
+        let by = y0 + 6.0;
+        canvas.fill_rect(Rect::new(bx, by, 34.0, 34.0), c(PANEL_HI));
+        canvas.line(bx, by, bx + 34.0, by, 1.0, c(LINE));
+        canvas.line(bx, by + 34.0, bx + 34.0, by + 34.0, 1.0, c(LINE));
+        canvas.line(bx, by, bx, by + 34.0, 1.0, c(LINE));
+        canvas.line(bx + 34.0, by, bx + 34.0, by + 34.0, 1.0, c(LINE));
+        canvas.line(bx + 10.0, by + 26.0, bx + 24.0, by + 12.0, 4.0, c(CYAN));
+        canvas.line(bx + 8.0, by + 28.0, bx + 13.0, by + 23.0, 4.0, c(CYAN));
+        canvas.fill_circle(bx + 7.0, by + 29.0, 3.0, c(CYAN));
+        canvas.text(Font::new(14), 58.0, y0 + 24.0, c(CYAN), &format!("OSC {}", i + 1));
         let dest = match i {
             0 => params.osc1_destination.value(),
             1 => params.osc2_destination.value(),
@@ -357,25 +386,59 @@ fn page_voice(canvas: &mut Canvas, params: &VitalParams) {
         let y0 = [62.0f32, 344.0][i];
         panel(canvas, 432.0, y0, 416.0, 274.0, &format!("FILTER {}", i + 1), ORANGE);
         let on = if i == 0 { params.filter1_on.value() } else { params.filter2_on.value() } > 0.5;
-        canvas.fill_rect(Rect::new(760.0, y0 + 10.0, 70.0, 26.0), c(if on { PANEL_HI } else { BG }));
-        canvas.text_center(Font::new(11), Rect::new(760.0, y0 + 10.0, 70.0, 26.0), c(if on { GREEN } else { DIM }), if on { "ON" } else { "OFF" });
-        canvas.text_right(Font::new(10), 700.0, y0 + 28.0, c(DIM), if i == 0 { "LADDER 24" } else { "SVF 12" });
-        let mut prev = (446.0f32, y0 + 130.0f32);
-        for j in 0..120 {
-            let t = j as f32 / 119.0;
-            let v = 1.0f32 / (1.0 + ((t - 0.55) * 9.0).exp());
-            let p = (446.0 + t * 388.0, y0 + 130.0 - v * 96.0);
-            canvas.line(prev.0, prev.1, p.0, p.1, 2.0, c(ORANGE));
-            prev = p;
+        canvas.fill_rect(Rect::new(680.0, y0 + 10.0, 56.0, 26.0), c(if on { PANEL_HI } else { BG }));
+        canvas.text_center(Font::new(11), Rect::new(680.0, y0 + 10.0, 56.0, 26.0), c(if on { GREEN } else { DIM }), if on { "ON" } else { "OFF" });
+        let style = if i == 0 { params.filter1_style.value() } else { params.filter2_style.value() } as usize;
+        chip(canvas, Rect::new(742.0, y0 + 10.0, 96.0, 26.0), FILTER_MODELS[style.min(7)], true, CYAN);
+        let cutoff = if i == 0 { params.filter1_cutoff.value() } else { params.filter2_cutoff.value() };
+        let reso = if i == 0 { params.filter1_resonance.value() } else { params.filter2_resonance.value() };
+        let fc = ((cutoff - 8.0) / 128.0).clamp(0.02, 0.98);
+        let mut prev: Option<(f32, f32)> = None;
+        for j in 0..=180 {
+            let t = j as f32 / 180.0;
+            let ratio = t / fc;
+            let mut v = 1.0 / (1.0 + ratio.powi(4)).sqrt();
+            let bump = (reso * 2.2) * (1.0 / (1.0 + ((ratio - 1.0) * 9.0).powi(2)));
+            v = (v + bump).clamp(0.0, 1.0);
+            let p = (446.0 + t * 388.0, y0 + 186.0 - v * 128.0);
+            if let Some(q) = prev {
+                canvas.line(q.0, q.1, p.0, p.1, 2.0, c(if on { ORANGE } else { 0x5a4a33 }));
+            }
+            prev = Some(p);
         }
+        canvas.text_right(Font::new(10), 838.0, y0 + 40.0, c(if on { ORANGE } else { DIM }),
+            &format!("CUTOFF {:.0} Hz · RESO {:.0}%", 440.0 * 2.0f32.powf((cutoff - 60.0) / 12.0), reso * 100.0));
     }
     panel(canvas, 432.0, 626.0, 416.0, 80.0, "ROUTING", DIM);
     canvas.text(Font::new(10), 446.0, 662.0, c(DIM), "OSC 1 → F1+F2    OSC 2 → F1    FILTER 1 ⇄ 2 SERIAL");
 
     panel(canvas, 852.0, 62.0, 420.0, 238.0, "ENV 1 · AMP", CYAN);
-    let pts = [(868.0f32, 236.0f32), (900.0, 96.0), (960.0, 140.0), (1060.0, 140.0), (1256.0, 236.0)];
-    for w in pts.windows(2) {
-        canvas.line(w[0].0, w[0].1, w[1].0, w[1].1, 2.0, c(CYAN));
+    {
+        let a = params.env1_attack.value();
+        let d = params.env1_decay.value();
+        let sus = params.env1_sustain.value();
+        let r = params.env1_release.value();
+        let x0 = 868.0f32;
+        let x1 = 1256.0f32;
+        let yb = 236.0f32;
+        let yt = 112.0f32;
+        let ys = yb - (yb - yt) * sus;
+        let p1 = (x0 + 40.0 + a * 120.0, yt);
+        let p2 = ((p1.0 + 50.0 + d * 120.0).min(x1 - 120.0), ys);
+        let p3 = ((x1 - 60.0 - r * 120.0).clamp(p2.0 + 24.0, x1 - 30.0), ys);
+        for w in [(x0, yb, p1.0, p1.1), (p1.0, p1.1, p2.0, p2.1), (p2.0, p2.1, p3.0, ys), (p3.0, ys, x1, yb)] {
+            canvas.line(w.0, w.1, w.2, w.3, 2.0, c(CYAN));
+        }
+        for (x, y) in [(p1.0, p1.1), (p2.0, p2.1), (p3.0, ys)] {
+            canvas.fill_circle(x, y, 6.0, c(CYAN));
+        }
+        // hollow midpoints: drag up/down to bend the segment (wired next pass)
+        for (a, b) in [((x0, yb), (p1.0, p1.1)), ((p1.0, p1.1), (p2.0, p2.1)), ((p3.0, ys), (x1, yb))] {
+            let mx = (a.0 + b.0) * 0.5;
+            let my = (a.1 + b.1) * 0.5;
+            canvas.fill_circle(mx, my, 9.0, c(CYAN));
+            canvas.fill_circle(mx, my, 6.5, c(PANEL));
+        }
     }
     panel(canvas, 852.0, 308.0, 420.0, 192.0, "LFO", PURPLE);
     for (i, name) in ["LFO 1", "LFO 2", "LFO 3", "LFO 4"].iter().enumerate() {
@@ -403,8 +466,8 @@ fn page_matrix(canvas: &mut Canvas, params: &VitalParams) {
     }
     for r in 0..8 {
         let y = 120.0 + r as f32 * 70.0;
-        let src = params.mod_source(r).round().clamp(0.0, 7.0) as usize;
-        let dst = params.mod_dest(r).round().clamp(0.0, 7.0) as usize;
+        let src = params.mod_source(r).round().clamp(0.0, (crate::params::MOD_SOURCES.len() - 1) as f32) as usize;
+        let dst = params.mod_dest(r).round().clamp(0.0, (crate::params::MOD_DESTS.len() - 1) as f32) as usize;
         let amt = params.mod_amount(r);
         chip(canvas, mod_rect(r, 0), MOD_SOURCE_NAMES[src], true, CYAN);
         chip(canvas, mod_rect(r, 1), MOD_DEST_NAMES[dst], true, ORANGE);
@@ -444,9 +507,14 @@ fn page_advanced(canvas: &mut Canvas, params: &VitalParams) {
     canvas.text(Font::new(10), 660.0, 220.0, c(DIM), "Matrix connections land in the next build.");
 }
 
-pub fn paint(canvas: &mut Canvas, params: &VitalParams, tab: Tab) {
+pub fn paint(canvas: &mut Canvas, params: &VitalParams, tab: Tab, custom: &[[f32; 64]; 3], lfo: &[f32; 64]) {
+    if tab == Tab::Voice {
+        crate::view::paint(canvas, params, custom, lfo);
+        return;
+    }
     canvas.fill_rect(Rect::new(0.0, 0.0, EDITOR_W as f32, EDITOR_H as f32), c(BG));
     top_bar(canvas, tab);
+    left_column(canvas);
     match tab {
         Tab::Voice => page_voice(canvas, params),
         Tab::Matrix => page_matrix(canvas, params),
@@ -469,6 +537,7 @@ mod gui {
     use os_ui::Canvas;
 
     use super::{mod_rect, paint, param, Drag, Tab, EDITOR_H, EDITOR_W, TAB_H, TAB_W, TAB_X, TAB_Y, VitalParams};
+    use crate::params::{MOD_DESTS, MOD_SOURCES};
 
     pub struct Handle(Option<px::EditorThread>);
 
@@ -486,7 +555,7 @@ mod gui {
         );
         let thread = px::spawn(parent, size, slot, move |win| {
             let Ok(canvas) = Canvas::new(size.0, size.1, scale) else { return };
-            let ed = Ed { win, canvas, buf: Vec::new(), size, scale, params, ctx: context, tab: Tab::Voice, drag: None, dirty: true };
+            let ed = Ed { win, canvas, buf: Vec::new(), size, scale, params, ctx: context, tab: Tab::Voice, drag: None, dirty: true, wave: [[0.0; 64]; 3], drawing: None, lfo: [0.0; 64], lfo_draw: false };
             ed.run();
         });
         Handle(thread)
@@ -511,6 +580,10 @@ mod gui {
         tab: Tab,
         drag: Option<Drag>,
         dirty: bool,
+        wave: [[f32; 64]; 3],
+        drawing: Option<usize>,
+        lfo: [f32; 64],
+        lfo_draw: bool,
     }
 
     fn tab_at(x: f32, y: f32) -> Option<Tab> {
@@ -539,14 +612,14 @@ mod gui {
                             for row in 0..8 {
                                 if mod_rect(row, 0).contains(px2(x), py2(y)) {
                                     let id = MODS[row][0];
-                                    let n = (param(&self.params, id).map_or(0.0, |p| p.value()).round() + 1.0) % 8.0;
+                                    let n = (param(&self.params, id).map_or(0.0, |p| p.value()).round() + 1.0) % 14.0;
                                     self.set_plain(id, n);
                                     self.dirty = true;
                                     break;
                                 }
                                 if mod_rect(row, 1).contains(px2(x), py2(y)) {
                                     let id = MODS[row][1];
-                                    let n = (param(&self.params, id).map_or(0.0, |p| p.value()).round() + 1.0) % 8.0;
+                                    let n = (param(&self.params, id).map_or(0.0, |p| p.value()).round() + 1.0) % 14.0;
                                     self.set_plain(id, n);
                                     self.dirty = true;
                                     break;
@@ -563,7 +636,25 @@ mod gui {
                             continue;
                         }
                         if self.tab == Tab::Voice {
-                            if self.click_voice(x, y) {
+                            for i in 0..3 {
+                                let y0 = 56.0 + i as f32 * 128.0;
+                                if x >= 278.0 && x <= 306.0 && y >= y0 + 88.0 && y <= y0 + 116.0 {
+                                    self.drawing = if self.drawing == Some(i) { None } else { Some(i) };
+                                    self.dirty = true;
+                                    break;
+                                }
+                            }
+                            if self.drawing.is_some() {
+                                self.draw_wave_point(x, y);
+                            }
+                            if x >= 1232.0 && x <= 1256.0 && y >= 290.0 && y <= 314.0 {
+                                self.lfo_draw = !self.lfo_draw;
+                                self.dirty = true;
+                            }
+                            if self.lfo_draw {
+                                self.draw_lfo_point(x, y);
+                            }
+                            if self.click_voice_layout(x, y) || self.click_voice(x, y) {
                                 self.dirty = true;
                                 continue;
                             }
@@ -597,6 +688,9 @@ mod gui {
                         }
                     }
                     Input::Up { .. } => {
+                        if let Some(i) = self.drawing {
+                            crate::waveq::push(i, &self.wave[i]);
+                        }
                         if let Some(drag) = self.drag.take() {
                             let id = match drag {
                                 Drag::Knob(id, _) => Some(id),
@@ -616,14 +710,14 @@ mod gui {
                             for row in 0..8 {
                                 if mod_rect(row, 0).contains(px2(x), py2(y)) {
                                     let id = MODS[row][0];
-                                    let n = (param(&self.params, id).map_or(0.0, |p| p.value()).round() + 1.0) % 8.0;
+                                    let n = (param(&self.params, id).map_or(0.0, |p| p.value()).round() + 1.0) % 14.0;
                                     self.set_plain(id, n);
                                     self.dirty = true;
                                     break;
                                 }
                                 if mod_rect(row, 1).contains(px2(x), py2(y)) {
                                     let id = MODS[row][1];
-                                    let n = (param(&self.params, id).map_or(0.0, |p| p.value()).round() + 1.0) % 8.0;
+                                    let n = (param(&self.params, id).map_or(0.0, |p| p.value()).round() + 1.0) % 14.0;
                                     self.set_plain(id, n);
                                     self.dirty = true;
                                     break;
@@ -652,7 +746,16 @@ mod gui {
                             }
                         }
                     }
-                    Input::Down { .. } | Input::Move { .. } | Input::Leave | Input::Key { .. } | Input::Drop { .. } => {}
+                    Input::Move { x, y } => {
+                        let (x, y) = (x / self.scale, y / self.scale);
+                        if self.drawing.is_some() {
+                            self.draw_wave_point(x, y);
+                        }
+                        if self.lfo_draw {
+                            self.draw_lfo_point(x, y);
+                        }
+                    }
+                    Input::Down { .. } | Input::Leave | Input::Key { .. } | Input::Drop { .. } => {}
                 }
                 if self.dirty && self.win.idle() {
                     self.paint();
@@ -662,10 +765,117 @@ mod gui {
         }
 
         /// The filter switches, the oscillator routing chips and the shape chips: click = set the plain value.
+        fn draw_lfo_point(&mut self, x: f32, y: f32) {
+            if !self.lfo_draw { return; }
+            if x < 716.0 || x > 1264.0 || y < 286.0 || y > 396.0 { return; }
+            let idx = (((x - 716.0) / 548.0 * 63.0).floor() as usize).min(63);
+            let mid = 286.0 + 55.0;
+            self.lfo[idx] = ((mid - y) / (110.0 * 0.34)).clamp(-1.0, 1.0);
+            self.dirty = true;
+        }
+
+        fn draw_wave_point(&mut self, x: f32, y: f32) {
+            let Some(i) = self.drawing else { return };
+            let y0 = 56.0 + i as f32 * 128.0 + 26.0;
+            if x < 272.0 || x > 452.0 || y < y0 || y > y0 + 94.0 { return; }
+            let idx = (((x - 272.0) / 180.0 * 63.0).floor() as usize).min(63);
+            let mid = y0 + 47.0;
+            let v = ((mid - y) / (94.0 * 0.30)).clamp(-1.0, 1.0);
+            self.wave[i][idx] = v;
+            self.dirty = true;
+        }
+
+        fn click_voice_layout(&mut self, x: f32, y: f32) -> bool {
+            use crate::layout::{self, Widget};
+            let inside = |r: os_ui::Rect| x >= r.x && x <= r.right() && y >= r.y && y <= r.bottom();
+            let hit = |cx: f32, cy: f32| (x - cx).powi(2) + (y - cy).powi(2) <= 144.0;
+            for i in 0..3 {
+                let cy = 56.0 + i as f32 * 128.0 + 8.0;
+                if hit(80.0, cy) {
+                    let id = ["o1on", "o2on", "o3on"][i];
+                    let now = param(&self.params, id).map_or(0.0, |p| p.value());
+                    self.set_plain(id, if now > 0.5 { 0.0 } else { 1.0 });
+                    return true;
+                }
+            }
+            if hit(88.0, 470.0) {
+                let now = param(&self.params, "noise").map_or(0.0, |p| p.value());
+                self.set_plain("noise", if now > 0.5 { 0.0 } else { 1.0 });
+                return true;
+            }
+            for i in 0..2 {
+                let cx = 72.0 + i as f32 * 302.0 + 18.0;
+                if hit(cx, 516.0) {
+                    let id = if i == 0 { "f1on" } else { "f2on" };
+                    let now = param(&self.params, id).map_or(0.0, |p| p.value());
+                    self.set_plain(id, if now > 0.5 { 0.0 } else { 1.0 });
+                    return true;
+                }
+            }
+            for it in layout::voice() {
+                if !inside(it.rect) { continue; }
+                match &it.widget {
+                    Widget::Knob { id, .. } => {
+                        if let Some(p) = param(&self.params, id) {
+                            unsafe { self.ctx.raw_begin_set_parameter(p.as_ptr()) };
+                            self.drag = Some(Drag::Knob(id, p.unmodulated_normalized_value()));
+                            self.win.lock();
+                        }
+                        return true;
+                    }
+                    Widget::Chip { id, values, .. } => {
+                        let now = super::value_of(&self.params, id);
+                        let n = values.len().max(2) as f32;
+                        let idx = (now * (n - 1.0)).round();
+                        let next = (idx + 1.0) % n;
+                        self.set_plain(id, next);
+                        return true;
+                    }
+                    Widget::Cell { id, .. } => {
+                        let r = it.rect;
+                        let band_y = r.y + 14.0;
+                        let band_b = r.bottom() - 13.0;
+                        if y >= band_y && y <= band_b {
+                            if let Some(p) = param(&self.params, id) {
+                                unsafe { self.ctx.raw_begin_set_parameter(p.as_ptr()) };
+                                self.drag = Some(Drag::Knob(id, p.unmodulated_normalized_value()));
+                                self.win.lock();
+                            }
+                        } else if id.ends_with("uni") {
+                            let now = param(&self.params, id).map_or(0.0, |p| p.value());
+                            self.set_plain(id, (now.round() % 16.0) + 1.0);
+                        } else if id.ends_with("ph") {
+                            let now = param(&self.params, id).map_or(0.0, |p| p.value());
+                            self.set_plain(id, (now + 0.125) % 1.0);
+                        } else {
+                            let now = super::value_of(&self.params, id);
+                            let idx = (now * 6.0).round();
+                            self.set_plain(id, (idx + 1.0) % 7.0);
+                        }
+                        return true;
+                    }
+                    Widget::Tab { index } => {
+                        if it.rect.y < 50.0 {
+                            self.tab = [Tab::Voice, Tab::Matrix, Tab::Advanced][*index % 3];
+                            return true;
+                        }
+                    }
+                    _ => {}
+                }
+            }
+            false
+        }
+
         fn click_voice(&self, x: f32, y: f32) -> bool {
             for i in 0..2 {
                 let y0 = [62.0f32, 344.0][i];
-                if x >= 760.0 && x <= 830.0 && y >= y0 + 10.0 && y <= y0 + 36.0 {
+                if x >= 742.0 && x <= 838.0 && y >= y0 + 10.0 && y <= y0 + 36.0 {
+                    let id = if i == 0 { "f1sty" } else { "f2sty" };
+                    let now = param(&self.params, id).map_or(0.0, |p| p.value()).round();
+                    self.set_plain(id, (now + 1.0) % 8.0);
+                    return true;
+                }
+                if x >= 680.0 && x <= 736.0 && y >= y0 + 10.0 && y <= y0 + 36.0 {
                     let id = if i == 0 { "f1on" } else { "f2on" };
                     let now = param(&self.params, id).map_or(0.0, |p| p.value());
                     self.set_plain(id, if now > 0.5 { 0.0 } else { 1.0 });
@@ -709,7 +919,7 @@ mod gui {
 
         fn paint(&mut self) {
             self.dirty = false;
-            paint(&mut self.canvas, &self.params, self.tab);
+            paint(&mut self.canvas, &self.params, self.tab, &self.wave, &self.lfo);
             self.buf.resize((self.size.0 * self.size.1) as usize, 0);
             self.canvas.copy_to_xrgb(&mut self.buf);
             self.win.blit(&self.buf, self.size.0, self.size.1);

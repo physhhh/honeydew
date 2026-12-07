@@ -4,9 +4,30 @@
 //! instrument shell: parameters, MIDI handling, the editor.
 
 pub mod engine;
+pub mod layout;
 #[cfg(feature = "editor")]
 pub mod editor;
 pub mod params;
+
+/// Hand-drawn wavetables waiting to be installed on the audio thread.
+pub mod waveq {
+    use std::sync::Mutex;
+
+    /// (osc index, flat (x, y) stroke points)
+    pub static QUEUE: Mutex<Vec<(usize, Vec<f32>)>> = Mutex::new(Vec::new());
+
+    pub fn push(osc: usize, pts: &[f32; 64]) {
+        let mut stroke = Vec::with_capacity(128);
+        for (i, v) in pts.iter().enumerate() {
+            stroke.push(i as f32 / 63.0);
+            stroke.push(*v);
+        }
+        if let Ok(mut q) = QUEUE.lock() {
+            q.push((osc, stroke));
+        }
+    }
+}
+pub mod view;
 
 use std::sync::Arc;
 
@@ -85,6 +106,7 @@ impl Plugin for Vital {
         self.params.apply(&self.engine);
         self.apply_shapes();
         self.apply_modulations();
+        self.apply_hand_drawn_waves();
         let len = buffer.samples();
         let out = buffer.as_slice();
         for ch in out.iter_mut() {
@@ -134,11 +156,19 @@ impl Vital {
         }
     }
 
+    fn apply_hand_drawn_waves(&mut self) {
+        let Ok(mut q) = crate::waveq::QUEUE.lock() else { return };
+        for (osc, stroke) in q.drain(..) {
+            let _ = self.engine.wavetable_draw(osc, &stroke, 128, 0.0);
+            self.shape_state[osc] = -1;
+        }
+    }
+
     /// Reconnect the matrix rows whose source/destination changed, and follow the amounts.
     fn apply_modulations(&mut self) {
         for i in 0..8 {
-            let source = self.params.mod_source(i).round().clamp(0.0, 7.0) as usize;
-            let dest = self.params.mod_dest(i).round().clamp(0.0, 7.0) as usize;
+            let source = self.params.mod_source(i).round().clamp(0.0, (MOD_SOURCES.len() - 1) as f32) as usize;
+            let dest = self.params.mod_dest(i).round().clamp(0.0, (MOD_DESTS.len() - 1) as f32) as usize;
             let amount = self.params.mod_amount(i);
             let key = (source as i32, dest as i32);
             if amount.abs() < 0.001 {
