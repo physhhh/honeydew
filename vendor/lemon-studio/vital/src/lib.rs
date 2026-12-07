@@ -19,6 +19,8 @@ pub struct Vital {
     engine: engine::Engine,
     /// What each modulation slot is connected to ((source, destination) indices; -1 = none).
     mod_state: [(i32, i32); 8],
+    /// The builtin shape each oscillator's wavetable was set to (-1 = untouched).
+    shape_state: [i32; 3],
 }
 
 impl Default for Vital {
@@ -27,6 +29,7 @@ impl Default for Vital {
             params: Arc::new(VitalParams::default()),
             engine: engine::Engine::new(44100.0),
             mod_state: [(-1, -1); 8],
+            shape_state: [-1; 3],
         }
     }
 }
@@ -80,6 +83,7 @@ impl Plugin for Vital {
         ctx: &mut impl ProcessContext<Self>,
     ) -> ProcessStatus {
         self.params.apply(&self.engine);
+        self.apply_shapes();
         self.apply_modulations();
         let len = buffer.samples();
         let out = buffer.as_slice();
@@ -118,6 +122,18 @@ impl Plugin for Vital {
 }
 
 impl Vital {
+    /// Install a builtin shape when its parameter changed.
+    fn apply_shapes(&mut self) {
+        for i in 0..3 {
+            let shape = self.params.osc_shape(i).round() as i32;
+            if shape != self.shape_state[i] {
+                if self.engine.set_shape(i, shape) {
+                    self.shape_state[i] = shape;
+                }
+            }
+        }
+    }
+
     /// Reconnect the matrix rows whose source/destination changed, and follow the amounts.
     fn apply_modulations(&mut self) {
         for i in 0..8 {

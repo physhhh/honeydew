@@ -27,6 +27,7 @@ unsafe extern "C" {
         harmonics: i32,
         smooth: f32,
     ) -> i32;
+    fn vital_set_shape(engine: *mut VitalOpaque, osc: i32, shape: i32) -> i32;
     fn vital_connect_modulation(engine: *mut VitalOpaque, index: i32, source: *const c_char, destination: *const c_char) -> i32;
     fn vital_disconnect_modulation(engine: *mut VitalOpaque, index: i32) -> i32;
     fn vital_wavetable_import(
@@ -130,6 +131,12 @@ impl Engine {
                 smooth,
             ) != 0
         }
+    }
+
+    /// Install one of the builtin single-cycle shapes (0 sin, 1 saturated, 2 triangle, 3 square, 4 pulse, 5 saw).
+    pub fn set_shape(&self, osc: usize, shape: i32) -> bool {
+        if self.raw.is_null() { return false; }
+        unsafe { vital_set_shape(self.raw, osc as i32, shape) != 0 }
     }
 
     /// Connect modulation `index` from a Vital source to a destination (names from `params::MOD_*`).

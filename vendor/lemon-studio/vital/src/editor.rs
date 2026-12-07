@@ -216,6 +216,9 @@ fn param<'a>(p: &'a VitalParams, id: &str) -> Option<&'a FloatParam> {
         "o1dst" => &p.osc1_destination,
         "o2dst" => &p.osc2_destination,
         "o3dst" => &p.osc3_destination,
+        "o1shp" => &p.osc1_shape,
+        "o2shp" => &p.osc2_shape,
+        "o3shp" => &p.osc3_shape,
         "ms1" => &p.mod1_src,
         "md1" => &p.mod1_dst,
         "ma1" => &p.mod1_amt,
@@ -290,13 +293,25 @@ fn chip(canvas: &mut Canvas, r: Rect, text: &str, active: bool, col: u32) {
     canvas.line(r.x, r.bottom(), r.right(), r.bottom(), 1.0, c(if active { col } else { LINE }));
 }
 
-fn draw_wave(canvas: &mut Canvas, x0: f32, y0: f32, x1: f32, y1: f32, cycles: f32) {
+fn shape_value(shape: usize, phase: f32) -> f32 {
+    let t = phase.fract();
+    match shape {
+        0 => (t * std::f32::consts::TAU).sin(),
+        1 => ((t * std::f32::consts::TAU).sin() * 1.6).tanh(),
+        2 => 4.0 * (t - 0.5).abs() - 1.0,
+        3 => if t < 0.5 { 1.0 } else { -1.0 },
+        4 => if t < 0.25 { 1.0 } else { -1.0 },
+        _ => 2.0 * t - 1.0,
+    }
+}
+
+fn draw_wave(canvas: &mut Canvas, x0: f32, y0: f32, x1: f32, y1: f32, cycles: f32, shape: usize) {
     let mid = (y0 + y1) * 0.5;
     let amp = (y1 - y0) * 0.35;
     let mut prev = (x0, mid);
-    for i in 1..=160 {
-        let t = i as f32 / 160.0;
-        let v = (t * cycles * std::f32::consts::TAU).sin();
+    for i in 1..=240 {
+        let t = i as f32 / 240.0;
+        let v = shape_value(shape, t * cycles);
         let p = (x0 + (x1 - x0) * t, mid - v * amp);
         canvas.line(prev.0, prev.1, p.0, p.1, 2.0, c(CYAN));
         prev = p;
@@ -330,8 +345,10 @@ fn page_voice(canvas: &mut Canvas, params: &VitalParams) {
             let r = Rect::new(268.0 + j as f32 * 38.0, y0 + 10.0, 34.0, 24.0);
             chip(canvas, r, name, dest == j, CYAN);
         }
-        draw_wave(canvas, 24.0, y0 + 36.0, 410.0, y0 + 104.0, 3.0 + i as f32);
-        canvas.text(Font::new(10), 24.0, y0 + 124.0, c(DIM), &format!("WAVETABLE {} · FRAME", ["SAW 2", "SQUARE 1", "SINE"][i]));
+        let shape = params.osc_shape(i).round().clamp(0.0, 5.0) as usize;
+        draw_wave(canvas, 24.0, y0 + 36.0, 256.0, y0 + 104.0, 2.0, shape);
+        chip(canvas, Rect::new(268.0, y0 + 42.0, 140.0, 26.0), crate::params::SHAPE_NAMES[shape], true, CYAN);
+        canvas.text(Font::new(10), 24.0, y0 + 124.0, c(DIM), "WAVETABLE");
     }
     panel(canvas, 8.0, 622.0, 416.0, 84.0, "SAMPLE / NOISE", GREEN);
     canvas.text(Font::new(11), 24.0, 668.0, c(DIM), "SOURCE  NO SAMPLE");
@@ -523,14 +540,14 @@ mod gui {
                                 if mod_rect(row, 0).contains(px2(x), py2(y)) {
                                     let id = MODS[row][0];
                                     let n = (param(&self.params, id).map_or(0.0, |p| p.value()).round() + 1.0) % 8.0;
-                                    self.set(id, n);
+                                    self.set_plain(id, n);
                                     self.dirty = true;
                                     break;
                                 }
                                 if mod_rect(row, 1).contains(px2(x), py2(y)) {
                                     let id = MODS[row][1];
                                     let n = (param(&self.params, id).map_or(0.0, |p| p.value()).round() + 1.0) % 8.0;
-                                    self.set(id, n);
+                                    self.set_plain(id, n);
                                     self.dirty = true;
                                     break;
                                 }
@@ -538,7 +555,7 @@ mod gui {
                                     let id = MODS[row][2];
                                     if let Some(p) = param(&self.params, id) {
                                         unsafe { self.ctx.raw_begin_set_parameter(p.as_ptr()) };
-                                        self.drag = Some(Drag::Mod(row, p.unmodulated_normalized_value()));
+                                        self.drag = Some(Drag::Mod(row, p.value()));
                                     }
                                     break;
                                 }
@@ -546,8 +563,7 @@ mod gui {
                             continue;
                         }
                         if self.tab == Tab::Voice {
-                            if let Some(id) = self.click_voice(x, y) {
-                                self.set(id, self.next_toggle(id));
+                            if self.click_voice(x, y) {
                                 self.dirty = true;
                                 continue;
                             }
@@ -572,9 +588,9 @@ mod gui {
                                 self.dirty = true;
                             }
                             Some(Drag::Mod(row, value)) => {
-                                let value = (value - dy / 120.0).clamp(0.0, 1.0);
+                                let value = (value - dy / 60.0).clamp(-1.0, 1.0);
                                 self.drag = Some(Drag::Mod(row, value));
-                                self.set(MODS[row][2], value);
+                                self.set_plain(MODS[row][2], value);
                                 self.dirty = true;
                             }
                             None => {}
@@ -601,14 +617,14 @@ mod gui {
                                 if mod_rect(row, 0).contains(px2(x), py2(y)) {
                                     let id = MODS[row][0];
                                     let n = (param(&self.params, id).map_or(0.0, |p| p.value()).round() + 1.0) % 8.0;
-                                    self.set(id, n);
+                                    self.set_plain(id, n);
                                     self.dirty = true;
                                     break;
                                 }
                                 if mod_rect(row, 1).contains(px2(x), py2(y)) {
                                     let id = MODS[row][1];
                                     let n = (param(&self.params, id).map_or(0.0, |p| p.value()).round() + 1.0) % 8.0;
-                                    self.set(id, n);
+                                    self.set_plain(id, n);
                                     self.dirty = true;
                                     break;
                                 }
@@ -616,7 +632,7 @@ mod gui {
                                     let id = MODS[row][2];
                                     if let Some(p) = param(&self.params, id) {
                                         unsafe { self.ctx.raw_begin_set_parameter(p.as_ptr()) };
-                                        self.drag = Some(Drag::Mod(row, p.unmodulated_normalized_value()));
+                                        self.drag = Some(Drag::Mod(row, p.value()));
                                     }
                                     break;
                                 }
@@ -645,12 +661,15 @@ mod gui {
             os_plugkit::park!(self);
         }
 
-        /// The filter switches and the oscillator routing chips, by the id they write.
-        fn click_voice(&self, x: f32, y: f32) -> Option<&'static str> {
+        /// The filter switches, the oscillator routing chips and the shape chips: click = set the plain value.
+        fn click_voice(&self, x: f32, y: f32) -> bool {
             for i in 0..2 {
                 let y0 = [62.0f32, 344.0][i];
                 if x >= 760.0 && x <= 830.0 && y >= y0 + 10.0 && y <= y0 + 36.0 {
-                    return Some(if i == 0 { "f1on" } else { "f2on" });
+                    let id = if i == 0 { "f1on" } else { "f2on" };
+                    let now = param(&self.params, id).map_or(0.0, |p| p.value());
+                    self.set_plain(id, if now > 0.5 { 0.0 } else { 1.0 });
+                    return true;
                 }
             }
             for i in 0..3 {
@@ -658,25 +677,27 @@ mod gui {
                 for j in 0..4 {
                     let rx = 268.0 + j as f32 * 38.0;
                     if x >= rx && x <= rx + 34.0 && y >= y0 + 10.0 && y <= y0 + 34.0 {
-                        return Some(["o1dst", "o2dst", "o3dst"][i]);
+                        let id = ["o1dst", "o2dst", "o3dst"][i];
+                        let now = param(&self.params, id).map_or(0.0, |p| p.value()).round();
+                        self.set_plain(id, (now + 1.0) % 4.0);
+                        return true;
                     }
                 }
+                if x >= 268.0 && x <= 408.0 && y >= y0 + 42.0 && y <= y0 + 68.0 {
+                    let id = ["o1shp", "o2shp", "o3shp"][i];
+                    let now = param(&self.params, id).map_or(0.0, |p| p.value()).round();
+                    self.set_plain(id, (now + 1.0) % 6.0);
+                    return true;
+                }
             }
-            None
+            false
         }
 
-        /// The value a toggled control gets on click (filters flip, routing sets the destination index).
-        fn next_toggle(&self, id: &str) -> f32 {
-            match id {
-                "f1on" | "f2on" => {
-                    let now = param(&self.params, id).map_or(0.0, |p| p.value());
-                    if now > 0.5 { 0.0 } else { 1.0 }
-                }
-                _ => {
-                    let now = param(&self.params, id).map_or(0.0, |p| p.value());
-                    let idx = now.round();
-                    (idx + 1.0) % 4.0
-                }
+        /// Sets a parameter by its plain value (the engine's own units).
+        fn set_plain(&self, id: &str, plain: f32) {
+            if let Some(p) = param(&self.params, id) {
+                let norm = p.preview_normalized(plain);
+                unsafe { self.ctx.raw_set_parameter_normalized(p.as_ptr(), norm) };
             }
         }
 

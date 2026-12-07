@@ -129,6 +129,15 @@ void vital_render_planar(VitalEngine* engine, float* left, float* right, int fra
   }
 }
 
+int vital_set_shape(VitalEngine* engine, int osc, int shape) {
+  if (engine == nullptr || osc < 0 || osc >= kNumOscillators) return 0;
+  const int count = int(PredefinedWaveFrames::kNumShapes);
+  if (shape < 0) shape = 0;
+  if (shape >= count) shape = count - 1;
+  install_shape(engine->engine.getWavetable(osc), PredefinedWaveFrames::Shape(shape));
+  return 1;
+}
+
 static bool build_change(VitalEngine* e, int index, modulation_change* change) {
   if (e == nullptr || change == nullptr || index < 0) return false;
   ModulationConnectionBank& bank = e->engine.getModulationBank();

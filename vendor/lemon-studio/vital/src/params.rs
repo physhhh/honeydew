@@ -99,6 +99,12 @@ pub struct VitalParams {
     pub osc2_destination: FloatParam,
     #[id = "o3dst"]
     pub osc3_destination: FloatParam,
+    #[id = "o1shp"]
+    pub osc1_shape: FloatParam,
+    #[id = "o2shp"]
+    pub osc2_shape: FloatParam,
+    #[id = "o3shp"]
+    pub osc3_shape: FloatParam,
     #[id = "ms1"]
     pub mod1_src: FloatParam,
     #[id = "md1"]
@@ -193,6 +199,9 @@ impl Default for VitalParams {
             osc1_destination: linear("Osc 1 Destination", 0.0, 0.0, 3.0),
             osc2_destination: linear("Osc 2 Destination", 0.0, 0.0, 3.0),
             osc3_destination: linear("Osc 3 Destination", 0.0, 0.0, 3.0),
+            osc1_shape: linear("Osc 1 Shape", 5.0, 0.0, 5.0),
+            osc2_shape: linear("Osc 2 Shape", 0.0, 0.0, 5.0),
+            osc3_shape: linear("Osc 3 Shape", 0.0, 0.0, 5.0),
             mod1_src: linear("Mod 1 Source", 0.0, 0.0, 7.0),
             mod1_dst: linear("Mod 1 Destination", 0.0, 0.0, 7.0),
             mod1_amt: linear("Mod 1 Amount", 0.0, -1.0, 1.0),
@@ -294,7 +303,13 @@ pub const MOD_AMOUNT_NAMES: [&str; 8] = [
     "modulation_5_amount", "modulation_6_amount", "modulation_7_amount", "modulation_8_amount",
 ];
 
+pub const SHAPE_NAMES: [&str; 6] = ["SINE", "SAT", "TRI", "SQUARE", "PULSE", "SAW"];
+
 impl VitalParams {
+    pub fn osc_shape(&self, i: usize) -> f32 {
+        [&self.osc1_shape, &self.osc2_shape, &self.osc3_shape][i].value()
+    }
+
     pub fn mod_source(&self, i: usize) -> f32 { [&self.mod1_src, &self.mod2_src, &self.mod3_src, &self.mod4_src, &self.mod5_src, &self.mod6_src, &self.mod7_src, &self.mod8_src][i].value() }
     pub fn mod_dest(&self, i: usize) -> f32 { [&self.mod1_dst, &self.mod2_dst, &self.mod3_dst, &self.mod4_dst, &self.mod5_dst, &self.mod6_dst, &self.mod7_dst, &self.mod8_dst][i].value() }
     pub fn mod_amount(&self, i: usize) -> f32 { [&self.mod1_amt, &self.mod2_amt, &self.mod3_amt, &self.mod4_amt, &self.mod5_amt, &self.mod6_amt, &self.mod7_amt, &self.mod8_amt][i].value() }
