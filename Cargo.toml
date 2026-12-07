@@ -58,6 +58,8 @@ lemon-formula-controller = { path = "vendor/lemon-studio/lemon-formula-controlle
 lemon-peak-controller = { path = "vendor/lemon-studio/lemon-peak-controller", features = ["linked", "embed"] }
 tesla = { path = "vendor/lemon-studio/tesla", features = ["linked", "embed"] }
 citrus = { path = "vendor/lemon-studio/citrus", features = ["linked", "embed"] }
+# Vital: Matt Tytel's open-source wavetable synth, ported (no effects).
+vital = { path = "vendor/lemon-studio/vital", features = ["linked", "embed"] }
 lemon-drum-sampler = { path = "vendor/lemon-studio/lemon-drum-sampler", features = ["linked", "embed"] }
 lemon-slicer = { path = "vendor/lemon-studio/lemon-slicer", features = ["linked", "embed"] }
 # OTT (this fork's addition): a three-band up/down compressor, built in like the rest.

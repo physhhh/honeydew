@@ -788,7 +788,7 @@ mod tests {
                         None => Rect::from_min_size(Pos2::ZERO, vec2(width, 500.0)),
                     };
                     let m = Metrics::from_pixels_per_point(1.0, DEFAULT_UI_SCALE);
-                    assert!(show(ui, content, channel, module, sampler, card, &m));
+                    assert!(show(ui, content, channel, module, sampler, card, &m, Color32::from_rgb(0x38, 0xe0, 0xcf)));
                 });
             });
         }

@@ -300,7 +300,7 @@ pub struct Ott {
     up: f32,
     down: f32,
     depth: f32,
-    in: f32,
+    input_gain: f32,
     out: f32,
     time: f32,
 }
@@ -320,7 +320,7 @@ impl Ott {
             up: 0.0,
             down: 0.0,
             depth: 1.0,
-            in: 1.0,
+            input_gain: 1.0,
             out: 1.0,
             time: 1.0,
         };
@@ -370,7 +370,7 @@ impl Sound for Ott {
         self.depth = v[DEPTH].clamp(0, 100) as f32 / 100.0;
         self.up = v[UP].clamp(0, 100) as f32 / 100.0;
         self.down = v[DOWN].clamp(0, 100) as f32 / 100.0;
-        self.in = in_gain(v[IN].clamp(-48, 48));
+        self.input_gain = in_gain(v[IN].clamp(-48, 48));
         self.out = out_gain(v[OUT].clamp(0, 200));
         self.time = v[TIME].clamp(0, 100) as f32 / 100.0;
         for (b, k) in [THR_H, THR_M, THR_L].into_iter().enumerate() {
@@ -402,7 +402,7 @@ impl Sound for Ott {
     fn process(&mut self, left: &mut [f32], right: &mut [f32]) {
         for i in 0..left.len().min(right.len()) {
             let (dry_l, dry_r) = (left[i], right[i]);
-            let (l, r) = (dry_l * self.in, dry_r * self.in);
+            let (l, r) = (dry_l * self.input_gain, dry_r * self.input_gain);
             let bl = self.split[0].bands(l);
             let br = self.split[1].bands(r);
             let (mut wet_l, mut wet_r) = (0.0f32, 0.0f32);
