@@ -38,7 +38,6 @@ fn main() {
         .std("c++17")
         .opt_level(3)
         .warnings(false)
-        .define("VITAL_NEON", "1")
         .include("cpp/stub")
         .include("cpp/src")
         .include("cpp/src/common")
@@ -58,6 +57,18 @@ fn main() {
     ] {
         build.include(format!("cpp/src/synthesis/{dir}"));
     }
+    // Vital's SIMD paths: NEON on AArch64, NEON with the ARM32 reciprocal for armv7.
+    match std::env::var("CARGO_CFG_TARGET_ARCH").as_deref() {
+        Ok("aarch64") => {
+            build.define("VITAL_NEON", "1");
+        }
+        Ok("arm") => {
+            build.define("VITAL_NEON", "1");
+            build.define("NEON_ARM32", "1");
+        }
+        _ => {}
+    }
+
     // Some upstream translation units rely on the application's unity build for these includes.
     for forced in ["futils.h", "memory.h", "envelope.h", "chorus_module.h"] {
         build.flag("-include").flag(forced);
