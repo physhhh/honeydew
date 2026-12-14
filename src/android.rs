@@ -20,7 +20,7 @@ pub fn display_dpi() -> f32 {
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_daijro_flm_FlmActivity_onDisplayDpi(
+pub extern "system" fn Java_com_flstudiomobile_app_FlmActivity_onDisplayDpi(
     _env: jni::JNIEnv<'_>,
     _class: jni::objects::JClass<'_>,
     dpi: jni::sys::jfloat,
@@ -71,7 +71,7 @@ pub fn mic() -> Mic {
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_daijro_flm_FlmActivity_onMic(
+pub extern "system" fn Java_com_flstudiomobile_app_FlmActivity_onMic(
     _env: jni::JNIEnv<'_>,
     _class: jni::objects::JClass<'_>,
     granted: jni::sys::jboolean,
@@ -92,7 +92,7 @@ pub fn headphones() -> bool {
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_daijro_flm_FlmActivity_onHeadphones(
+pub extern "system" fn Java_com_flstudiomobile_app_FlmActivity_onHeadphones(
     _env: jni::JNIEnv<'_>,
     _class: jni::objects::JClass<'_>,
     on: jni::sys::jboolean,
@@ -202,7 +202,7 @@ pub fn interrupted() -> bool {
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_daijro_flm_FlmActivity_onInterrupted(
+pub extern "system" fn Java_com_flstudiomobile_app_FlmActivity_onInterrupted(
     _env: jni::JNIEnv<'_>,
     _class: jni::objects::JClass<'_>,
 ) {
@@ -215,7 +215,7 @@ pub extern "system" fn Java_dev_daijro_flm_FlmActivity_onInterrupted(
 /// `onPause`, before Android pauses the app thread, which then runs no frame until the app is back: the frame that
 /// writes the song's unsaved changes ([`crate::project_files::leave`]) runs first, waited for up to half a second.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_daijro_flm_FlmActivity_onLeaving(
+pub extern "system" fn Java_com_flstudiomobile_app_FlmActivity_onLeaving(
     _env: jni::JNIEnv<'_>,
     _class: jni::objects::JClass<'_>,
 ) {
@@ -241,7 +241,7 @@ pub fn take_back(ctx: &eframe::egui::Context) -> bool {
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_daijro_flm_FlmActivity_onBack(
+pub extern "system" fn Java_com_flstudiomobile_app_FlmActivity_onBack(
     _env: jni::JNIEnv<'_>,
     _class: jni::objects::JClass<'_>,
 ) {
@@ -307,7 +307,7 @@ pub fn pick_document(max_bytes: u64, done: impl FnOnce(Picked) + Send + 'static)
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_daijro_flm_FlmActivity_onDocumentPicked(
+pub extern "system" fn Java_com_flstudiomobile_app_FlmActivity_onDocumentPicked(
     mut env: jni::JNIEnv<'_>,
     _class: jni::objects::JClass<'_>,
     path: jni::objects::JString<'_>,
@@ -336,7 +336,7 @@ pub fn pick_folder(done: impl FnOnce(PickedFolder) + Send + 'static) {
 
 /// `files` alternates a path and its URI, each ending in `\0` (no name holds one).
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_daijro_flm_FlmActivity_onFolderPicked(
+pub extern "system" fn Java_com_flstudiomobile_app_FlmActivity_onFolderPicked(
     mut env: jni::JNIEnv<'_>,
     _class: jni::objects::JClass<'_>,
     files: jni::objects::JString<'_>,
@@ -379,7 +379,7 @@ pub fn copy_files(files: &[(String, PathBuf)], done: impl FnOnce(Option<String>)
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_daijro_flm_FlmActivity_onFilesCopied(
+pub extern "system" fn Java_com_flstudiomobile_app_FlmActivity_onFilesCopied(
     mut env: jni::JNIEnv<'_>,
     _class: jni::objects::JClass<'_>,
     error: jni::objects::JString<'_>,
@@ -492,7 +492,7 @@ pub fn take_library_folder() -> Option<Result<String, String>> {
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_daijro_flm_FlmActivity_onLibraryFolderPicked(
+pub extern "system" fn Java_com_flstudiomobile_app_FlmActivity_onLibraryFolderPicked(
     mut env: jni::JNIEnv<'_>,
     _class: jni::objects::JClass<'_>,
     path: jni::objects::JString<'_>,
