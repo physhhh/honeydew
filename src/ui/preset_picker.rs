@@ -32,7 +32,7 @@
 //! - [`PresetPicker::in_modules`]: a list shown in the Modules browser's place, in the same panel. Its header has the
 //!   Back arrow at its root too, where Back gives [`PickerAction::Back`].
 //! - A long press then a drag on an audio file's row drags the file out to the playlist ([`crate::ui::file_drag`]).
-//! - A Honeydew addition (#109, #123): each folder and file row ends in its mark ([`Mark`]): a folder's `›`,
+//! - A FL Studio Mobile addition (#109, #123): each folder and file row ends in its mark ([`Mark`]): a folder's `›`,
 //!   a file's extension, an audio file's too.
 //!
 //! - [`PresetPicker::show_mut`] adds `Select` and the ≡ options menu below them, with the file browser's actions
@@ -60,7 +60,7 @@
 //!
 //! Every picker's rows are the side browsers' ([`crate::ui::search_bar::ROW_H`]).
 //!
-//! Honeydew change (#144, #155, #165): `My Files` ends in the library folders the user added on Android
+//! FL Studio Mobile change (#144, #155, #165): `My Files` ends in the library folders the user added on Android
 //! ([`crate::ui::main_menu::library::library_folders`]), after its own rows: places, never selected, and read-only
 //! inside, as a factory folder is. The search leaves them out.
 
@@ -177,7 +177,7 @@ impl<'a> Item<'a> {
     }
 
     /// Its mark at the row's end ([`Mark`]): a folder's, else its file's extension. `Default` and the picker's own
-    /// preset files (`own`, what every plain row there is) have none; an audio file always has its extension (Honeydew
+    /// preset files (`own`, what every plain row there is) have none; an audio file always has its extension (FL Studio Mobile
     /// change, #123: the sample picker's own files are audio).
     fn mark(self, own: &str) -> Option<Mark<'a>> {
         let path = match self {
@@ -279,7 +279,7 @@ pub struct PresetPicker {
     download: Option<(PathBuf, content::web::Ticket)>,
     /// Where it keeps its place ([`Self::keep_place`]).
     place: Option<Id>,
-    /// The library folders, which `My Files` lists after its own rows, read-only (Honeydew change, #144, #155, #165:
+    /// The library folders, which `My Files` lists after its own rows, read-only (FL Studio Mobile change, #144, #155, #165:
     /// [`crate::ui::main_menu::library::library_folders`]).
     roots: Vec<SongEntry>,
 }
@@ -454,7 +454,7 @@ impl PresetPicker {
 
     /// Issue #98: the preset `by` (−1 or 1) rows on from the file `current`, among the presets of the folder it is listed
     /// in ([`Self::reveal`]), round and round, in the order the rows show. From `None` (`Default`), or a file no folder
-    /// lists, the first (`by` > 0) or last preset of the root's first folder (Honeydew change, #149: `My Files` where
+    /// lists, the first (`by` > 0) or last preset of the root's first folder (FL Studio Mobile change, #149: `My Files` where
     /// the root has none, a plugin's picker). `None` when there is no other to go to.
     pub fn step(
         &mut self,
@@ -622,7 +622,7 @@ impl PresetPicker {
     }
 
     /// The sample strip's decoded sample, if it shows one.
-    pub fn sample_data(&self) -> Option<std::sync::Arc<honeydew_audio::sample::SampleData>> {
+    pub fn sample_data(&self) -> Option<std::sync::Arc<flm_audio::sample::SampleData>> {
         let wave = self.panel.sample.as_ref()?.wave.as_ref()?;
         Some(wave.data.clone())
     }

@@ -288,7 +288,7 @@ pub(super) fn folder_files(dir: &Path) -> Vec<(String, String)> {
 }
 
 /// Copies each file `(from, to)`, making its folder: whole or not at all (beside it first, then renamed into place); with
-/// `moves`, moved where it can be. The first that fails stops the copy, and says why. Issue #128 (a Honeydew change):
+/// `moves`, moved where it can be. The first that fails stops the copy, and says why. Issue #128 (a FL Studio Mobile change):
 /// a `from` of `<archive>\0<path>` is the file `path` of an archive on disk, streamed out of it ([`OnDisk`]); the
 /// archive is read once, and stays open while its files copy.
 fn copy_files(files: &[(String, PathBuf)], moves: bool) -> Result<(), String> {
@@ -334,7 +334,7 @@ fn unzip_to<'a>(
 
 /// Reads the picked file, if its type is one of `accept`. One past [`MAX_FILE_BYTES`] that a user folder takes (not a
 /// song, which loads whole) is left unread up to [`MAX_IMPORT_BYTES`], for its import to copy; an archive too (issue
-/// #128, a Honeydew change), which streams from disk.
+/// #128, a FL Studio Mobile change), which streams from disk.
 pub(super) fn open_path(path: PathBuf, accept: &[&str]) -> FileEvent {
     if !accepts(&path, accept) {
         return FileEvent::Failed(UNKNOWN_TYPE, path.display().to_string());
@@ -441,7 +441,7 @@ mod tests {
 
     #[test]
     fn a_picked_project_is_read() {
-        let path = std::env::temp_dir().join(format!("honeydew-m3t5-{}.FLM", std::process::id()));
+        let path = std::env::temp_dir().join(format!("flm-m3t5-{}.FLM", std::process::id()));
         std::fs::write(&path, b"10LF").unwrap();
         let event = open_path(path.clone(), Pick::Song.accept());
         std::fs::remove_file(&path).unwrap();
@@ -493,7 +493,7 @@ mod save_tests {
     /// song file is never written in place.
     #[test]
     fn a_quick_save_writes_a_temp_file_and_never_the_song_in_place() {
-        let dir = std::env::temp_dir().join(format!("honeydew-native-save-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("flm-native-save-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(dir.join(".Beat.flm.tmp")).unwrap();
         let path = dir.join("Beat.flm");
@@ -515,7 +515,7 @@ mod save_tests {
     /// A render's file keeps its own extension, and a stem folder is made as the file is written.
     #[test]
     fn a_save_keeps_its_wav_extension_and_makes_its_folder() {
-        let dir = std::env::temp_dir().join(format!("honeydew-native-wav-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("flm-native-wav-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let folder = dir.join("My Tracks").join("Song - Multitrack wav");
         let path = folder.join("Bass.wav");
@@ -535,9 +535,9 @@ mod save_tests {
     #[test]
     fn a_quick_save_makes_the_folder_it_saves_into() {
         let dir =
-            std::env::temp_dir().join(format!("honeydew-native-mkdir-{}", std::process::id()));
+            std::env::temp_dir().join(format!("flm-native-mkdir-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
-        let path = dir.join("honeydew").join("My Songs").join("New Song.flm");
+        let path = dir.join("flm").join("My Songs").join("New Song.flm");
         let mut files = NativeFiles::default();
         files.save(&path, false, b"new song".to_vec());
         assert_eq!(files.poll(), Some(FileEvent::Saved(path.clone())));

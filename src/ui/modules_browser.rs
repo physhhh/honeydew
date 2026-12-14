@@ -47,7 +47,7 @@ use crate::ui::preset_picker::{modal, natural};
 use crate::ui::search_bar::{self, Mark, RowLook, SearchBar};
 use crate::ui::widgets::{shrink, truncated};
 use crate::ui::{Finger, UiCtx, anim, fingers, focus, focus_lost, scroller};
-use honeydew_audio::lemon;
+use flm_audio::lemon;
 
 use Entry::Module as M;
 use SynthKind as S;
@@ -167,6 +167,7 @@ const SECTIONS: [(Option<&str>, &[Entry]); 7] = [
             Entry::Synth(S::SoundFontPlayer),
             Entry::Synth(S::SuperSaw),
             Entry::Synth(S::TransistorBass),
+            Entry::Synth(S::Vital),
         ],
     ),
     (
@@ -178,8 +179,8 @@ const SECTIONS: [(Option<&str>, &[Entry]); 7] = [
         &[
             M(29),
             M(8),
-            M(honeydew_audio::de_esser::DE_ESSER),
-            M(honeydew_audio::denoise::DENOISE),
+            M(flm_audio::de_esser::DE_ESSER),
+            M(flm_audio::denoise::DENOISE),
             M(6),
             M(27),
             M(20),
@@ -193,7 +194,7 @@ const SECTIONS: [(Option<&str>, &[Entry]); 7] = [
         Some("FILTER"),
         &[
             M(40),
-            M(honeydew_audio::dynamic_eq::DYNAMIC_EQ),
+            M(flm_audio::dynamic_eq::DYNAMIC_EQ),
             M(3),
             M(9),
             M(7),
@@ -209,8 +210,9 @@ const SECTIONS: [(Option<&str>, &[Entry]); 7] = [
             M(26),
             M(11),
             M(13),
-            M(honeydew_audio::half_time::HALF_TIME),
-            M(honeydew_audio::modulator::MODULATOR),
+            M(flm_audio::half_time::HALF_TIME),
+            M(flm_audio::ott::OTT),
+            M(flm_audio::modulator::MODULATOR),
             M(4),
             M(14),
             M(25),

@@ -9,7 +9,7 @@
 //!   plain components (no root, drive, `..` or leading `.`), and for `@R@` no link that leads out of the folder. A
 //!   file that is not there is missing, as before.
 //! - **`@R@Built-in/…`** is our own generated content ([`built_in`]): the sample cache looks it up in code
-//!   (`honeydew_audio::builtin_drums`) first, and it never reads the content folder, so a `Built-in` folder dropped in
+//!   (`flm_audio::builtin_drums`) first, and it never reads the content folder, so a `Built-in` folder dropped in
 //!   there never shadows it.
 //! - **Untrusted.** The folder is the user's: the pickers list one folder at a time, skip links and hidden entries
 //!   and stop at [`crate::ui::main_menu::library::MAX_LISTED`] entries; every file goes through the hardened readers
@@ -119,7 +119,7 @@ pub(crate) fn real_folder(root: &Path, relative: &str) -> Option<PathBuf> {
     Some(dir)
 }
 
-/// The README's text. It names no third-party product (the `APP_NAME` rule).
+/// The README's text. It names no product, ours included: it says "the app".
 pub fn readme() -> String {
     let folders: String = TOP_FOLDERS.iter().map(|f| format!("  {f}/\n")).collect();
     format!(
@@ -127,10 +127,10 @@ pub fn readme() -> String {
          ================\n\
          \n\
          If you own the original app, you may drop its content tree into this folder for your personal use.\n\
-         {app} reads the files here in place. It never copies, uploads or redistributes them: keep them out of\n\
+         The app reads the files here in place. It never copies, uploads or redistributes them: keep them out of\n\
          anything you share.\n\
          \n\
-         Or drop your own copy of the app's .obb or .apk file here: {app} unpacks it into this folder once, when it\n\
+         Or drop your own copy of the app's .obb or .apk file here: the app unpacks it into this folder once, when it\n\
          starts or SETTINGS opens, and never over a file already here.\n\
          \n\
          Keep the original top folders and the relative paths of the files in them:\n\
@@ -138,8 +138,7 @@ pub fn readme() -> String {
          {folders}\
          \n\
          Songs and templates that name original content find it here, and the pickers list it next to your own\n\
-         files, read-only. Restart {app} after adding or changing GMSynth waveshapes.\n",
-        app = crate::APP_NAME,
+         files, read-only. Restart the app after adding or changing GMSynth waveshapes.\n",
     )
 }
 
@@ -258,7 +257,7 @@ impl ProjectFiles {
             };
             (!parts.is_empty()).then_some((shorthand, dir))
         });
-        // Honeydew change (#144): a file in a library folder by its own path, named from the folder's name down.
+        // FL Studio Mobile change (#144): a file in a library folder by its own path, named from the folder's name down.
         found.or_else(|| {
             let root = library_root_of(path).filter(|root| root != path)?;
             let text = path.to_string_lossy().replace('\\', "/");
@@ -267,7 +266,7 @@ impl ProjectFiles {
     }
 }
 
-/// A file a song names by its own path (`ContentPath::Plain`): only one in a library folder (Honeydew change, #144,
+/// A file a song names by its own path (`ContentPath::Plain`): only one in a library folder (FL Studio Mobile change, #144,
 /// [`library_root_of`]), absolute and with no `..` on the way.
 fn library_file(path: &ContentPath) -> Option<PathBuf> {
     let ContentPath::Plain(text) = path else {
@@ -337,7 +336,7 @@ pub(crate) mod tests {
     impl Temp {
         pub(crate) fn new(name: &str) -> Self {
             let dir =
-                std::env::temp_dir().join(format!("honeydew-byo-{name}-{}", std::process::id()));
+                std::env::temp_dir().join(format!("flm-byo-{name}-{}", std::process::id()));
             let _ = std::fs::remove_dir_all(&dir);
             std::fs::create_dir_all(&dir).unwrap();
             Self(dir)
@@ -372,11 +371,11 @@ pub(crate) mod tests {
 
     #[test]
     fn the_content_folder_is_in_the_user_folder_and_there_is_none_in_memory() {
-        let files = ProjectFiles::on_disk(Path::new("/home/u/.local/share/honeydew"));
+        let files = ProjectFiles::on_disk(Path::new("/home/u/.local/share/flm"));
         assert_eq!(
             files.content_dir(),
             Some(PathBuf::from(
-                "/home/u/.local/share/honeydew/Original Content"
+                "/home/u/.local/share/flm/Original Content"
             ))
         );
         let web = ProjectFiles::with_provider(Box::new(MemFiles::default()));
@@ -561,7 +560,7 @@ pub(crate) mod tests {
     /// A sine burst as a FLAC stream in a `.wav` name, as the content's samples are.
     pub(crate) fn flac_named_wav() -> Vec<u8> {
         let tone: Vec<f32> = (0..4410).map(|i| 0.5 * (i as f32 * 0.1).sin()).collect();
-        honeydew_audio::flac_writer::flac(44_100, 16, &[tone])
+        flm_audio::flac_writer::flac(44_100, 16, &[tone])
     }
 
     #[test]
@@ -569,7 +568,7 @@ pub(crate) mod tests {
         use crate::audio_engine::SongAudioEngine;
         use crate::sample_cache::{SampleCache, SampleKey, reader};
         use crate::song::{ChannelKind, Event, Song};
-        use honeydew_audio::device::AudioRenderer;
+        use flm_audio::device::AudioRenderer;
 
         let kick = app("Drum Samples/Kick/Gen Kick.wav");
         let mut song = Song {
@@ -630,7 +629,7 @@ pub(crate) mod tests {
         let at = |p: &str| content.join(p);
         let pcm = |n: usize| {
             let tone: Vec<f32> = (0..n).map(|i| 0.4 * (i as f32 * 0.05).sin()).collect();
-            honeydew_audio::wav_writer::float32_wav(44_100, &[tone])
+            flm_audio::wav_writer::float32_wav(44_100, &[tone])
         };
         put(&at("Drum Samples/Kick/Gen Kick.wav"), &flac_named_wav());
         put(&at("Drum Samples/Snare/Gen Snare.wav"), &pcm(2000));
@@ -797,7 +796,7 @@ pub(crate) mod tests {
     fn built_in_content_comes_first_and_a_built_in_folder_never_shadows_it() {
         use crate::sample_cache::{SampleCache, reader};
         use crate::song::{ChannelKind, Song};
-        use honeydew_audio::builtin_drums::builtin;
+        use flm_audio::builtin_drums::builtin;
 
         let tmp = Temp::new("built-in");
         let files = ProjectFiles::on_disk(&tmp.0);
@@ -915,7 +914,7 @@ pub(crate) mod tests {
         assert_eq!(std::fs::read(&mine).unwrap(), b"RIFF");
     }
 
-    /// Honeydew change (#144, #155, #165): a file in a library folder is named by its own path, which a song reads
+    /// FL Studio Mobile change (#144, #155, #165): a file in a library folder is named by its own path, which a song reads
     /// while the folder is added and keeps when saved, and a pad takes it named from the folder down; no other path
     /// outside the roots reads, nor one with `..`.
     #[test]

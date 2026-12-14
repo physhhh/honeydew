@@ -2,9 +2,9 @@
 //! among that channel's clip slots. The clips' starts, loop repetitions, ends and envelope steps are prepared actions;
 //! The seek rule relaunches the clips under the playhead.
 
-use honeydew_audio::drums::{DEFAULTS, Pad, PadSampler, SPEED};
-use honeydew_audio::mixer::OwnedStereoBuffer;
-use honeydew_audio::sample_edit::speed_ratio;
+use flm_audio::drums::{DEFAULTS, Pad, PadSampler, SPEED};
+use flm_audio::mixer::OwnedStereoBuffer;
+use flm_audio::sample_edit::speed_ratio;
 
 use super::EngineError;
 use super::prepare::{Action, ScheduledAction, automation_clip, beat_frame};
@@ -44,7 +44,7 @@ struct Span {
 impl Clips {
     /// Adds one block of every clip slot into the channel's buffer, before its rack runs. `speed`: the live tempo over
     /// the build's, which a SYNC clip's sample is stretched for. It resamples by it, so it stays on the beat with the
-    /// transport, its pitch moving with the tempo like tape (Honeydew change, #126); SYNC off plays at its native speed.
+    /// transport, its pitch moving with the tempo like tape (FL Studio Mobile change, #126); SYNC off plays at its native speed.
     pub fn render(&mut self, buffer: &mut OwnedStereoBuffer, speed: f64) {
         for (pad, span) in self.spans.iter().enumerate() {
             let rate = if span.sync { speed } else { 1.0 };
@@ -55,7 +55,7 @@ impl Clips {
     /// The seek rule at `frame`, song beat `beat`, while playing: on a channel whose first lane is audio every clip
     /// voice is cut; then each clip with start < frame < end relaunches from content beat
     /// c = ((beat − start) mod L) + offset (less L once if ≥ L), source time c·r·60/BPM with r the slot's Speed ratio
-    /// (Honeydew change, PR #173: it used to leave r out, so the clip played other audio than its waveform shows),
+    /// (FL Studio Mobile change, PR #173: it used to leave r out, so the clip played other audio than its waveform shows),
     /// after its envelopes take the value of their last step strictly before c (none: the slot keeps its value). A
     /// clip starting at `frame` starts through its own action.
     pub fn relaunch(&mut self, frame: u64, beat: f64, tempo_bpm: f32) {
@@ -90,7 +90,7 @@ impl Clips {
     }
 
     /// These clips play the sample data `old` did, pad by pad, or none on both
-    /// ([`honeydew_audio::drums::PadSample::same_data`]).
+    /// ([`flm_audio::drums::PadSample::same_data`]).
     pub fn same_samples(&self, old: &Clips) -> bool {
         let (a, b) = (&self.sampler, &old.sampler);
         a.pads() == b.pads()
@@ -254,7 +254,7 @@ pub fn fit_audio_clip(clip: &mut Clip, samples: &SampleCache, bpm: f64, b: u32) 
 }
 
 /// The actions of `channel`'s audio clips, pad by pad as [`build`] numbers them:
-/// - at the start, a hit from source time offset·r·60/BPM, r the slot's Speed ratio (vel 1, centred; Honeydew change,
+/// - at the start, a hit from source time offset·r·60/BPM, r the slot's Speed ratio (vel 1, centred; FL Studio Mobile change,
 ///   PR #173: it used to leave r out, see [`Clips::relaunch`]);
 /// - at start − offset + n·L (n ≥ 1) inside [start, end), a fade then a hit from source time 0;
 /// - at the end (start + visible length), a fade;

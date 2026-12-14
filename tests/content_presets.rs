@@ -15,13 +15,13 @@
 
 use std::path::{Path, PathBuf};
 
-use honeydew::audio_engine::SongAudioEngine;
-use honeydew::content::{PRESETS, ROOT, factory};
-use honeydew::flm::read_preset;
-use honeydew::project_files::preset_folder;
-use honeydew::song::{ChannelKind, Song, SynthKind};
-use honeydew::ui::main_menu::SongLibrary;
-use honeydew_audio::device::AudioRenderer;
+use flm::audio_engine::SongAudioEngine;
+use flm::content::{PRESETS, ROOT, factory};
+use flm::flm::read_preset;
+use flm::project_files::preset_folder;
+use flm::song::{ChannelKind, Song, SynthKind};
+use flm::ui::main_menu::SongLibrary;
+use flm_audio::device::AudioRenderer;
 
 const RATE: usize = 48_000;
 const C3: u8 = 48;

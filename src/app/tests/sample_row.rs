@@ -454,7 +454,7 @@ fn speed_and_sync_refit_the_clip_to_the_sample_it_plays() {
 
 #[test]
 fn a_copied_audio_clip_pastes_into_another_song_with_its_sample() {
-    // A Honeydew change (#208): the clip clipboard outlives a song change. Pasted there, a clip goes on the next track of its kind
+    // A FL Studio Mobile change (#208): the clip clipboard outlives a song change. Pasted there, a clip goes on the next track of its kind
     // from the current one (no track of that song is the one it was copied from), and an audio clip brings its sample.
     let mut rig = audio_rig();
     let wav = crate::sample_cache::tests::wav(&[0; 4_410]);

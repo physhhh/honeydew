@@ -25,7 +25,7 @@ pub mod x11;
 pub mod mac;
 #[cfg(any(all(feature = "gui", any(target_os = "linux", target_os = "macos")), feature = "embed"))]
 pub mod input;
-// Honeydew (vendored addition): the editors drawn into Honeydew's own window, on every platform.
+// FL Studio Mobile (vendored addition): the editors drawn into FL Studio Mobile's own window, on every platform.
 #[cfg(feature = "embed")]
 pub mod embed;
 
@@ -34,17 +34,17 @@ pub mod embed;
 pub use x11 as gui;
 #[cfg(all(feature = "gui", target_os = "macos", not(feature = "embed")))]
 pub use mac as gui;
-/// Honeydew (vendored change): with `embed`, Honeydew's window.
+/// FL Studio Mobile (vendored change): with `embed`, FL Studio Mobile's window.
 #[cfg(feature = "embed")]
 pub use embed as gui;
 
-/// Honeydew (vendored addition): the clock (`std::time` has none in a browser build).
+/// FL Studio Mobile (vendored addition): the clock (`std::time` has none in a browser build).
 #[cfg(not(target_arch = "wasm32"))]
 pub use std::time;
 #[cfg(target_arch = "wasm32")]
 pub use web_time as time;
 
-/// Honeydew (vendored addition): writes a file an editor saves. Where the host keeps the user's files (Android and the
+/// FL Studio Mobile (vendored addition): writes a file an editor saves. Where the host keeps the user's files (Android and the
 /// browser, which have no save dialog: `embed::host_files`), the host takes it into its own folder under its file name
 /// (`embed::take_saved`); elsewhere it goes to `path`.
 pub fn save_file(path: &std::path::Path, bytes: Vec<u8>) -> std::io::Result<()> {
@@ -56,7 +56,7 @@ pub fn save_file(path: &std::path::Path, bytes: Vec<u8>) -> std::io::Result<()> 
     std::fs::write(path, bytes)
 }
 
-/// Honeydew (vendored addition): `std::env::temp_dir`, which panics in a browser build (no file system): there an
+/// FL Studio Mobile (vendored addition): `std::env::temp_dir`, which panics in a browser build (no file system): there an
 /// empty path, where nothing writes.
 pub fn temp_dir() -> std::path::PathBuf {
     #[cfg(target_arch = "wasm32")]
@@ -65,7 +65,7 @@ pub fn temp_dir() -> std::path::PathBuf {
     std::env::temp_dir()
 }
 
-/// Honeydew (vendored addition): `std::thread::spawn`, the work done at once in a browser build (it has no threads).
+/// FL Studio Mobile (vendored addition): `std::thread::spawn`, the work done at once in a browser build (it has no threads).
 pub fn spawn(f: impl FnOnce() + Send + 'static) {
     #[cfg(target_arch = "wasm32")]
     f();
@@ -73,9 +73,9 @@ pub fn spawn(f: impl FnOnce() + Send + 'static) {
     std::thread::spawn(f);
 }
 
-/// Honeydew (vendored addition): ends an editor's input loop, `park!(self)` after `while let Some(input) =
+/// FL Studio Mobile (vendored addition): ends an editor's input loop, `park!(self)` after `while let Some(input) =
 /// self.win.next() { … }` in `fn run(mut self)`. Embedded, the editor has no thread of its own: with no input waiting
-/// it parks, and runs on when Honeydew brings more (`embed`). Elsewhere the window closed: nothing to do.
+/// it parks, and runs on when FL Studio Mobile brings more (`embed`). Elsewhere the window closed: nothing to do.
 #[cfg(feature = "embed")]
 #[macro_export]
 macro_rules! park {

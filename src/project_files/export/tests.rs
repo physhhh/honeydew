@@ -1,8 +1,8 @@
 use std::path::Path;
 
 use eframe::egui::Context;
-use honeydew_audio::sample::decode;
-use honeydew_audio::wav_writer::float32_wav;
+use flm_audio::sample::decode;
+use flm_audio::wav_writer::float32_wav;
 
 use super::*;
 use crate::flm::chunk::ContentRoot;
@@ -1235,7 +1235,7 @@ fn an_flp_puts_the_effects_on_the_channel_s_insert_and_with_rendered_audio_holds
         .collect();
     assert_eq!(
         (lead.params.0[2], effects),
-        (1.0, vec![3, honeydew_audio::lemon::REVERB])
+        (1.0, vec![3, flm_audio::lemon::REVERB])
     );
     let audio = &back.channels[2];
     assert_eq!(

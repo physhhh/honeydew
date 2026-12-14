@@ -696,7 +696,7 @@ fn copy_fills_the_clipboard_and_delete_removes_the_selection_in_one_edit() {
     rig.tap(copy);
     assert_eq!(clipboard(&rig.ctx), [(2.0, 32767.0 / 65534.0, LINE)]);
     assert_eq!((rig.points(), rig.edits), (pts.to_vec(), 0));
-    // A Honeydew change (0.5.6): Copy deselects, which closes the row (the host flashes `Copied`).
+    // A FL Studio Mobile change (0.5.6): Copy deselects, which closes the row (the host flashes `Copied`).
     assert_eq!(rig.selected(), [false; 3]);
     assert_eq!(rig.text_at("Copy"), None);
     rig.tap(touch(pts[1]));
@@ -1417,7 +1417,7 @@ fn the_play_box_fades_out_while_playing_and_back_in_stopped() {
     }
 }
 
-// Values in the target's units, typed values and the value grid (a Honeydew addition, GitHub issue #21).
+// Values in the target's units, typed values and the value grid (a FL Studio Mobile addition, GitHub issue #21).
 
 /// The channel Level: a dB param.
 const LEVEL: AutomationTarget = AutomationTarget {

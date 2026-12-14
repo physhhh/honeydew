@@ -243,7 +243,7 @@ fn a_new_instrument_loads_close_grand_from_the_content_and_a_later_pick_renames_
 fn a_program_picked_over_the_automatic_close_grand_loads_as_into_a_new_dw_sampler() {
     use crate::project_files::CONTENT_FOLDER;
     use crate::project_files::content::tests::put;
-    use honeydew_audio::dwp::{self, Zone};
+    use flm_audio::dwp::{self, Zone};
     let (mut rig, tmp) = close_grand_rig(true);
     let pad = tmp
         .0
@@ -528,7 +528,7 @@ fn a_pasted_dw_sampler_keeps_its_copied_settings() {
 /// synth's clip), so the position is past bar 1 without a wrap first. No content: the built-in `Default` kit.
 #[test]
 fn a_new_drums_channel_added_past_the_first_bar_sounds_where_the_song_plays() {
-    use honeydew_audio::device::AudioRenderer;
+    use flm_audio::device::AudioRenderer;
     let mut rig = Rig::with_synth();
     rig.app.song.channels[1].lanes[0].add_clip(0, 8.0);
     // The Recorder's engine (the device has one from its open), playing for three seconds: past bar 1 at 120 BPM.

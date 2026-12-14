@@ -10,7 +10,7 @@ publish = false
 doctest = false
 
 [features]
-# Honeydew (vendored addition): the editors' link on Windows as elsewhere (`src/lib.rs`), for `os-plugkit`'s `embed`.
+# FL Studio Mobile (vendored addition): the editors' link on Windows as elsewhere (`src/lib.rs`), for `os-plugkit`'s `embed`.
 embed = []
 
 [target.'cfg(windows)'.dependencies]

@@ -24,7 +24,7 @@
 //! nor labels); the expanded meters are drawn under the level slider, the left peak on the lower bar.
 
 use eframe::egui::{Align2, Color32, Id, Rect, Shape, Stroke, Ui, UiBuilder, pos2, vec2};
-use honeydew_audio::device::ModuleMeter;
+use flm_audio::device::ModuleMeter;
 
 use crate::icons::{draw_icon, icon_edge};
 use crate::metrics::{FontSize, Metrics};
@@ -441,7 +441,7 @@ fn strip(
                 }
                 clicked
             }
-            // Honeydew change (#171): their value texts, for the drag bubble.
+            // FL Studio Mobile change (#171): their value texts, for the drag bubble.
             PAN => {
                 let pan = |v| CHANNEL_PARAMS[1].display_text(v);
                 widgets::h_slider(ui, cx, &control(0.5), &mut params[1], pan).changed()

@@ -100,7 +100,7 @@ pub fn load_shared(path: &Path) -> Result<Arc<Sample>, SampleError> {
     Ok(s)
 }
 
-/// Honeydew (vendored addition): the files the host keeps in memory, by path (the browser's, which has no file
+/// FL Studio Mobile (vendored addition): the files the host keeps in memory, by path (the browser's, which has no file
 /// system), which [`load`] reads before the disk.
 // ponytail: each kept for the session, as the browser's copies themselves are.
 fn provided() -> &'static std::sync::Mutex<HashMap<PathBuf, Arc<[u8]>>> {
@@ -108,14 +108,14 @@ fn provided() -> &'static std::sync::Mutex<HashMap<PathBuf, Arc<[u8]>>> {
     PROVIDED.get_or_init(Default::default)
 }
 
-/// Honeydew (vendored addition): `bytes` are the file at `path` from now on, for [`load`].
+/// FL Studio Mobile (vendored addition): `bytes` are the file at `path` from now on, for [`load`].
 pub fn provide(path: &Path, bytes: Vec<u8>) {
     if let Ok(mut map) = provided().lock() {
         map.insert(path.to_owned(), bytes.into());
     }
 }
 
-/// Honeydew (vendored addition): the bytes of the file at `path`, one the host [`provide`]d first (for a plugin that
+/// FL Studio Mobile (vendored addition): the bytes of the file at `path`, one the host [`provide`]d first (for a plugin that
 /// reads a file itself, as Tesla does).
 pub fn read(path: &Path) -> std::io::Result<Vec<u8>> {
     let held = provided().lock().ok().and_then(|map| map.get(path).cloned());
@@ -124,7 +124,7 @@ pub fn read(path: &Path) -> std::io::Result<Vec<u8>> {
 
 /// Decodes a WAV (PCM or Vorbis-in-WAV) / FLAC / Ogg Vorbis / WavPack / MP3 / AIFF / M4A (AAC or ALAC) file.
 pub fn load(path: &Path) -> Result<Sample, SampleError> {
-    // Honeydew (vendored change): a file the host [`provide`]d first.
+    // FL Studio Mobile (vendored change): a file the host [`provide`]d first.
     let bytes = read(path).map_err(|source| SampleError::Io { path: path.to_owned(), source })?;
     let decode_err = |message: String| SampleError::Decode { path: path.to_owned(), message };
     if let Some(vw) = vorbis_in_wav(&bytes) {
@@ -760,7 +760,7 @@ impl SampleLibrary {
         } else if let Some(rest) = strip_prefix_ignoring_case(project_path, DATA) {
             self.factory_dir.as_ref()?.join("Data").join(rel(rest))
         } else {
-            // Honeydew (vendored change): a song's path names no folder by the environment (`expand_env`): a song
+            // FL Studio Mobile (vendored change): a song's path names no folder by the environment (`expand_env`): a song
             // reaches only the files it names.
             Self::local_path(project_path)
         };

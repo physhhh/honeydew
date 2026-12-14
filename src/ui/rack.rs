@@ -17,7 +17,7 @@
 //! (tab strip included) is the panel tree's business: the card only gives it the module area ([`content_rect`]).
 //!
 //! The card's preset button shows its module's preset name and opens the preset picker, as the rack menu's `Load Rack
-//! preset` does; its ▶ is drawn only, with no next-preset step. Honeydew change (#149, 0.5.5): a plugin module's card
+//! preset` does; its ▶ is drawn only, with no next-preset step. FL Studio Mobile change (#149, 0.5.5): a plugin module's card
 //! has them too, and its `Save preset`: a preset of its plugin's state.
 //!
 //! The cards' bound controls (module params, the enable toggle, the common params of the dialog) report their press and
@@ -29,7 +29,7 @@
 //! ([`RackPanel::key_played`]); the SENDS section edits the channel's `SEND`s by the channels the host names
 //! ([`RackPanel::targets`], [`send_targets`]); `Create FX Channel` asks the host ([`create_send`]).
 //!
-//! Honeydew's own: a dynamics card (a module that [takes a key](crate::song::ModuleInstance::takes_key), Lemon
+//! FL Studio Mobile's own: a dynamics card (a module that [takes a key](crate::song::ModuleInstance::takes_key), Lemon
 //! Vocoder's too) has `Sidechain` in its ≡ menu, which picks the channel whose output keys its detector, or `Sidechain:
 //! Off` ([`RackPanel::key_menu`]); its header shows the source's name. A Modulator's ≡ menu adds `Modulate recent
 //! control` and `Clear target`, which set the param it drives ([`retarget`], a final song edit and so an undo step); its
@@ -41,9 +41,9 @@ use eframe::egui::{
     Align2, Area, Color32, CornerRadius, Event, FontId, Id, Mesh, Order, Painter, Pos2, Rangef,
     Rect, Sense, Shape, Stroke, StrokeKind, Ui, Vec2, pos2, vec2,
 };
-use honeydew_audio::MeterSnapshot;
-use honeydew_audio::device::{AudioCommand, ModuleKey, ModuleMeter};
-use honeydew_audio::instrument::KEY_LEARN;
+use flm_audio::MeterSnapshot;
+use flm_audio::device::{AudioCommand, ModuleKey, ModuleMeter};
+use flm_audio::instrument::KEY_LEARN;
 
 use crate::audio_engine::settings;
 use crate::icons::{IconId, draw_icon};
@@ -133,7 +133,7 @@ const COMMON: [(i32, ParamSpec); 3] = [
     (-1, COMMON_PARAMS[0]),
 ];
 
-/// Honeydew change (GitHub #135): the SoundFont Player's card height in a phone-size window (its shorter side
+/// FL Studio Mobile change (GitHub #135): the SoundFont Player's card height in a phone-size window (its shorter side
 /// under [`PHONE_SIDE`]), for longer sliders, where it was 8.5 U; in a portrait one, whose full-width rack
 /// is too narrow for the ten labels side by side, they take two rows of five ([`soundfont_player::TWO_ROWS`]).
 const SOUNDFONT_PHONE: f32 = 11.0;
@@ -151,6 +151,7 @@ pub fn ui_height(type_id: u16) -> Option<f32> {
         2 => 9.5,
         19 => 7.0,
         23 => 9.0,
+        1010 => 8.5,
         33 => 8.5,
         39 => 10.0,
         52 => 8.5,
@@ -168,11 +169,12 @@ pub fn ui_height(type_id: u16) -> Option<f32> {
         42 => 8.4,
         // Plugin modules: their status, the editor button and a page of params.
         crate::song::plugin::PLUGIN_INSTRUMENT | crate::song::plugin::PLUGIN_EFFECT => 8.0,
-        honeydew_audio::lemon::REVERB | honeydew_audio::lemon::LIMITER => 7.0,
-        honeydew_audio::dynamic_eq::DYNAMIC_EQ => 11.0,
-        honeydew_audio::modulator::MODULATOR => 8.5,
-        honeydew_audio::de_esser::DE_ESSER | honeydew_audio::denoise::DENOISE => 7.5,
-        honeydew_audio::half_time::HALF_TIME => 6.0,
+        flm_audio::lemon::REVERB | flm_audio::lemon::LIMITER => 7.0,
+        flm_audio::dynamic_eq::DYNAMIC_EQ => 11.0,
+        flm_audio::modulator::MODULATOR => 8.5,
+        flm_audio::de_esser::DE_ESSER | flm_audio::denoise::DENOISE => 7.5,
+        flm_audio::half_time::HALF_TIME => 6.0,
+        flm_audio::ott::OTT => 9.0,
         _ => return None,
     })
 }
@@ -841,7 +843,7 @@ pub fn takes(channel: &Channel) -> Takes {
 }
 
 /// Whether a channel takes `module`, the one routine `Paste` and a rack preset's load share: every module type the app
-/// hosts, Honeydew's own and plugin modules too (#149; FL Studio Mobile skips ids above 52), but an instrument, a plugin
+/// hosts, FL Studio Mobile's own and plugin modules too (#149; FL Studio Mobile skips ids above 52), but an instrument, a plugin
 /// instrument too ([`is_instrument`]), only where `notes` (the channel [takes instruments](takes_instruments)).
 fn attaches(module: &ModuleInstance, notes: bool) -> bool {
     module_spec(module.type_id).is_some() && (notes || !is_instrument(module.type_id))
@@ -1197,7 +1199,7 @@ pub struct RackActions {
     pub preset: Option<PresetSource>,
     /// A card's preset button or the rack's `Load Rack preset`: open the preset picker to load into this.
     pub picker: Option<PresetTarget>,
-    /// Issue #98 (Honeydew addition): a card's ◀ (−1) or ▶ (1), by instance id: load the previous or next preset of
+    /// Issue #98 (FL Studio Mobile addition): a card's ◀ (−1) or ▶ (1), by instance id: load the previous or next preset of
     /// its module's folder ([`crate::ui::views::preset_picker::step_preset`]).
     pub step_preset: Option<(i32, i32)>,
     /// A SoundFont Player's `Patch` spinner with no patches to list (or the tap on its error): open the SoundFont picker
@@ -1233,7 +1235,7 @@ pub struct RackActions {
     pub builder: Option<i32>,
     /// Issue #68: a Lemon card's full screen button: show the editor of the module with this instance id full screen.
     pub lemon_full: Option<i32>,
-    /// A Honeydew change (#183, #184): a tap on a send row's target name: make the channel with this id current, whose rack the
+    /// A FL Studio Mobile change (#183, #184): a tap on a send row's target name: make the channel with this id current, whose rack the
     /// open rack then shows.
     pub open_channel: Option<i32>,
 }
@@ -1328,7 +1330,7 @@ pub struct RackPanel {
     /// egui frame (`cumulative_frame_nr`) the rack was shown in: a gap is a rack opened again.
     input_frames: u32,
     shown_frame: u64,
-    /// A note effect's param, Lemon Reverb's Room Size (`honeydew_audio::lemon::rebuilds`), or a setting the engine
+    /// A note effect's param, Lemon Reverb's Room Size (`flm_audio::lemon::rebuilds`), or a setting the engine
     /// reads at build ([`settings::rebuilds`]), changed; once the pointer is up the engine needs the song again.
     note_edit: bool,
     /// The Slicers whose rebuild setting (Sensitivity) changed since the last [`RackActions::replace_song`].
@@ -1858,7 +1860,7 @@ impl RackPanel {
     /// `Add Send`, then `Disconnected from MASTER` when it applies. A row's toggle and slider are its Enable Send and
     /// Send Level (channel params 0x1000 / 0x2000 + the target's id), live param edits; its swap icon retargets it and
     /// its X removes it, final edits (the routing changes). A removed send's automation lanes stay, inert until a send
-    /// to that channel is back. A Honeydew change (#183, #184): a tap on its target's name opens that channel
+    /// to that channel is back. A FL Studio Mobile change (#183, #184): a tap on its target's name opens that channel
     /// ([`RackActions::open_channel`]), a MIDI send's too.
     #[allow(clippy::too_many_arguments)]
     fn sends(
@@ -1926,7 +1928,7 @@ impl RackPanel {
                 fine_tune: crate::ui::fine_tune::channel_param(0x2000 + target),
                 ..Control::new(id.with("level"), level, "", ink, SEND_UNITY)
             };
-            // Honeydew change (#171): the drag bubble reads it as the channel Level.
+            // FL Studio Mobile change (#171): the drag bubble reads it as the channel Level.
             let level = |v| crate::params::CHANNEL_PARAMS[0].display_text(v);
             let changed = widgets::h_slider(ui, cx, &c, &mut send.level, level).changed();
             control(
@@ -2260,7 +2262,7 @@ impl RackPanel {
     ) {
         let note = module_spec(module.type_id).is_some_and(|s| s.role == Role::NoteEffect);
         for index in changed {
-            self.note_edit |= note || honeydew_audio::lemon::rebuilds(module.type_id, index);
+            self.note_edit |= note || flm_audio::lemon::rebuilds(module.type_id, index);
             actions.params.push(ParamChange {
                 channel,
                 instance_id: module.instance_id,
@@ -2413,9 +2415,9 @@ impl RackPanel {
             text,
             5,
         );
-        // Honeydew change (#149, 0.5.5): a plugin module's too, over its plugin's presets.
+        // FL Studio Mobile change (#149, 0.5.5): a plugin module's too, over its plugin's presets.
         preset_button(ui, cx, preset_rect, &preset, text);
-        // Issue #98 (Honeydew addition): ◀ and ▶ either side of the name step through its folder's presets.
+        // Issue #98 (FL Studio Mobile addition): ◀ and ▶ either side of the name step through its folder's presets.
         for (rect, label, by) in [(previous, "Previous preset", -1), (next, "Next preset", 1)] {
             let tip = step_triangle(rect, m.u(1.0), by > 0).to_vec();
             ui.painter()
@@ -2557,12 +2559,12 @@ impl RackPanel {
         panels::post_feed(ui, id, feed);
         // Its analysis shows: the engine feeds it a second more (#183, #184: it rests unwatched).
         if feed.is_some_and(|(_, slab)| !slab.is_empty()) {
-            edits.sent.push((honeydew_audio::analysis::WATCH, 1.0));
+            edits.sent.push((flm_audio::analysis::WATCH, 1.0));
         }
         // A Note Echo's `Stop` is enabled while echoes are pending.
         if module.type_id == NOTE_ECHO {
             let slab = feed.map(|(_, slab)| slab);
-            let pending = slab.and_then(honeydew_audio::analysis::note_echo) == Some(true);
+            let pending = slab.and_then(flm_audio::analysis::note_echo) == Some(true);
             state
                 .flags
                 .insert(panels::flag::PENDING, usize::from(pending));
@@ -2755,7 +2757,7 @@ impl RackPanel {
             let mut items = card_menu(module.minimized, module.type_id, full_range(module), keyed);
             let plugin = module.file.plugin.as_deref();
             let controller = plugin.is_some_and(crate::plugins::builtin::controller);
-            if module.type_id == honeydew_audio::modulator::MODULATOR || controller {
+            if module.type_id == flm_audio::modulator::MODULATOR || controller {
                 let target = self.modulations.iter().any(|(m, _)| *m == id);
                 items.extend(modulator_menu(self.recent.is_some(), target, controller));
             }

@@ -12,16 +12,17 @@ use crate::params::{Role, module_spec};
 use crate::sample_cache::SampleCache;
 use crate::song::plugin::PLUGIN_INSTRUMENT;
 use crate::song::{Channel, ModuleInstance, TimeSig};
-use honeydew_audio::dw_sampler::{DwSampler, DwZone};
-use honeydew_audio::dwp::Cstm;
-use honeydew_audio::gmsynth::{self, GmSynth};
-use honeydew_audio::instrument::{Instrument, InstrumentModule};
-use honeydew_audio::minisynth::MiniSynth;
-use honeydew_audio::soundfont::SoundFontPlayer;
-use honeydew_audio::stream::Rings;
-use honeydew_audio::supersaw::SuperSaw;
-use honeydew_audio::three_osc::ThreeOsc;
-use honeydew_audio::transistor_bass::TransistorBass;
+use flm_audio::dw_sampler::{DwSampler, DwZone};
+use flm_audio::dwp::Cstm;
+use flm_audio::gmsynth::{self, GmSynth};
+use flm_audio::instrument::{Instrument, InstrumentModule};
+use flm_audio::minisynth::MiniSynth;
+use flm_audio::soundfont::SoundFontPlayer;
+use flm_audio::stream::Rings;
+use flm_audio::supersaw::SuperSaw;
+use flm_audio::vital_synth::VitalSynth;
+use flm_audio::three_osc::ThreeOsc;
+use flm_audio::transistor_bass::TransistorBass;
 
 /// The instrument for `module`'s type on `channel` at `sample_rate`, playing samples from `samples`; `None` for a type
 /// without one yet. `origin` hears what it is built from besides its params ([`InstrumentModule::origin`]): the data a
@@ -54,6 +55,8 @@ fn instrument(
             )))
         }
         23 => Some(Box::new(SuperSaw::new(sample_rate))),
+        // The ported Vital synth (`crates/audio/src/vital_synth.rs`).
+        1010 => Some(Box::new(VitalSynth::new(sample_rate))),
         33 => Some(Box::new(super::slicer::instrument(
             channel,
             module,
@@ -192,7 +195,7 @@ mod tests {
     use crate::flm::chunk::ContentPath;
     use crate::panels::cstm::GMSYNTH;
     use crate::sample_cache::SampleKey;
-    use honeydew_audio::ProcessContext;
+    use flm_audio::ProcessContext;
 
     #[test]
     fn gmsynth_takes_the_panels_cstm_keys() {
@@ -277,7 +280,7 @@ mod tests {
 
     #[test]
     fn three_osc_plays_the_shape_its_cstm_path_names() {
-        use honeydew_audio::builtin_shapes::shape;
+        use flm_audio::builtin_shapes::shape;
         let vowel = Some(app_path("Built-in/Shapes/Vowel A.wav"));
         let (song, samples) = three_osc_song(vowel, &|_| None);
         let build = || {

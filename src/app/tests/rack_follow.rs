@@ -250,7 +250,7 @@ fn a_drag_on_a_deleted_channels_rack_moves_nothing_on_the_channel_in_its_place()
 
 #[test]
 fn a_tap_on_a_sends_name_shows_the_rack_of_the_channel_it_sends_to() {
-    // A Honeydew change (#183, #184): a send row's target name makes that channel current, so the open rack shows it.
+    // A FL Studio Mobile change (#183, #184): a send row's target name makes that channel current, so the open rack shows it.
     let mut rig = Rig::with_synth();
     for _ in 0..2 {
         rig.app.add_bare_channel(ChannelKind::EffectTrack, 0);

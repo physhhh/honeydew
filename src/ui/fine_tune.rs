@@ -122,7 +122,7 @@ pub fn param(song: &Song, channel: usize, target: AutomationTarget) -> Option<Pa
                 Err(_) => *COMMON_PARAMS.get(usize::try_from(-1 - target.param).ok()?)?,
             };
             let note = module.role == Role::NoteEffect
-                || honeydew_audio::lemon::rebuilds(instance.type_id, target.param);
+                || flm_audio::lemon::rebuilds(instance.type_id, target.param);
             (instance.title(), spec, spec.default, note)
         }
     };

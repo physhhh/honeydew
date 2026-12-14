@@ -51,8 +51,8 @@ use std::sync::mpsc::{self, Receiver, Sender, TryRecvError};
 use std::sync::{Arc, Weak};
 
 use eframe::egui;
-use honeydew_audio::device::AudioCommand;
-use honeydew_audio::sample::{DecodeError, SampleData, decode, decode_parts};
+use flm_audio::device::AudioCommand;
+use flm_audio::sample::{DecodeError, SampleData, decode, decode_parts};
 
 use super::preset_picker::{WORKER_LOST, block, outcome, spawn};
 use super::{AppCtx, Nav, drum_editor};
@@ -317,7 +317,7 @@ pub(super) fn sample_key(files: &ProjectFiles, path: &Path) -> SampleKey {
 /// The worker's read of the pick `path`. The desktop's reads it through [`disk_reader`], as the DW Sampler's worker
 /// does its zones: a user or content file from disk, our bundled member from its pack. Without one, the web's copy is
 /// read now, and so is our bundled member, downloaded ([`web`]: one not in memory failed to download); a code-made file
-/// of ours has no bytes: it renders from code ([`honeydew_audio::builtin_drums::builtin`]), which wins over any bytes
+/// of ours has no bytes: it renders from code ([`flm_audio::builtin_drums::builtin`]), which wins over any bytes
 /// anyway.
 fn pick_bytes(
     files: &ProjectFiles,
@@ -1017,7 +1017,7 @@ pub(crate) fn give(slot: &mut SamplerSlot, path: &Path, user: &Path) -> Option<(
 
 /// Gives `slot` the sample file at `path`, whose shorthand is `shorthand` (`@L@`, or `@R@` for imported content,
 /// [`ProjectFiles::shorthand`]): its sample path, its folder and sample name (the file's, below that root) and its
-/// `PRST` (the file's path and `<folder>/<name>`, as a module preset's is). A file in a library folder (Honeydew
+/// `PRST` (the file's path and `<folder>/<name>`, as a module preset's is). A file in a library folder (FL Studio Mobile
 /// change, #144) is named by its own path, and below the library folder's parent. The custom pad name (`MAIN`@1051) is
 /// untouched. `None`, leaving `slot` as it was, for a path with no name.
 fn give_file(slot: &mut SamplerSlot, path: &Path, shorthand: ContentPath) -> Option<()> {
@@ -1320,7 +1320,7 @@ mod tests {
         use crate::project_files::content::tests::Temp;
         let tmp = Temp::new("bundled-pick");
         let sine: Vec<f32> = (0..4410).map(|i| (i as f32 * 0.0627).sin() * 0.5).collect();
-        let flac = honeydew_audio::flac_writer::flac(44_100, 16, &[sine]);
+        let flac = flm_audio::flac_writer::flac(44_100, 16, &[sine]);
         let kick = vec![("K1.flac", flac)];
         let bundle = fixture(
             &tmp.0.join("content"),

@@ -1,5 +1,5 @@
-use honeydew_audio::multifx::MultiFxState;
-use honeydew_audio::{AudioEffect, ProcessContext};
+use flm_audio::multifx::MultiFxState;
+use flm_audio::{AudioEffect, ProcessContext};
 use std::f32::consts::TAU;
 
 fn params(kind: usize) -> [f32; 7] {

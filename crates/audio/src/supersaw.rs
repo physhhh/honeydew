@@ -186,7 +186,7 @@ pub struct SuperSaw {
     /// The velocity of each held key.
     held: [Option<f32>; 128],
     held_count: usize,
-    /// The previously played note: the glide source and the Flip reference. Honeydew change (#201): a slide moves it
+    /// The previously played note: the glide source and the Flip reference. FL Studio Mobile change (#201): a slide moves it
     /// to the highest held key plus the slide pitch, so the next note glides on from where the slide left it.
     last_note: Option<f32>,
     /// Frames into the current control tick.

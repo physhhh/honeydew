@@ -2802,7 +2802,7 @@ mod gui {
                         let s = self.shared.whole();
                         if let (Some(s), Some(path)) = (s, file_dialog(&self.win, true)) {
                             let path = if path.to_ascii_lowercase().ends_with(".wav") { path } else { format!("{path}.wav") };
-                            // Honeydew (vendored change): Honeydew keeps it in its user folder where it has no save dialog.
+                            // FL Studio Mobile (vendored change): FL Studio Mobile keeps it in its user folder where it has no save dialog.
                             self.logic.hint = match os_plugkit::save_file(std::path::Path::new(&path), super::wav_bytes(&s, true)) {
                                 Ok(()) => format!("Saved {path}"),
                                 Err(e) => format!("Could not save: {e}"),

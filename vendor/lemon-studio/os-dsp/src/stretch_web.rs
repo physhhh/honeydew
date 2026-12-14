@@ -1,7 +1,7 @@
-// Copyright (C) 2026 The Honeydew contributors
+// Copyright (C) 2026 The FL Studio Mobile contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Honeydew (vendored addition): [`stretch`](super::stretch)'s API for the browser build, which cannot compile
+//! FL Studio Mobile (vendored addition): [`stretch`](super::stretch)'s API for the browser build, which cannot compile
 //! Signalsmith Stretch (C++). It resamples instead: a stretched sound's pitch follows its speed, and the pitch factor
 //! is not applied.
 // ponytail: varispeed in place of a time stretch on the web; a pure-Rust stretcher would keep the pitch.

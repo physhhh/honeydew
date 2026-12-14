@@ -1,5 +1,5 @@
-use honeydew_audio::half_time::{HALF_TIME, LENGTH, SMOOTH, SPEED};
-use honeydew_audio::{AudioEffect, ProcessContext};
+use flm_audio::half_time::{HALF_TIME, LENGTH, SMOOTH, SPEED};
+use flm_audio::{AudioEffect, ProcessContext};
 use std::f64::consts::TAU;
 
 const RATE: f32 = 48_000.0;

@@ -111,7 +111,7 @@ pub trait Instrument: Send {
     fn transport(&mut self, info: &TransportInfo) {
         let _ = info;
     }
-    /// Honeydew (vendored addition): a MIDI channel-voice message on channel 0, `offset` frames into the next `process`
+    /// FL Studio Mobile (vendored addition): a MIDI channel-voice message on channel 0, `offset` frames into the next `process`
     /// call: pitch bend (`0xE0`), channel pressure (`0xD0`) or a control change (`0xB0`). Default: ignored.
     fn midi(&mut self, offset: u32, message: [u8; 3]) {
         let _ = (offset, message);
@@ -138,7 +138,7 @@ impl Default for ChannelLevels {
 }
 
 /// A channel's envelopes, LFOs and filter as an instrument that runs them on its own voices gets them (FL native
-/// generators). Honeydew (vendored subset): empty, because only Lemon's `os-native` reads it and Honeydew does not carry
+/// generators). FL Studio Mobile (vendored subset): empty, because only Lemon's `os-native` reads it and FL Studio Mobile does not carry
 /// it; upstream holds `os_dsp::articulator::Record`s and the channel filter here.
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub struct ChannelVoicing;
@@ -216,7 +216,7 @@ impl fmt::Debug for Slot {
 pub trait HostedEffect: Send {
     /// Processes `left.len()` frames at `rate` in place.
     fn process_fx(&mut self, rate: u32, left: &mut [f32], right: &mut [f32]);
-    // Honeydew (vendored addition): a sidechain.
+    // FL Studio Mobile (vendored addition): a sidechain.
     /// [`Self::process_fx`] with `key` (left, right, as long as the block) at the plugin's sidechain input, if it has
     /// one (`os_host::Plugin::sidechain`); the input gets silence without a key.
     fn process_fx_keyed(&mut self, rate: u32, left: &mut [f32], right: &mut [f32], key: Option<(&[f32], &[f32])>) {
@@ -238,7 +238,7 @@ pub trait HostedEffect: Send {
     fn transport_fx(&mut self, info: &TransportInfo) {
         let _ = info;
     }
-    /// Honeydew (vendored addition, upstream's since 6dc00dd): a controller plugin's output `k` (0..1) as its last
+    /// FL Studio Mobile (vendored addition, upstream's since 6dc00dd): a controller plugin's output `k` (0..1) as its last
     /// block left it, for the links that read it. `None`: no such output (yet).
     fn control_fx(&self, k: usize) -> Option<f32> {
         let _ = k;

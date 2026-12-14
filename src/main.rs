@@ -8,34 +8,34 @@ fn main() -> eframe::Result {
     #[cfg(plugin_host)]
     {
         let args: Vec<String> = std::env::args().skip(1).collect();
-        if args.first().map(String::as_str) == Some(honeydew::plugins::scan::ARG) {
-            honeydew::plugins::scan::child_main(&args[1..]);
+        if args.first().map(String::as_str) == Some(flm::plugins::scan::ARG) {
+            flm::plugins::scan::child_main(&args[1..]);
         }
     }
     #[cfg(target_os = "ios")]
-    honeydew::ios::start();
-    let icon = include_bytes!("../assets/branding/honeydew-256.png");
+    flm::ios::start();
+    let icon = include_bytes!("../assets/branding/flm-256.png");
     let options = eframe::NativeOptions {
         // A landscape phone shape: about 36.6 U x 16.9 U at U = 32.
         viewport: eframe::egui::ViewportBuilder::default()
             .with_inner_size([1170.0, 540.0])
             // Wayland ignores the window icon: the compositor takes the `Icon=` of the desktop entry named after the
-            // app_id (`assets/linux/honeydew.desktop`, installed by `tools/install-desktop-entry.sh`). On X11 the
+            // app_id (`assets/linux/flm.desktop`, installed by `tools/install-desktop-entry.sh`). On X11 the
             // app_id is also the WM_CLASS, which the entry's `StartupWMClass` matches.
-            .with_app_id("honeydew")
+            .with_app_id("flm")
             // X11, Windows and macOS show this one.
             .with_icon(eframe::icon_data::from_png_bytes(icon).expect("our icon is a PNG")),
         ..Default::default()
     };
     let result = eframe::run_native(
-        honeydew::APP_NAME,
+        flm::APP_NAME,
         options,
-        Box::new(|cc| Ok(Box::new(honeydew::app::HoneydewApp::new(cc)))),
+        Box::new(|cc| Ok(Box::new(flm::app::FlmApp::new(cc)))),
     );
     #[cfg(target_os = "windows")]
     if let Err(error) = &result {
         rfd::MessageDialog::new()
-            .set_title(format!("{} could not start", honeydew::APP_NAME))
+            .set_title(format!("{} could not start", flm::APP_NAME))
             .set_description(error.to_string())
             .set_level(rfd::MessageLevel::Error)
             .show();

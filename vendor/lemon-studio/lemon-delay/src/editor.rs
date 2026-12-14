@@ -367,7 +367,7 @@ impl Logic {
                 let mut m = MenuDef::new(MenuStyle::Context);
                 m.head("Lemon Delay", Cmd::None);
                 m.add(MenuItem::item(&format!("Version {}", env!("CARGO_PKG_VERSION"))).enabled(false), Cmd::None);
-                // Honeydew (vendored change): no other maker's product names in the app.
+                // FL Studio Mobile (vendored change): no other maker's product names in the app.
                 m.add(MenuItem::item("Lemon Studio's stereo delay").enabled(false), Cmd::None);
                 m
             }

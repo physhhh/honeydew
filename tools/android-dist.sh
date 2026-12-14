@@ -33,24 +33,24 @@ done
 
 mkdir -p "${CARGO_TARGET_DIR:-target}"
 export CARGO_TARGET_DIR=$(cd "${CARGO_TARGET_DIR:-target}" && pwd)
-export HONEYDEW_ANDROID_BUILD_DIR=$CARGO_TARGET_DIR/android
+export FLM_ANDROID_BUILD_DIR=$CARGO_TARGET_DIR/android
 export CARGO_BUILD_JOBS=${CARGO_BUILD_JOBS:-4}
-mkdir -p "$HONEYDEW_ANDROID_BUILD_DIR/assets" "$HONEYDEW_ANDROID_BUILD_DIR/jniLibs"
-rm -rf "$HONEYDEW_ANDROID_BUILD_DIR/assets/content"
-export HONEYDEW_ANDROID_BASE=$base
+mkdir -p "$FLM_ANDROID_BUILD_DIR/assets" "$FLM_ANDROID_BUILD_DIR/jniLibs"
+rm -rf "$FLM_ANDROID_BUILD_DIR/assets/content"
+export FLM_ANDROID_BASE=$base
 if [ -z "$base" ]; then
-    cat sounds/honeydew-sounds.zip.[0-9][0-9][0-9] > "$HONEYDEW_ANDROID_BUILD_DIR/sounds.zip"
+    cat sounds/flm-sounds.zip.[0-9][0-9][0-9] > "$FLM_ANDROID_BUILD_DIR/sounds.zip"
     # The .gz siblings are for web servers; Android reads the raw packs directly from its APK.
-    unzip -q "$HONEYDEW_ANDROID_BUILD_DIR/sounds.zip" 'content/*' -x '*.gz' -d "$HONEYDEW_ANDROID_BUILD_DIR/assets"
-    rm "$HONEYDEW_ANDROID_BUILD_DIR/sounds.zip"
+    unzip -q "$FLM_ANDROID_BUILD_DIR/sounds.zip" 'content/*' -x '*.gz' -d "$FLM_ANDROID_BUILD_DIR/assets"
+    rm "$FLM_ANDROID_BUILD_DIR/sounds.zip"
 fi
-# signalsmith-stretch's C++ links libc++_shared.so, which the APK has to ship beside libhoneydew.so.
-cargo ndk -t arm64-v8a -t armeabi-v7a --platform 26 --link-libcxx-shared -o "$HONEYDEW_ANDROID_BUILD_DIR/jniLibs" rustc --release --locked --lib -- -C link-arg=-Wl,-z,max-page-size=16384
+# signalsmith-stretch's C++ links libc++_shared.so, which the APK has to ship beside libflm.so.
+cargo ndk -t arm64-v8a -t armeabi-v7a --platform 26 --link-libcxx-shared -o "$FLM_ANDROID_BUILD_DIR/jniLibs" rustc --release --locked --lib -- -C link-arg=-Wl,-z,max-page-size=16384
 debug_keystore=$PWD/android/debug.keystore
 if [ "$variant" = debug ] && [ ! -f "$debug_keystore" ]; then
     # Keep the existing signing identity when moving it out of disposable build output.
-    if [ -f "$HONEYDEW_ANDROID_BUILD_DIR/debug.keystore" ]; then
-        cp -p "$HONEYDEW_ANDROID_BUILD_DIR/debug.keystore" "$debug_keystore"
+    if [ -f "$FLM_ANDROID_BUILD_DIR/debug.keystore" ]; then
+        cp -p "$FLM_ANDROID_BUILD_DIR/debug.keystore" "$debug_keystore"
     else
         keytool -genkeypair -noprompt -keystore "$debug_keystore" \
             -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 \
@@ -58,10 +58,10 @@ if [ "$variant" = debug ] && [ ! -f "$debug_keystore" ]; then
     fi
 fi
 # Packaged afresh: Gradle's incremental packaging would keep the space of the sounds a --base build drops.
-rm -rf "$HONEYDEW_ANDROID_BUILD_DIR/outputs/apk/$variant"
+rm -rf "$FLM_ANDROID_BUILD_DIR/outputs/apk/$variant"
 android/gradlew -p android --no-daemon "$task"
 
-apk=$HONEYDEW_ANDROID_BUILD_DIR/outputs/apk/$variant/app-$variant.apk
+apk=$FLM_ANDROID_BUILD_DIR/outputs/apk/$variant/app-$variant.apk
 "$sdk_tools/apksigner" verify "$apk"
 "$sdk_tools/zipalign" -c -P 16 4 "$apk"
 python3 - "$apk" "$base" <<'PY'
@@ -73,7 +73,7 @@ import zipfile
 
 with zipfile.ZipFile(sys.argv[1]) as apk:
     for abi in ('arm64-v8a', 'armeabi-v7a'):
-        for lib in ('libhoneydew.so', 'libc++_shared.so'):
+        for lib in ('libflm.so', 'libc++_shared.so'):
             assert apk.getinfo(f'lib/{abi}/{lib}').compress_type == zipfile.ZIP_STORED, abi + '/' + lib
     if sys.argv[2]:
         assert not any(name.startswith('assets/content/') for name in apk.namelist()), 'sounds in the base APK'
@@ -94,6 +94,6 @@ PY
 version=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -n 1)
 suffix=
 [ "$variant" = release ] || suffix=-debug
-out=$CARGO_TARGET_DIR/honeydew-android-$version-arm$base$suffix.apk
+out=$CARGO_TARGET_DIR/flm-android-$version-arm$base$suffix.apk
 cp "$apk" "$out"
 echo "wrote $out"

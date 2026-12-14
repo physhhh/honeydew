@@ -16,7 +16,7 @@
 //!   folder's own name (`Drums/Kit/Kick.wav`: `My Samples/Drums/Kit/Kick.wav`). `Yes` only routes the files; the
 //!   provider copies them off the UI thread ([`super::FileProvider::copy`]), which a big folder needs, and `Imported %d
 //!   file%s` shows once it is done.
-//! - Issue #128 (a Honeydew change): an archive too large to read whole ([`MAX_FILE_BYTES`]) opens from disk instead
+//! - Issue #128 (a FL Studio Mobile change): an archive too large to read whole ([`MAX_FILE_BYTES`]) opens from disk instead
 //!   ([`OnDisk`], not on the web): checked as one read whole is, then each file streamed out of it as it is written,
 //!   never the archive whole. Its import copies the files out on a worker, as a picked folder's are.
 
@@ -147,12 +147,12 @@ fn same_in(lib: &dyn SongLibrary, entry: &Entry, file: &Path) -> bool {
     lib.read(file).is_ok_and(|b| b == entry.data)
 }
 
-/// Issue #128 (a Honeydew change): what an archive streamed from disk ([`OnDisk`]) may unpack to in all, a bound on the
+/// Issue #128 (a FL Studio Mobile change): what an archive streamed from disk ([`OnDisk`]) may unpack to in all, a bound on the
 /// disk it fills, as [`MAX_FILE_BYTES`] bounds the memory an archive read whole takes. The ratio cap applies too.
 #[cfg(not(target_arch = "wasm32"))]
 const MAX_STREAMED_BYTES: u64 = 16 << 30;
 
-/// Issue #128 (a Honeydew change): an archive too large to read whole ([`MAX_FILE_BYTES`]), opened from disk: its
+/// Issue #128 (a FL Studio Mobile change): an archive too large to read whole ([`MAX_FILE_BYTES`]), opened from disk: its
 /// directory checked as [`zip::read`] checks an archive's ([`zip::scan`]), each file streamed out of it as it is
 /// written or read ([`zip::stream`]), never the archive whole.
 #[cfg(not(target_arch = "wasm32"))]
@@ -995,7 +995,7 @@ mod tests {
     use crate::smf::codec::{Smf, SmfEvent};
     use crate::song::{ChannelKind, Song, SynthKind};
     use crate::ui::views::{Answer, Overlay};
-    use honeydew_audio::wav_writer::float32_wav;
+    use flm_audio::wav_writer::float32_wav;
 
     fn user(relative: &str) -> ContentPath {
         ContentPath::Shorthand {
@@ -1062,7 +1062,7 @@ mod tests {
         }
 
         fn in_folder(base: &Path, name: &str) -> Self {
-            let dir = base.join(format!("honeydew-i1-{name}-{}", std::process::id()));
+            let dir = base.join(format!("flm-i1-{name}-{}", std::process::id()));
             let _ = std::fs::remove_dir_all(&dir);
             std::fs::create_dir_all(&dir).unwrap();
             Self(dir)
@@ -2193,7 +2193,7 @@ mod tests {
         file.write_all(&zip).unwrap();
     }
 
-    /// Issue #128 (a Honeydew change): an archive too large to read whole streams from disk. Its song opens with the
+    /// Issue #128 (a FL Studio Mobile change): an archive too large to read whole streams from disk. Its song opens with the
     /// samples it holds, `Unzip` keeps the folder that holds its files, and an archive of samples imports them, copied
     /// out of it on a worker.
     #[cfg(not(target_arch = "wasm32"))]
@@ -2610,7 +2610,7 @@ mod tests {
         }
     }
 
-    /// Honeydew change (#144): a clip's sample from a library folder goes into the project archive as an outside file
+    /// FL Studio Mobile change (#144): a clip's sample from a library folder goes into the project archive as an outside file
     /// does (`My Samples/<name>`, the song relinked to it), and the opened archive plays the extracted file on a device
     /// without that folder.
     #[cfg(not(target_arch = "wasm32"))]
@@ -2743,7 +2743,7 @@ mod tests {
             let mut peak = 0f32;
             for _ in 0..8 {
                 let (mut left, mut right) = (vec![0.0; 512], vec![0.0; 512]);
-                let context = honeydew_audio::ProcessContext {
+                let context = flm_audio::ProcessContext {
                     sample_rate: 44_100.0,
                     tempo_bpm: 120.0,
                     start_beat: 0.0,

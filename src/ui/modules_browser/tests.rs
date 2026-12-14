@@ -1,8 +1,8 @@
 use super::*;
 
 /// The Modules browser's list: `Paste`, `Rack Preset`, `Instrument`, then the sections. The NOTE EFFECT section's five entries are
-/// all the note effects of the registry. Lemon Reverb and Lemon Limiter are Honeydew's own (`honeydew_audio::lemon`), as is
-/// the Dynamic EQ, the De-esser, Denoise and Half Time. The built-in plugins (`crate::plugins::builtin`) are LEMON STUDIO,
+/// all the note effects of the registry. Lemon Reverb and Lemon Limiter are FL Studio Mobile's own (`flm_audio::lemon`), as is
+/// the Dynamic EQ, the De-esser, Denoise, Half Time and OTT. The built-in plugins (`crate::plugins::builtin`) are LEMON STUDIO,
 /// last (#86): the instruments, then the effects, each by name.
 const SPEC: &[(&str, &[&str])] = &[
     ("", &["Paste", "Rack Preset", "Instrument"]),
@@ -17,6 +17,7 @@ const SPEC: &[(&str, &[&str])] = &[
             "SoundFont Player",
             "SuperSaw",
             "Transistor Bass",
+            "Vital",
         ],
     ),
     (
@@ -66,6 +67,7 @@ const SPEC: &[(&str, &[&str])] = &[
             "Chorus",
             "Flanger",
             "Half Time",
+            "OTT",
             "Modulator",
             "MultiFX",
             "Phaser",
@@ -178,6 +180,7 @@ fn every_current_effect_is_listed_once_and_legacy_ids_never() {
     let current: Vec<u16> = (params::modules().chain(&params::LEMON_MODULES))
         .chain([&params::DYNAMIC_EQ, &params::MODULATOR])
         .chain([&params::DE_ESSER, &params::DENOISE, &params::HALF_TIME])
+        .chain([&params::OTT])
         .filter(|m| !m.legacy)
         .map(|m| m.id)
         .collect();
@@ -199,7 +202,7 @@ fn every_current_effect_is_listed_once_and_legacy_ids_never() {
 }
 
 /// The SYNTH rows' module ids by display name.
-const SYNTH_IDS: [(&str, u16); 8] = [
+const SYNTH_IDS: [(&str, u16); 9] = [
     ("3x Osc", 39),
     ("DW Sampler", 1),
     ("GMSynth", 2),
@@ -208,6 +211,7 @@ const SYNTH_IDS: [(&str, u16); 8] = [
     ("SoundFont Player", 52),
     ("SuperSaw", 23),
     ("Transistor Bass", 19),
+    ("Vital", 1010),
 ];
 
 #[test]
@@ -902,7 +906,7 @@ fn top_level_lists_the_actions_then_the_instruments_then_the_effects_each_by_typ
             "Instrument",
             "Paste",
             "Rack Preset",
-            // Instruments: 0, 1, 2, 19, 23, 33, 39, 52.
+            // Instruments: 0, 1, 2, 19, 23, 33, 39, 52, 1010.
             "MiniSynth",
             "DW Sampler",
             "GMSynth",
@@ -911,6 +915,7 @@ fn top_level_lists_the_actions_then_the_instruments_then_the_effects_each_by_typ
             "Slicer",
             "3x Osc",
             "SoundFont Player",
+            "Vital",
             // The built-in plugins, which have no type id of their own: by name.
             "Citrus",
             "Lemon Drum Sampler",
@@ -954,7 +959,7 @@ fn top_level_lists_the_actions_then_the_instruments_then_the_effects_each_by_typ
             "Randomizer",
             "Scale",
             "Arpeggiator",
-            // Honeydew's own: 1002 … 1008, then the built-in plugin.
+            // FL Studio Mobile's own: 1002 … 1009, then the built-in plugin.
             "Lemon Reverb",
             "Lemon Limiter",
             "Dynamic EQ",
@@ -962,6 +967,7 @@ fn top_level_lists_the_actions_then_the_instruments_then_the_effects_each_by_typ
             "De-esser",
             "Denoise",
             "Half Time",
+            "OTT",
             "Lemon Balance",
             "Lemon Chorus",
             "Lemon Delay",

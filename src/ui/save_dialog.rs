@@ -20,7 +20,7 @@
 //! the render page: the title `<name>.<ext>` (with Split on, the stems' folder `<name> - Multitrack <ext>`) over a dim
 //! `Estimated length:`, the `Normalize level` and `High quality` toggles on the left, `Split mixer tracks` (and, only
 //! while it is on, `Enable master FX`) on the right, the range and remainder spinners side by side in the centre under
-//! their captions `Range` and `Tail`, `Render` under them, and `Back` (the arrow icon) left of the close X. Honeydew's
+//! their captions `Range` and `Tail`, `Render` under them, and `Back` (the arrow icon) left of the close X. FL Studio Mobile's
 //! own `Sample rate` spinner (#181: `Project`, the project's rate, or 44,100 or 48,000 Hz) sits under the left toggles,
 //! `Render` level with its value, and the band grows for it; on a narrow band it is the third spinner of their row. The band is
 //! modal: a backdrop under it takes every click elsewhere, and only the close X, Escape, `Save` (or Enter in the field),

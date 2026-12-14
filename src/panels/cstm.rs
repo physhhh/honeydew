@@ -19,8 +19,8 @@ use crate::flm::chunk::{ChunkIter, ChunkWriter, ContentPath, MAGIC_DW01};
 use crate::params::menu_value;
 use crate::sample_cache::Reader;
 use crate::song::{ChannelKind, ModuleInstance, Song};
-use honeydew_audio::dwp::{self, Cstm};
-use honeydew_audio::slicer::SENSITIVITY_BEFORE_CSTM;
+use flm_audio::dwp::{self, Cstm};
+use flm_audio::slicer::SENSITIVITY_BEFORE_CSTM;
 
 /// How a field's bytes hold its setting (the setting is the item index for lists and spinners, 0 or 1 for toggles
 /// and buttons, a normalised value otherwise).
@@ -529,7 +529,7 @@ const DW: u16 = 1;
 
 /// Loads a DW Sampler's `CSTM` into its Attack (p1) and Release (p2), after its PRMS. The `CSTM` first resets the
 /// module (no zones, no path, so no init values of its own); its program (the `PATh` or `PATH` that counts,
-/// [`Cstm::read`]) then loads through the program loader (`honeydew_audio::dwp::load_program`): a `.dwp` with zones
+/// [`Cstm::read`]) then loads through the program loader (`flm_audio::dwp::load_program`): a `.dwp` with zones
 /// sets Attack and Release, init and current, from its last zone, and then the `PATh`'s two floats, when both are
 /// there, set them. A program that is missing, or no `.dwp` (an audio file), leaves the saved PRMS: its floats stay the
 /// init values a save writes. No other param changes. `read` reads the program file. Another module is left as it is.
@@ -581,7 +581,7 @@ pub fn load_dw_programs(song: &mut Song, read: &Reader<'_>) {
 /// The program loader took the file at `path` for a DW Sampler's pick: it is now the module's program, in place of its
 /// zones and path, with its `MIDI` kept. `attack_release`: what a `.dwp` with zones sets, init and current; an audio
 /// file or a `.dwp` without zones sets nothing. The `PATh` ends with [`dwp::USER_SAMPLE_ROOT`], which an audio file
-/// plays at (Honeydew change, #102). Returns `false`, changing nothing, for a path no `PATh` can hold.
+/// plays at (FL Studio Mobile change, #102). Returns `false`, changing nothing, for a path no `PATh` can hold.
 pub fn pick_dw_program(
     module: &mut ModuleInstance,
     path: &ContentPath,
@@ -1553,7 +1553,7 @@ mod tests {
         zone.resize(1065, 0);
         let midi = chunk(b"MIDI", &[7, 0]);
         let module = dw(&[chunk(b"ZONE", &zone), midi.clone()]);
-        // The floats, then the root an audio file plays at (Honeydew change, #102).
+        // The floats, then the root an audio file plays at (FL Studio Mobile change, #102).
         let picked_tail = |a: f32, r: f32| [pair(a, r), vec![60]].concat();
         let saved = |a: f32, r: f32| {
             Some(

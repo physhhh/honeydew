@@ -478,9 +478,9 @@ pub fn songs_dir() -> Option<PathBuf> {
 
 /// The user folder, which holds `My Songs` and the other `My …` folders ([`crate::project_files::MY_FOLDERS`]), the
 /// Original Content folder, `Unzipped songs` and the bin, where the user finds it:
-/// - Linux and other Unixes: `Honeydew` in the XDG documents folder, or `~/Documents/Honeydew`;
-/// - macOS: `~/Documents/Honeydew`;
-/// - Windows: `Honeydew` in the Documents known folder, or `%USERPROFILE%\Documents\Honeydew`;
+/// - Linux and other Unixes: `FL Studio Mobile` in the XDG documents folder, or `~/Documents/FL Studio Mobile`;
+/// - macOS: `~/Documents/FL Studio Mobile`;
+/// - Windows: `FL Studio Mobile` in the Documents known folder, or `%USERPROFILE%\Documents\FL Studio Mobile`;
 /// - Android: the app's external files folder (`Android/data/<package>/files`);
 /// - iOS: the app's `Documents` folder, which the Files app shows.
 ///
@@ -515,7 +515,7 @@ fn new_user_dir() -> Option<PathBuf> {
 fn new_user_dir() -> Option<PathBuf> {
     #[cfg(windows)]
     if let Some(documents) = known_documents() {
-        return Some(documents.join(crate::APP_NAME));
+        return Some(documents.join(crate::APP_FOLDER));
     }
     // Tests never read the user's files (`user-dirs.dirs`).
     let read = |path: &Path| match cfg!(test) {
@@ -523,7 +523,7 @@ fn new_user_dir() -> Option<PathBuf> {
         false => std::fs::read_to_string(path).ok(),
     };
     let documents = documents_dir_from(|key| std::env::var_os(key), read)?;
-    Some(documents.join(crate::APP_NAME))
+    Some(documents.join(crate::APP_FOLDER))
 }
 
 /// The documents folder, from the environment variables `var` reads and the file `read` reads: `Documents` in the
@@ -578,7 +578,7 @@ fn known_documents() -> Option<PathBuf> {
     }
 }
 
-/// Honeydew change (#144, #155, #165): the library folders, folders anywhere on the phone that the user added
+/// FL Studio Mobile change (#144, #155, #165): the library folders, folders anywhere on the phone that the user added
 /// (SETTINGS `Library folders`, Android, with All files access), as [`library_roots`] keeps them. SONGS lists them at
 /// the user folder's top after its own folders, as places, and every picker's `My Files` after its own rows. They are
 /// read-only ([`NativeLibrary`] changes nothing in them), and a song names a file in one by its own path
@@ -669,7 +669,7 @@ pub fn library_rows() -> Vec<SongEntry> {
 pub const SOUND_LIBRARY_FOLDER: &str = "content";
 
 /// The marker an earlier user folder holds once it stays the user folder ([`migrate_user_dir`]): why it does. Android's
-/// documents provider (`HoneydewDocuments.java`) looks for it too, to show the folder the app uses.
+/// documents provider (`FlmDocuments.java`) looks for it too, to show the folder the app uses.
 #[cfg(not(target_arch = "wasm32"))]
 const STAYS: &str = ".user-folder-stays-here";
 
@@ -810,23 +810,23 @@ fn move_files(
 /// The folder eframe keeps app data in (`eframe::storage_dir`'s layout, which needs eframe's `persistence` feature,
 /// so it is repeated here): the installed sound library's ([`SOUND_LIBRARY_FOLDER`]), and the user folder before it
 /// moved to the documents folder ([`user_dir`]):
-/// - Linux and other Unixes: `$XDG_DATA_HOME/honeydew`, or `~/.local/share/honeydew`;
-/// - macOS: `~/Library/Application Support/Honeydew`;
-/// - Windows: `%APPDATA%\Honeydew\data`;
-/// - Android: `Honeydew` in the app's internal data folder;
-/// - iOS: `Honeydew` in the app's `Library/Application Support`.
+/// - Linux and other Unixes: `$XDG_DATA_HOME/flm`, or `~/.local/share/flm`;
+/// - macOS: `~/Library/Application Support/FL Studio Mobile`;
+/// - Windows: `%APPDATA%\FL Studio Mobile\data`;
+/// - Android: `FL Studio Mobile` in the app's internal data folder;
+/// - iOS: `FL Studio Mobile` in the app's `Library/Application Support`.
 ///
 /// The app's folder named after its former name ([`crate::LEGACY_APP_NAME`]) becomes this one the first time
 /// ([`crate::migrate_legacy_dir_once`]), before [`user_dir`] moves what it holds. `None` when the home or app-data
 /// folder is unknown or not an absolute path.
 #[cfg(target_os = "android")]
 pub fn app_data_dir() -> Option<PathBuf> {
-    Some(crate::android::data_dir()?.join(crate::APP_NAME))
+    Some(crate::android::data_dir()?.join(crate::APP_FOLDER))
 }
 
 #[cfg(target_os = "ios")]
 pub fn app_data_dir() -> Option<PathBuf> {
-    Some(crate::ios::data_dir()?.join(crate::APP_NAME))
+    Some(crate::ios::data_dir()?.join(crate::APP_FOLDER))
 }
 
 #[cfg(all(not(target_arch = "wasm32"), not(mobile)))]
@@ -864,7 +864,7 @@ fn app_data_dir_from(
             data.join(app.to_lowercase())
         }
     };
-    let app = migrate(&named(crate::LEGACY_APP_NAME), &named(crate::APP_NAME));
+    let app = migrate(&named(crate::LEGACY_APP_NAME), &named(crate::APP_FOLDER));
     Some(if cfg!(windows) { app.join("data") } else { app })
 }
 
@@ -1542,7 +1542,7 @@ mod tests {
     #[cfg(not(target_arch = "wasm32"))]
     #[test]
     fn the_native_library_lists_songs_and_folders_and_stores_into_its_root() {
-        let root = std::env::temp_dir().join(format!("honeydew-songs-test-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("flm-songs-test-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         let mut lib = NativeLibrary::at(root.clone());
         // No folder yet: empty, not an error.
@@ -1700,12 +1700,12 @@ mod tests {
 
     #[cfg(not(target_arch = "wasm32"))]
     fn temp_root(test: &str) -> PathBuf {
-        let root = std::env::temp_dir().join(format!("honeydew-{test}-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("flm-{test}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         root
     }
 
-    /// Honeydew change (#144, #155, #165): the library folders added (absolute, beside the user folder, once each) list
+    /// FL Studio Mobile change (#144, #155, #165): the library folders added (absolute, beside the user folder, once each) list
     /// at the user folder's top after its own folders, as places, and are read-only: their files list, open and copy
     /// out, and nothing in them changes.
     #[cfg(not(target_arch = "wasm32"))]
@@ -2306,15 +2306,15 @@ mod tests {
         assert_eq!(dir(&[("HOME", "")]), None);
         assert_eq!(
             dir(&[("HOME", "/h")]),
-            Some(PathBuf::from("/h/.local/share/honeydew"))
+            Some(PathBuf::from("/h/.local/share/flm"))
         );
         assert_eq!(
             dir(&[("XDG_DATA_HOME", "/d"), ("HOME", "/h")]),
-            Some(PathBuf::from("/d/honeydew"))
+            Some(PathBuf::from("/d/flm"))
         );
         assert_eq!(
             dir(&[("XDG_DATA_HOME", "rel"), ("HOME", "/h")]),
-            Some(PathBuf::from("/h/.local/share/honeydew"))
+            Some(PathBuf::from("/h/.local/share/flm"))
         );
         // The documents folder: `user-dirs.dirs`' one (not the home folder itself), else `~/Documents`.
         let docs = |vars, dirs: &'static str| {
@@ -2343,7 +2343,7 @@ mod tests {
         std::fs::write(old.join("A.flm"), b"song").unwrap();
         let var = |key: &str| (key == "XDG_DATA_HOME").then(|| data.clone().into_os_string());
         let dir = app_data_dir_from(var, crate::migrate_legacy_dir).unwrap();
-        assert_eq!(dir, data.join("honeydew"));
+        assert_eq!(dir, data.join("flm"));
         let song = dir.join(SONGS_FOLDER).join("A.flm");
         assert_eq!(std::fs::read(song).unwrap(), b"song");
         assert!(!data.join("studio").exists());
@@ -2357,7 +2357,7 @@ mod tests {
         assert_eq!(dir.parent(), user_dir().as_deref(), "{dir:?}");
         assert!(dir.ends_with(SONGS_FOLDER), "{dir:?}");
         let app = dir.parent().unwrap().to_string_lossy().to_lowercase();
-        assert!(app.contains("honeydew"), "{dir:?}");
+        assert!(app.contains("flm"), "{dir:?}");
     }
 
     /// Every file below `dir`, relative to it, sorted; a folder holding nothing as `<folder>/`.
@@ -2393,7 +2393,7 @@ mod tests {
     }
 
     /// The earlier user folder `<base>/old` of the app data folder, holding the installed sound library and the user's
-    /// files, and where the user folder goes, `<base>/Documents/Honeydew`.
+    /// files, and where the user folder goes, `<base>/Documents/FL Studio Mobile`.
     #[cfg(not(target_arch = "wasm32"))]
     fn earlier_user_folder(base: &Path) -> (PathBuf, PathBuf) {
         let _ = std::fs::remove_dir_all(base);
@@ -2433,7 +2433,7 @@ mod tests {
     #[cfg(not(target_arch = "wasm32"))]
     #[test]
     fn the_user_folder_moves_whole_to_the_documents_folder_or_stays() {
-        let base = std::env::temp_dir().join(format!("honeydew-userdir-{}", std::process::id()));
+        let base = std::env::temp_dir().join(format!("flm-userdir-{}", std::process::id()));
         let rename = |from: &Path, to: &Path| std::fs::rename(from, to);
         let library = ["content/index.json".to_owned()];
 

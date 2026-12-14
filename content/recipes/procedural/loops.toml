@@ -4,7 +4,7 @@
 id = "proc-loops"
 kind = "samples"
 path = "Loops/"
-source = "honeydew"
+source = "flm"
 render = "loop"
 
 [[variant]]

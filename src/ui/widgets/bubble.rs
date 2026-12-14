@@ -1,4 +1,4 @@
-//! Honeydew change (#171): the value bubble. While a knob or slider is dragged, by the pointer or by another finger
+//! FL Studio Mobile change (#171): the value bubble. While a knob or slider is dragged, by the pointer or by another finger
 //! (#68), a small bubble near the finger or pointer shows the control's value text, follows the drag and goes with the
 //! release. It sits centred above the point, 2 U clear on touch so the finger leaves it in sight and 0.75 U above a
 //! mouse pointer; beside it, level with it, where the screen's top leaves no room; always inside the screen. The

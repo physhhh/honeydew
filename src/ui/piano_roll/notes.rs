@@ -520,7 +520,7 @@ pub fn quantize_selected(events: &mut Vec<Event>, sel: &mut Vec<bool>, grid: f64
     true
 }
 
-/// Lengthens each selected note to the next later start among the selected notes. Honeydew change (GitHub #123):
+/// Lengthens each selected note to the next later start among the selected notes. FL Studio Mobile change (GitHub #123):
 /// the last ones reach the end of the bar (`bar` ticks long) their start falls in, unless they end past it.
 pub fn legato_selected(events: &mut [Event], sel: &[bool], bar: f64) {
     let starts: Vec<f64> = flagged(events, sel).map(|(pos, _, _)| pos).collect();
@@ -913,7 +913,7 @@ pub struct Ghost {
     /// Shown faintly in the graph lane (#152).
     pub velocity: u8,
     pub pan: u8,
-    /// Honeydew change (#154): where the note is, which a long press on its ghost opens: its channel, track and clip,
+    /// FL Studio Mobile change (#154): where the note is, which a long press on its ghost opens: its channel, track and clip,
     /// and its own content tick in that clip.
     pub channel: usize,
     pub lane: usize,

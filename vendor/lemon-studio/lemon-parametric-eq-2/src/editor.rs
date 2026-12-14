@@ -1173,7 +1173,7 @@ mod gui {
         palette: Palette,
         analyzer: Analyzer,
         scope_seen: u64,
-        /// Honeydew (vendored addition, #95): where the analyzer reads the signal.
+        /// FL Studio Mobile (vendored addition, #95): where the analyzer reads the signal.
         reader: Reader,
         last_sig: u64,
         last_extra: u64,
@@ -1320,7 +1320,7 @@ mod gui {
             if let Some(look) = self.analyzer_look() {
                 let n = Analyzer::size_for(&look);
                 let rate = self.shared.rate.load(Ordering::Relaxed) as f32;
-                // Honeydew (vendored change, #95): the window ends where the reader is, not at the newest sample.
+                // FL Studio Mobile (vendored change, #95): the window ends where the reader is, not at the newest sample.
                 let (reader, seen) = (&mut self.reader, self.scope_seen);
                 let fresh = self.shared.scope.lock().ok().and_then(|s| {
                     let end = reader.read(os_plugkit::time::Instant::now(), s.written, f64::from(rate), (s.buf.len() - n) as u64);

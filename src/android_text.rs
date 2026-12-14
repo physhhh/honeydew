@@ -193,7 +193,7 @@ pub fn end_frame(ctx: &Context) {
 
 #[cfg(target_os = "android")]
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_daijro_honeydew_HoneydewActivity_onTextResult(
+pub extern "system" fn Java_dev_daijro_flm_FlmActivity_onTextResult(
     mut env: jni::JNIEnv<'_>,
     _: jni::objects::JClass<'_>,
     serial: jni::sys::jlong,

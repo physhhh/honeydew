@@ -507,7 +507,7 @@ pub struct Plugin {
     param_ids: Vec<(u32, i32)>,
     /// Automation values (frame offset, id, normalized) for the next process call.
     auto: Vec<(u32, u32, f64)>,
-    /// Honeydew (vendored addition): the parameter each MIDI controller drives (IMidiMapping, channel 0): CC 0-127,
+    /// FL Studio Mobile (vendored addition): the parameter each MIDI controller drives (IMidiMapping, channel 0): CC 0-127,
     /// then 128 channel pressure and 129 pitch bend; `u32::MAX` for none.
     midi_map: Vec<u32>,
     /// Unit id -> group path (IUnitInfo).
@@ -723,7 +723,7 @@ impl Plugin {
             .collect();
     }
 
-    /// Honeydew (vendored addition): the controllers' parameters, from the controller's IMidiMapping (UI thread).
+    /// FL Studio Mobile (vendored addition): the controllers' parameters, from the controller's IMidiMapping (UI thread).
     fn read_midi_map(&mut self) {
         self.midi_map = vec![u32::MAX; 130];
         let Some(m) = self.controller.as_ref().and_then(|c| c.cast::<dyn IMidiMapping>()) else { return };
@@ -823,9 +823,9 @@ impl Plugin {
             eprintln!("[os-vst3] {} restart flags {flags:#x}", self.desc.name);
         }
         let wanted = self.wanted_rate.swap(0, Ordering::AcqRel);
-        // Honeydew (vendored change): a latency change alone is read, not answered by deactivating and activating the
+        // FL Studio Mobile (vendored change): a latency change alone is read, not answered by deactivating and activating the
         // plug-in. One that announces its latency whenever it is activated was otherwise switched off and on again on
-        // every tick, between offline and online for good. Honeydew compensates no latency: it only shows it.
+        // every tick, between offline and online for good. FL Studio Mobile compensates no latency: it only shows it.
         if flags & (RELOAD_COMPONENT | IO_CHANGED) != 0 {
             let r = if wanted != 0 { wanted } else { self.rate };
             self.deactivate();
@@ -1416,7 +1416,7 @@ impl os_engine::Instrument for Plugin {
         self.song = Some(*info);
     }
 
-    // Honeydew (vendored addition): VST 3 has no MIDI controller events; the controller's MIDI mapping names the
+    // FL Studio Mobile (vendored addition): VST 3 has no MIDI controller events; the controller's MIDI mapping names the
     // parameter each one drives, which takes it as automation.
     fn midi(&mut self, offset: u32, [status, data1, data2]: [u8; 3]) {
         let (ctrl, value) = match status & 0xF0 {

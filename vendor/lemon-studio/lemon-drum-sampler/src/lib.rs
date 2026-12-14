@@ -224,7 +224,7 @@ impl Plugin for LemonDrumSampler {
             self.engine.render(&mut left[0][at..len], &mut right[0][at..len]);
         }
         // Voice ends go back to the host, at the end of the block (spec: audio/voices.md §4).
-        // Honeydew (vendored change): read from the engine's own list, with no list made on the audio thread.
+        // FL Studio Mobile (vendored change): read from the engine's own list, with no list made on the audio thread.
         let last = (len as u32).saturating_sub(1);
         for (note, voice_id) in self.engine.take_ended() {
             ctx.send_event(NoteEvent::VoiceTerminated { timing: last, voice_id, channel: 0, note });

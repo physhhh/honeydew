@@ -115,7 +115,7 @@ impl Engine {
     }
 
     /// Voices that ended since the last call (key, host voice id).
-    // Honeydew (vendored change): drained, so that the list keeps its room (the audio thread's).
+    // FL Studio Mobile (vendored change): drained, so that the list keeps its room (the audio thread's).
     pub fn take_ended(&mut self) -> std::vec::Drain<'_, (u8, Option<i32>)> {
         self.ended.drain(..)
     }

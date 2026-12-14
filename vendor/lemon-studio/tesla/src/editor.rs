@@ -98,7 +98,7 @@ impl Editor for TeslaEditor {
 /// A sample file: WAV with its chunks (Edison's and Tesla's own), else whatever the host's decoders read (AIFF, FLAC,
 /// OGG...); a decoded file whose channels are equal comes in mono.
 pub fn load_file(path: &str) -> Result<Sample, String> {
-    // Honeydew (vendored change): a file the host keeps in memory (the browser's) first.
+    // FL Studio Mobile (vendored change): a file the host keeps in memory (the browser's) first.
     let bytes = os_engine::sample::read(Path::new(path)).map_err(|e| e.to_string())?;
     if wav::is_wav(&bytes) {
         if let Ok(s) = wav::read(&bytes) {
@@ -124,7 +124,7 @@ fn gate_db(v: f32) -> String {
 }
 
 fn out_path(title: &str) -> PathBuf {
-    // Honeydew (vendored change): the browser has no temporary folder.
+    // FL Studio Mobile (vendored change): the browser has no temporary folder.
     let dir = os_plugkit::temp_dir().join("Tesla");
     let _ = std::fs::create_dir_all(&dir);
     let stem = file_stem(title);
@@ -2579,7 +2579,7 @@ impl Logic {
         if !path.to_ascii_lowercase().ends_with(".wav") {
             path.push_str(".wav");
         }
-        // Honeydew (vendored change): Honeydew keeps it in its user folder where it has no save dialog.
+        // FL Studio Mobile (vendored change): FL Studio Mobile keeps it in its user folder where it has no save dialog.
         match os_plugkit::save_file(Path::new(&path), wav::write(&s, depth)) {
             Ok(()) => {
                 self.doc(|d| d.path = path.clone());
@@ -3501,7 +3501,7 @@ mod gui {
                     }
                     Act::Send(path, to) => {
                         os_hostlink::post_audio(&path.to_string_lossy(), to);
-                        // Honeydew (vendored change): Honeydew answers a send although the editor keeps its tab row (#117).
+                        // FL Studio Mobile (vendored change): FL Studio Mobile answers a send although the editor keeps its tab row (#117).
                         let hosted = self.link.hosted() || cfg!(feature = "embed");
                         let ok = hosted && self.link.to_host(Cmd::Audio, to as isize) == 1;
                         if !ok {
@@ -3513,7 +3513,7 @@ mod gui {
                     Act::Score(notes) => {
                         let n = notes.len();
                         let token = os_hostlink::post_notes(notes);
-                        // Honeydew (vendored change): Honeydew answers Convert to score although the editor keeps its
+                        // FL Studio Mobile (vendored change): FL Studio Mobile answers Convert to score although the editor keeps its
                         // tab row (#167).
                         let hosted = self.link.hosted() || cfg!(feature = "embed");
                         let ok = hosted && self.link.to_host(Cmd::Notes, token) == 1;

@@ -253,7 +253,7 @@ fn the_knob_value_text_updates_live_and_nothing_pops_up() {
     assert_eq!(shown, ["Label", "0.49"]);
 }
 
-/// Honeydew change (#171): with `Show value while dragging` on, a dragged knob's value text also shows, live, in a
+/// FL Studio Mobile change (#171): with `Show value while dragging` on, a dragged knob's value text also shows, live, in a
 /// bubble above the pointer, which goes with the release; with the setting off there is none.
 #[test]
 fn a_dragged_knob_shows_its_value_in_a_bubble_above_the_pointer_unless_turned_off() {

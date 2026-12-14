@@ -14,8 +14,8 @@ use crate::flm::chunk::{ContentPath, ContentRoot};
 use crate::sample_cache::SampleKey;
 use crate::sample_cache::tests::wav;
 use crate::ui::picker_preview::LOADING;
-use honeydew_audio::builtin_shapes::VOWEL_A_FORMANTS;
-use honeydew_audio::device::AudioRenderer;
+use flm_audio::builtin_shapes::VOWEL_A_FORMANTS;
+use flm_audio::device::AudioRenderer;
 
 /// The 3x Osc's channel (after the rig's MiniSynth), and its instrument's instance id.
 const CHANNEL: usize = 2;
@@ -602,7 +602,7 @@ fn the_rebuilt_slicer_slices_the_loop_at_its_cues_at_sensitivity_0() {
     let key = SampleKey::of_path(&loop_of(&rig).unwrap());
     let sample = rig.app.audio.samples.get(&key).expect("rendered");
     // A new module's 0.25 (`SENS` from the pick): the detector's slices (the cues count only at 0).
-    let detected = honeydew_audio::slicer::detect(&sample, 0.25).len();
+    let detected = flm_audio::slicer::detect(&sample, 0.25).len();
     assert!(detected > 1);
     assert_eq!(slices(&rig), detected);
     // Sensitivity 0: one slice per cue, each a key from 48.
@@ -762,7 +762,7 @@ fn import_in_the_module_sample_picker_keeps_an_audio_file_in_my_samples() {
     // The desktop's has none.
     let mut rig = Rig::with_synth();
     rig.app.files = crate::project_files::ProjectFiles::on_disk(
-        &std::env::temp_dir().join("honeydew-q6-no-such-folder"),
+        &std::env::temp_dir().join("flm-q6-no-such-folder"),
     );
     rig.app
         .add_channel(ChannelKind::Synth(SynthKind::Slicer), 0);

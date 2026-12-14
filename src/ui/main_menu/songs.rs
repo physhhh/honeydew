@@ -29,10 +29,10 @@
 //!
 //! A secondary tap (right click) on a row enters select mode, selects the row and opens the ≡ menu at the pointer.
 //!
-//! Preview (#106, a Honeydew addition): a tap on an audio file shows the sample pickers' strip
+//! Preview (#106, a FL Studio Mobile addition): a tap on an audio file shows the sample pickers' strip
 //! ([`crate::ui::picker_preview::SampleStrip`]) under the list, which shrinks by its height: the file's name, then, once
 //! the app decoded it ([`MainMenuAction::Preview`], [`SongsPreview::decoded`]), its waveform, playing once from the
-//! start on the preview player. Honeydew change (#123, #130; #106's tap also selected it): the tap selects
+//! start on the preview player. FL Studio Mobile change (#123, #130; #106's tap also selected it): the tap selects
 //! nothing, and a second tap on the file stops it; a long press selects it (select mode, below). In select mode a tap
 //! that selects an audio file previews it and one that unselects it stops it. A new pick, the folder read again
 //! (another folder, a file action, the menu opening) and leaving SONGS stop it; the strip's own play button and
@@ -182,7 +182,7 @@ impl Sort {
 }
 
 /// The rows to show: the entries whose name holds `query` (ignoring case), folders first, then songs, each group in
-/// `sort` order. Names compare without case, then byte by byte. The library folders (Honeydew change, #144) come after
+/// `sort` order. Names compare without case, then byte by byte. The library folders (FL Studio Mobile change, #144) come after
 /// the user folder's own, in the order added.
 pub fn visible<'a>(entries: &'a [SongEntry], sort: Sort, query: &str) -> Vec<&'a SongEntry> {
     let query = query.to_lowercase();
@@ -341,7 +341,7 @@ impl SongsPreview {
     }
 
     /// The decoded sample the strip plays.
-    pub fn data(&self) -> Option<std::sync::Arc<honeydew_audio::sample::SampleData>> {
+    pub fn data(&self) -> Option<std::sync::Arc<flm_audio::sample::SampleData>> {
         Some(self.strip.as_ref()?.1.wave.as_ref()?.data.clone())
     }
 }
@@ -855,7 +855,7 @@ impl SongsTab {
             .filter(|(e, _)| !is_place(&e.path))
             .map(|(e, _)| e.path.clone())
             .collect();
-        // Honeydew change (#123, #130): a tap previews an audio file and a second one stops it, selecting nothing;
+        // FL Studio Mobile change (#123, #130): a tap previews an audio file and a second one stops it, selecting nothing;
         // in select mode one that selects it previews it and one that unselects it stops.
         let tapped = (clicked.as_ref())
             .filter(|(e, ..)| !e.is_folder && is_audio(&e.path))
@@ -1034,7 +1034,7 @@ impl SongsTab {
             locked_folder: (self.open_dir(library)).is_some_and(|d| library.read_only(&d))
                 || self.up.is_some() && self.folders.is_empty(),
             locked_picked: picked.iter().any(|e| library.read_only(&e.path)),
-            // A library folder's file has no document to share (Honeydew change, #144).
+            // A library folder's file has no document to share (FL Studio Mobile change, #144).
             send: cfg!(mobile).then(|| {
                 let shared = |e: &SongEntry| super::library::library_root_of(&e.path).is_none();
                 picked.iter().all(|e| !e.is_folder && shared(e))

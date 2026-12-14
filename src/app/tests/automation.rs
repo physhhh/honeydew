@@ -533,7 +533,7 @@ fn link_to_recent_control_retargets_the_lane_keeps_its_points_and_rewrites_their
 fn modulate_recent_control_sets_a_modulators_target_in_one_undo_step() {
     let mut rig = effects_rig();
     let ch = &mut rig.app.song.channels[2];
-    let modulator = ch.rack.add(honeydew_audio::modulator::MODULATOR);
+    let modulator = ch.rack.add(flm_audio::modulator::MODULATOR);
     let id = ch.id;
     rig.app.song_edited(SongEdit::Final, 0);
     rig.frame(vec![]);

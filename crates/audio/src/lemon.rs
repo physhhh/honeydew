@@ -1,5 +1,5 @@
 //! Lemon Studio's hall reverb and its limiter (with compressor and noise gate), vendored from Lemon Studio
-//! (`vendor/lemon-studio/os-engine`, GPL-3.0-or-later), as rack effects of Honeydew's own module types.
+//! (`vendor/lemon-studio/os-engine`, GPL-3.0-or-later), as rack effects of FL Studio Mobile's own module types.
 //!
 //! A module's params are Enable, then Lemon's stored knob values in Lemon's order, each normalized over its knob's
 //! range, then the switches. FL Studio's Fruity Reeverb 2 and Fruity Limiter saved states hold the same stored values
@@ -10,7 +10,7 @@ pub use os_engine::effects::{dynamics, reverb};
 use dynamics::Dynamics;
 use reverb::{Reverb, Settings};
 
-/// The module types: Honeydew's own ids, which a song file keeps apart from the format's own modules.
+/// The module types: FL Studio Mobile's own ids, which a song file keeps apart from the format's own modules.
 pub const REVERB: u16 = 1002;
 pub const LIMITER: u16 = 1003;
 

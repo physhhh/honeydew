@@ -25,7 +25,7 @@ use crate::flm::sf2d::Sf2d;
 use crate::params::Role;
 use crate::song::ModuleInstance;
 use crate::song::plugin::{PluginRef, is_plugin};
-use honeydew_audio::gm_waveshapes::{PARTIALS, SLOTS, Spectrum};
+use flm_audio::gm_waveshapes::{PARTIALS, SLOTS, Spectrum};
 
 /// A DW program.
 pub const DWP_EXT: &str = "dwp";
@@ -102,7 +102,7 @@ impl ProjectFiles {
     /// built: the app calls it at start. Changes to the folder show after a restart.
     pub fn install_original_waveshapes(&self) {
         for (slot, spectrum) in self.original_waveshapes() {
-            honeydew_audio::gmsynth::install_shape(slot, spectrum);
+            flm_audio::gmsynth::install_shape(slot, spectrum);
         }
     }
 }
@@ -136,7 +136,7 @@ pub fn fits(name: &Path, type_id: Option<u16>, read: impl FnOnce() -> Option<Vec
 /// Loads the picked file `path` (its bytes `bytes`, its shorthand `shorthand`) into `module`: a preset, or the path
 /// chunk of its `CSTM`. An error leaves `module` as it was. `.fst` always loads: a failed import
 /// leaves the module at its defaults, then reads the bytes as native chunks ([`super::fst::native_state`]); its
-/// custom waveform stays unless the file names one that resolves. Honeydew change (#149, 0.5.5): a plugin module
+/// custom waveform stays unless the file names one that resolves. FL Studio Mobile change (#149, 0.5.5): a plugin module
 /// takes only a preset of its own plugin (the same format and id, or the same name).
 pub fn load_pick(
     module: &mut ModuleInstance,

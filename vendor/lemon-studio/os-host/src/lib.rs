@@ -197,7 +197,7 @@ pub trait Plugin: Instrument + HostedEffect + Send {
         0
     }
 
-    // Honeydew (vendored addition): a sidechain.
+    // FL Studio Mobile (vendored addition): a sidechain.
     /// The plugin has a sidechain input, an audio input besides its main one (UI thread), which
     /// `HostedEffect::process_fx_keyed` feeds.
     fn sidechain(&self) -> bool {

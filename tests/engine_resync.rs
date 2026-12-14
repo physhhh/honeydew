@@ -4,14 +4,14 @@
 //! audio clips there. A seek while stopped only moves the position. Rendered offline through `AudioRenderer`; no
 //! device.
 
-use honeydew::audio_engine::SongAudioEngine;
-use honeydew::flm::chunk::ContentPath;
-use honeydew::sample_cache::SampleCache;
-use honeydew::song::{
+use flm::audio_engine::SongAudioEngine;
+use flm::flm::chunk::ContentPath;
+use flm::sample_cache::SampleCache;
+use flm::song::{
     AutomationTarget, ChannelKind, DrumGrid, Event, LaneKind, SamplerSlot, Song, SynthKind,
 };
-use honeydew::ui::preview::{self, ClipKey};
-use honeydew_audio::device::AudioRenderer;
+use flm::ui::preview::{self, ClipKey};
+use flm_audio::device::AudioRenderer;
 
 /// One beat at 120 BPM and 48 kHz.
 const BEAT: usize = 24_000;
@@ -148,7 +148,7 @@ fn a_seek_releases_a_held_key_no_note_covers() {
 
 /// A key a note covers at the new beat that is not sounding stays silent: no note starts mid-span, from its start, at
 /// the seek or with the remaining length; the next note starts when the playhead crosses its start. With chase notes
-/// on (PR #199, a Honeydew deviation, off by default) the seek starts it, and its own end releases it.
+/// on (PR #199, a FL Studio Mobile deviation, off by default) the seek starts it, and its own end releases it.
 #[test]
 fn a_seek_into_a_note_that_is_not_sounding_starts_nothing() {
     let song = synth(&[note(2.0, 4.0, 57), note(7.0, 1.0, 57)]);

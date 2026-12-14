@@ -368,7 +368,7 @@ enum NoteKind {
     Off,
     /// A controller change: `key` is the controller.
     Control,
-    /// Honeydew (vendored addition): any other channel message, by its status byte; `key` and `value` are its data.
+    /// FL Studio Mobile (vendored addition): any other channel message, by its status byte; `key` and `value` are its data.
     Raw(u8),
 }
 
@@ -564,7 +564,7 @@ impl Plugin {
     pub fn idle(&mut self) {
         let wanted = self.wanted_rate.swap(0, Ordering::AcqRel);
         let io = self.inst.shared.io_changed.swap(false, Ordering::AcqRel);
-        // Honeydew (vendored change): only a change of channels suspends and resumes the plugin; a latency alone is
+        // FL Studio Mobile (vendored change): only a change of channels suspends and resumes the plugin; a latency alone is
         // read. A plugin that announces its latency whenever it resumes was otherwise suspended and resumed again on
         // every tick, switching between offline and online for good.
         if io && self.inst.channels() != (self.ins, self.outs) {
@@ -1076,7 +1076,7 @@ impl os_engine::Instrument for Plugin {
         self.queue(Note { time: offset, kind: NoteKind::Off, key: key.min(127), value: 64 });
     }
 
-    // Honeydew (vendored addition): pitch bend, channel pressure and controllers as MIDI events.
+    // FL Studio Mobile (vendored addition): pitch bend, channel pressure and controllers as MIDI events.
     fn midi(&mut self, offset: u32, [status, data1, data2]: [u8; 3]) {
         self.queue(Note { time: offset, kind: NoteKind::Raw(status & 0xF0), key: data1 & 0x7F, value: data2 & 0x7F });
     }

@@ -1,6 +1,6 @@
-Honeydew 0.5.6 brings back 0.5.3's steadier Android audio as the new Stable sound mode, makes exports faster, adds fade handles on playlist clips, key detection and better time-stretching, and many fixes from the issue tracker.
+FL Studio Mobile 0.5.6 brings back 0.5.3's steadier Android audio as the new Stable sound mode, makes exports faster, adds fade handles on playlist clips, key detection and better time-stretching, and many fixes from the issue tracker.
 
-- Android sound. A new Sound mode setting with Stable, the default, and Low latency. Stable uses Android's normal audio mode as 0.5.3 did, for lower CPU use and fewer crackles, and screen recorders can capture Honeydew again (#205, #209, #183, #184, #193, #200, #145).
+- Android sound. A new Sound mode setting with Stable, the default, and Low latency. Stable uses Android's normal audio mode as 0.5.3 did, for lower CPU use and fewer crackles, and screen recorders can capture FL Studio Mobile again (#205, #209, #183, #184, #193, #200, #145).
 - CPU. Effects on silent channels and idle SoundFont Players rest until sound reaches them again, and analyzers only run while their panel is open, thanks to tw12992 (#189, #183, #184).
 - Bluetooth. At small buffer sizes the playhead and meters stay in step with Bluetooth headphones (#145).
 - Export. Exports render on their own thread, so they finish faster and show a progress bar with a cancel button. The silent tail ends after 2 seconds instead of 30, and a new Sample rate choice renders a 22,050 Hz project at 44.1 or 48 kHz (#198, #200, #181).

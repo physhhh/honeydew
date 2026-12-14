@@ -374,7 +374,7 @@ impl Player {
     fn sync(&mut self, s: &Shared) {
         let ev = s.env_ver.load(Ordering::Acquire);
         if ev != self.env_ver || self.env.is_none() {
-            // Honeydew (vendored change): taken only with room to retire the old one, so the audio thread never frees
+            // FL Studio Mobile (vendored change): taken only with room to retire the old one, so the audio thread never frees
             // it (a busy or full list waits for a later block).
             if let (Ok(p), Ok(mut r)) = (s.published_env.try_lock(), s.retired_env.try_lock()) {
                 if r.len() < r.capacity() {
@@ -388,7 +388,7 @@ impl Player {
         if v == self.ver {
             return;
         }
-        // Honeydew (vendored change): as the envelopes above.
+        // FL Studio Mobile (vendored change): as the envelopes above.
         let (Ok(p), Ok(mut r)) = (s.published.try_lock(), s.retired.try_lock()) else { return };
         if r.len() < r.capacity() {
             r.extend(self.sample.replace(p.clone()));
@@ -608,7 +608,7 @@ impl Plugin for Tesla {
             s.capturing.store(false, Ordering::Relaxed);
         }
 
-        // Honeydew (vendored change): with no thread to build the take (the browser has none), this one does.
+        // FL Studio Mobile (vendored change): with no thread to build the take (the browser has none), this one does.
         if !self.drain_started {
             s.drain();
         }

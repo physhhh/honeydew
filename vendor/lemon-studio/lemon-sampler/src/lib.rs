@@ -600,7 +600,7 @@ impl Shared {
             return;
         }
         let (s, p) = (self.clone(), params.clone());
-        // Honeydew (vendored change): at once in a browser build, which has no threads.
+        // FL Studio Mobile (vendored change): at once in a browser build, which has no threads.
         os_plugkit::spawn(move || s.precompute(&p));
     }
 

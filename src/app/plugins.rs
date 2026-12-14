@@ -7,9 +7,9 @@
 //! `Create automation clip` adds its automation track (#113).
 
 use eframe::egui;
-use honeydew_audio::device::AudioCommand;
+use flm_audio::device::AudioCommand;
 
-use super::HoneydewApp;
+use super::FlmApp;
 use crate::plugins;
 use crate::song::AutomationTarget;
 use crate::ui::views::{Nav, Overlay, SongEdit};
@@ -17,7 +17,7 @@ use crate::ui::views::{Nav, Overlay, SongEdit};
 /// The message tag of the plugins' notices.
 const NOTICE_TAG: &str = "plugin notice";
 
-impl HoneydewApp {
+impl FlmApp {
     /// At the start: the cached scan, and a background scan of new and changed plugin files.
     pub(super) fn start_plugins(&mut self, ctx: &egui::Context) {
         let cache = self

@@ -49,10 +49,10 @@ use std::sync::{Arc, mpsc};
 
 use eframe::egui;
 
-use honeydew_audio::flac_writer::FlacEncoder;
-use honeydew_audio::mp3_writer::Mp3Encoder;
-use honeydew_audio::ogg_writer::OggEncoder;
-use honeydew_audio::wav_writer::{HEADER_LEN, WavWriter, float32_wav, header, info_chunk};
+use flm_audio::flac_writer::FlacEncoder;
+use flm_audio::mp3_writer::Mp3Encoder;
+use flm_audio::ogg_writer::OggEncoder;
+use flm_audio::wav_writer::{HEADER_LEN, WavWriter, float32_wav, header, info_chunk};
 
 use super::{
     FileEvent, MAX_FILE_BYTES, OVERWRITE, ProjectFiles, SAMPLES_FOLDER, SAVE_FAILED,
@@ -469,7 +469,7 @@ impl ProjectFiles {
     /// Issue #168: also each file a built-in Lemon plugin opens by its path, which its state then names by its path in
     /// the archive, for opening it to lead to the extracted file ([`Self::relink_plugin_files`]): a user file's path in
     /// the user folder, any other's [`Self::outside_name`].
-    /// Honeydew change (#144): a sample from a library folder, which a song names by its own path, goes in by its
+    /// FL Studio Mobile change (#144): a sample from a library folder, which a song names by its own path, goes in by its
     /// [`Self::outside_name`] too, the song relinked to that file in the user folder.
     fn user_files_of(&self, song: &mut Song) -> (BTreeMap<String, Vec<u8>>, usize) {
         let (read, found) = (sample_cache::reader(self), RefCell::new(BTreeMap::new()));
@@ -847,7 +847,7 @@ const THREADS: bool = cfg!(not(target_arch = "wasm32"));
 /// How often a worker's progress is drawn.
 const PROGRESS_EVERY: std::time::Duration = std::time::Duration::from_millis(100);
 
-/// An audio export under way in the app (Honeydew change, #198): its [`Job`] renders and encodes on a worker thread,
+/// An audio export under way in the app (FL Studio Mobile change, #198): its [`Job`] renders and encodes on a worker thread,
 /// flat out while the UI stays responsive, and comes back to the app's thread for the steps that must run there
 /// ([`Job::runs_anywhere`]). The web runs it all on its one thread, in slices.
 pub struct Exporting {

@@ -2,7 +2,7 @@
 //! has the light outline. The selection (one clip, or a marquee's group) is one pulsing `text` box with its capsule
 //! handles (start, end, and a bar under an audio clip that does not loop, [`paint_handle`]) and the floating `Copy`,
 //! `Duplicate`, `Delete`, `Snap`, `Edit`, `More...` above it: `Copy` fills the clipboard, deselects and flashes
-//! [`COPIED`] (a Honeydew change, 0.5.6), `Duplicate` (#68) puts a copy right after the selection. Dragging a clip
+//! [`COPIED`] (a FL Studio Mobile change, 0.5.6), `Duplicate` (#68) puts a copy right after the selection. Dragging a clip
 //! moves it, dragging a handle resizes it (each clip of a
 //! group). Positions snap to the ruler's Snap unit (its mode, Auto by the zoom); with Snap off, drags go to whole ticks
 //! while the insert menu, `Duplicate` and `Snap` keep the mode's unit. Clips drag between tracks of any channel by lane
@@ -28,7 +28,7 @@
 //! - A long press on empty track space (any track) shows the menu there from 300 ms on, while the finger holds still,
 //!   and keeps it at the lift; dragging on makes it a marquee instead, and hides the menu. A right click on empty track
 //!   space shows the menu there too.
-//! - A move from a fade handle at the selected audio clip's top corner drags its fade (a Honeydew addition, #216; its zone
+//! - A move from a fade handle at the selected audio clip's top corner drags its fade (a FL Studio Mobile addition, #216; its zone
 //!   reaches over the track above and comes before the clip's body and handles, [`fades`]).
 
 use std::borrow::Cow;
@@ -37,10 +37,10 @@ use eframe::egui::{
     self, Align2, Color32, FontId, Id, Mesh, Painter, Pos2, Rect, Sense, Stroke, StrokeKind, Vec2,
     pos2, vec2,
 };
-use honeydew_audio::analysis::key;
-use honeydew_audio::drums::SPEED;
-use honeydew_audio::sample_edit::speed_ratio;
-use honeydew_audio::slicer;
+use flm_audio::analysis::key;
+use flm_audio::drums::SPEED;
+use flm_audio::sample_edit::speed_ratio;
+use flm_audio::slicer;
 
 use crate::app::note_record;
 use crate::metrics::{FontSize, Metrics};
@@ -83,7 +83,7 @@ const ROW_POP: f32 = 0.6;
 /// under the playhead and the selection.
 pub(crate) const HIDDEN_VEIL: f32 = 0.6;
 /// The flash after a floating row's `Copy` that only fills a clipboard: the playlist's, the automation editor's and
-/// the audio clip editor's points' (a Honeydew change, 0.5.6: the row stayed with no word of the copy). The row closes
+/// the audio clip editor's points' (a FL Studio Mobile change, 0.5.6: the row stayed with no word of the copy). The row closes
 /// with it.
 pub(crate) const COPIED: &str = "Copied";
 
@@ -284,7 +284,7 @@ impl From<ClipKey> for ClipRef {
 
 /// A take being recorded: its channel, its track and its span in song ticks, which grows as the take does. `clip`: the
 /// clip it records into, which shows only as this bar meanwhile (a notes or drums take's with its notes live, a
-/// Honeydew addition: [`paint_live`]); an audio take has none until it stops.
+/// FL Studio Mobile addition: [`paint_live`]); an audio take has none until it stops.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct LiveTake {
     pub channel: usize,
@@ -342,7 +342,7 @@ pub struct Clips {
     /// `open` act ([`Self::keys`]); `None` before any: tick 0 on the current track.
     cursor: Option<(f64, (usize, usize))>,
     /// The clip clipboard (`copy`, `cut`): the clips last copied, each with the track it was on (which follows the
-    /// tracks as they move, [`Self::rekey`]) and that track's kind. A Honeydew change (#208): another song opened keeps it
+    /// tracks as they move, [`Self::rekey`]) and that track's kind. A FL Studio Mobile change (#208): another song opened keeps it
     /// ([`Self::song_replaced`]), as the note clipboard is kept.
     clipboard: Vec<(ClipRef, LaneKind, Clip)>,
     /// The clipboard was copied in another song: its tracks are that song's, so a paste lays it out from the cursor's
@@ -495,7 +495,7 @@ impl Clips {
     /// Draws and edits the clips of the visible track rows. `rows` gives each row's channel, lane and lane rect; `grid`
     /// is the area right of the track headers, which clips are clipped to. While Preview plays `preview` alone, every
     /// other clip is dimmed as a muted one. The `takes` being recorded show over the clips as live bars
-    /// ([`paint_take`]), a notes or drums take's clip with its notes as they record ([`paint_live`], Honeydew's own).
+    /// ([`paint_take`]), a notes or drums take's clip with its notes as they record ([`paint_live`], FL Studio Mobile's own).
     /// Song edits are reported through `app.song_edited`; a clip's `Edit`, or a double tap on it, returns its editor's
     /// navigation, as does `New Clip` on an audio track (the sample picker). The insert menu,
     /// `Duplicate` and `Snap` round to `snap`'s unit (round(beat/unit)·unit), and drags too while it is on (whole ticks
@@ -782,7 +782,7 @@ impl Clips {
                 });
             }
         }
-        // The selected clip's fade handles, over the selection while its handles show (a Honeydew addition, 0.5.6). The
+        // The selected clip's fade handles, over the selection while its handles show (a FL Studio Mobile addition, 0.5.6). The
         // floating row keeps clear of their zones.
         let mut fade_zones = Vec::new();
         if let Some(r) = self.selected.filter(|_| shown_box.is_some() && !body)
@@ -1326,7 +1326,7 @@ impl Clips {
     /// The insert menu while it shows ([`insert::show`]): `New Clip` and `Paste` over its track's row at its snapped
     /// tick, the insert cursor across the row. `New Clip` adds a one-bar clip there on a note or drum track
     /// ([`add_clip`]), the current, selected clip; on an audio track it opens the sample picker, whose first pick makes
-    /// the clip there. Honeydew change (GitHub #124): an automation track, as an effect track's or the
+    /// the clip there. FL Studio Mobile change (GitHub #124): an automation track, as an effect track's or the
     /// master's, takes one too, an empty one-bar clip driving the track's target (there the channel's Level), where the
     /// original dims `New Clip`. `Paste` pastes the clip clipboard
     /// there ([`paste_clips`]), selecting the copies; it is dimmed while the clipboard is empty. Any other press hides
@@ -2339,7 +2339,7 @@ fn paint_clip(
     }
 }
 
-/// Honeydew change (#187): over an audio clip whose stretch still renders, in its clip box `b` at `t` seconds, the
+/// FL Studio Mobile change (#187): over an audio clip whose stretch still renders, in its clip box `b` at `t` seconds, the
 /// pickers' loading pulse ([`crate::ui::picker_preview::pulse`]): `text` at that α, and `LOADING...` in `menuFill`,
 /// 8 pt.
 fn paint_rendering(painter: &Painter, cx: &UiCtx, b: Rect, t: f64) {
@@ -2523,7 +2523,7 @@ fn waveform(
 
 /// The waveform's columns: `width` device-pixel columns (`px` wide) from `x0`, the first at content beat `left` and
 /// each `beats_per_px` on, of every channel ([`columns`]) about its row of `rows` ([`wave_rows`]), in `ink`. The sample
-/// strip draws its whole file with them too (Honeydew change, #124).
+/// strip draws its whole file with them too (FL Studio Mobile change, #124).
 pub(crate) fn wave_mesh(
     source: &Waveform,
     wave: Wave,
@@ -3188,7 +3188,7 @@ pub enum MoreOp {
     TempoHalf,
     TempoDouble,
     TempoMatch,
-    /// A Honeydew addition (#162, #206): `Detect key...` opens the sample's key page.
+    /// A FL Studio Mobile addition (#162, #206): `Detect key...` opens the sample's key page.
     DetectKey,
 }
 
@@ -3254,7 +3254,7 @@ fn tempo_items(bpm: f64, tempo: f64) -> Vec<PopupItem<MoreOp>> {
         .collect()
 }
 
-/// A Honeydew addition (#162, #206): the key page of `what` (`Sample`, `Selection`), one line a row: the key
+/// A FL Studio Mobile addition (#162, #206): the key page of `what` (`Sample`, `Selection`), one line a row: the key
 /// [`key::detect`] found and its confidence; when it is unsure, that, and the two likeliest keys.
 pub(crate) fn key_items<T>(what: &str, found: Option<key::Estimate>) -> Vec<PopupItem<T>> {
     let confidence = |e: key::Estimate| format!("Confidence {:.0} %", e.confidence * 100.0);
@@ -3272,7 +3272,7 @@ pub(crate) fn key_items<T>(what: &str, found: Option<key::Estimate>) -> Vec<Popu
         .collect()
 }
 
-/// A Honeydew addition (#162, #206): the key of `clip`'s sample under its content ticks `range`, mapped to frames as the
+/// A FL Studio Mobile addition (#162, #206): the key of `clip`'s sample under its content ticks `range`, mapped to frames as the
 /// waveform draws them ([`Wave`]: a reversed sample's mirrored).
 pub(crate) fn range_key(
     samples: &mut SampleCache,
@@ -3668,7 +3668,7 @@ fn slide(x0: f32, top: f32, size: Vec2, view: Rect, handles: &[Rect], px: f32) -
 mod tests {
     use std::sync::Arc;
 
-    use honeydew_audio::sample::SampleData;
+    use flm_audio::sample::SampleData;
 
     use super::*;
     use eframe::egui::{Rangef, vec2};
@@ -5334,7 +5334,7 @@ mod tests {
             right: None,
             ..Default::default()
         });
-        let summary = vec![(-0.5, 0.5); frames / honeydew_audio::sample_edit::SUMMARY_FRAMES];
+        let summary = vec![(-0.5, 0.5); frames / flm_audio::sample_edit::SUMMARY_FRAMES];
         let source = Waveform {
             data,
             summary: vec![summary].into(),

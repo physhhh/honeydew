@@ -20,7 +20,7 @@ pub fn display_dpi() -> f32 {
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_daijro_honeydew_HoneydewActivity_onDisplayDpi(
+pub extern "system" fn Java_dev_daijro_flm_FlmActivity_onDisplayDpi(
     _env: jni::JNIEnv<'_>,
     _class: jni::objects::JClass<'_>,
     dpi: jni::sys::jfloat,
@@ -36,7 +36,7 @@ const ASKING: u8 = 1;
 const GRANTED: u8 = 2;
 const DENIED: u8 = 3;
 
-/// Whether the app may record. The first call asks (`HoneydewActivity.askMic`): allowed already, else the system's
+/// Whether the app may record. The first call asks (`FlmActivity.askMic`): allowed already, else the system's
 /// question shows and its answer comes back (`onMic`). A denial is told once; the next call asks again (after two
 /// denials Android answers at once, without the question).
 pub fn mic() -> Mic {
@@ -71,7 +71,7 @@ pub fn mic() -> Mic {
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_daijro_honeydew_HoneydewActivity_onMic(
+pub extern "system" fn Java_dev_daijro_flm_FlmActivity_onMic(
     _env: jni::JNIEnv<'_>,
     _class: jni::objects::JClass<'_>,
     granted: jni::sys::jboolean,
@@ -92,7 +92,7 @@ pub fn headphones() -> bool {
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_daijro_honeydew_HoneydewActivity_onHeadphones(
+pub extern "system" fn Java_dev_daijro_flm_FlmActivity_onHeadphones(
     _env: jni::JNIEnv<'_>,
     _class: jni::objects::JClass<'_>,
     on: jni::sys::jboolean,
@@ -100,7 +100,7 @@ pub extern "system" fn Java_dev_daijro_honeydew_HoneydewActivity_onHeadphones(
     HEADPHONES.store(on != 0, Ordering::Release);
 }
 
-/// The inputs `Audio input:` lists (`HoneydewActivity.inputs`), as (device id, label): the phone's mics, a wired
+/// The inputs `Audio input:` lists (`FlmActivity.inputs`), as (device id, label): the phone's mics, a wired
 /// headset's and USB audio. None when the Activity cannot say.
 pub fn inputs() -> Vec<(i32, String)> {
     let mut list = String::new();
@@ -120,8 +120,8 @@ pub fn inputs() -> Vec<(i32, String)> {
 }
 
 /// Opens the input labelled `label` (one of [`inputs`]) at `rate` into a new ring: stereo float, else mono, at the
-/// default input preset and in the performance mode of cpal's default input, the Sound mode's (Honeydew change, #130;
-/// `honeydew_audio::device::low_latency`, 0.5.6). Through AAudio by its device id, as cpal opens a device by its name
+/// default input preset and in the performance mode of cpal's default input, the Sound mode's (FL Studio Mobile change, #130;
+/// `flm_audio::device::low_latency`, 0.5.6). Through AAudio by its device id, as cpal opens a device by its name
 /// only, which a headset's mic shares with its earphones. (ndk's `audio` feature is cpal's, for its AAudio host.)
 pub fn open_input(
     label: &str,
@@ -145,7 +145,7 @@ pub fn open_input(
             .channel_count(channels as i32)
             .format(AudioFormat::PCM_Float)
             .sample_rate(rate as i32)
-            .performance_mode(match honeydew_audio::device::low_latency() {
+            .performance_mode(match flm_audio::device::low_latency() {
                 true => AudioPerformanceMode::LowLatency,
                 false => AudioPerformanceMode::None,
             })
@@ -176,7 +176,7 @@ static RECORDING: Mutex<Option<Arc<RecordTap>>> = Mutex::new(None);
 static INTERRUPTED: AtomicBool = AtomicBool::new(false);
 
 /// The recording under way, `tap` (each frame): while one runs, the app holds the audio focus
-/// (`HoneydewActivity.recording`), and a call, another app taking the focus, or the app leaving the screen ends its
+/// (`FlmActivity.recording`), and a call, another app taking the focus, or the app leaving the screen ends its
 /// take there and then.
 pub fn recording(tap: Option<&Arc<RecordTap>>) {
     let mut held = RECORDING.lock().expect("recording lock");
@@ -202,7 +202,7 @@ pub fn interrupted() -> bool {
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_daijro_honeydew_HoneydewActivity_onInterrupted(
+pub extern "system" fn Java_dev_daijro_flm_FlmActivity_onInterrupted(
     _env: jni::JNIEnv<'_>,
     _class: jni::objects::JClass<'_>,
 ) {
@@ -215,7 +215,7 @@ pub extern "system" fn Java_dev_daijro_honeydew_HoneydewActivity_onInterrupted(
 /// `onPause`, before Android pauses the app thread, which then runs no frame until the app is back: the frame that
 /// writes the song's unsaved changes ([`crate::project_files::leave`]) runs first, waited for up to half a second.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_daijro_honeydew_HoneydewActivity_onLeaving(
+pub extern "system" fn Java_dev_daijro_flm_FlmActivity_onLeaving(
     _env: jni::JNIEnv<'_>,
     _class: jni::objects::JClass<'_>,
 ) {
@@ -229,7 +229,7 @@ pub extern "system" fn Java_dev_daijro_honeydew_HoneydewActivity_onLeaving(
     }
 }
 
-/// Back was pressed (Android 13 and up hand it to `HoneydewActivity`'s back callback, not as a key) and waits for
+/// Back was pressed (Android 13 and up hand it to `FlmActivity`'s back callback, not as a key) and waits for
 /// the next frame ([`take_back`]), which [`BACK_WAKE`] asks for.
 static BACK: AtomicBool = AtomicBool::new(false);
 static BACK_WAKE: std::sync::OnceLock<eframe::egui::Context> = std::sync::OnceLock::new();
@@ -241,7 +241,7 @@ pub fn take_back(ctx: &eframe::egui::Context) -> bool {
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_daijro_honeydew_HoneydewActivity_onBack(
+pub extern "system" fn Java_dev_daijro_flm_FlmActivity_onBack(
     _env: jni::JNIEnv<'_>,
     _class: jni::objects::JClass<'_>,
 ) {
@@ -251,14 +251,14 @@ pub extern "system" fn Java_dev_daijro_honeydew_HoneydewActivity_onBack(
     }
 }
 
-/// Android sends Back to the activity's back callback (Android 13 and up, `HoneydewActivity.onCreate`): its key event,
+/// Android sends Back to the activity's back callback (Android 13 and up, `FlmActivity.onCreate`): its key event,
 /// which comes too, is then not a second press.
 pub fn back_callback() -> bool {
     AndroidApp::sdk_version() >= 33
 }
 
-/// The app is quitting: Back's `Exit` (Honeydew change, #147), once the app's own exit wrote what it keeps, or a start
-/// that failed. The activity finishes with its task, and the process ends with it (`HoneydewActivity.quit`): an app
+/// The app is quitting: Back's `Exit` (FL Studio Mobile change, #147), once the app's own exit wrote what it keeps, or a start
+/// that failed. The activity finishes with its task, and the process ends with it (`FlmActivity.quit`): an app
 /// thread starts once per process, as winit makes one event loop per process. The window event the finish brings (its
 /// focus lost) is what ends eframe's loop once the app has closed.
 pub fn quit() {
@@ -292,7 +292,7 @@ fn text(env: &mut jni::JNIEnv<'_>, s: &jni::objects::JString<'_>) -> Option<Stri
     (!s.is_null()).then(|| env.get_string(s).map(String::from).unwrap_or_default())
 }
 
-/// Opens the system document picker (`HoneydewActivity.openDocument`); `done` gets the pick, copied into the app's
+/// Opens the system document picker (`FlmActivity.openDocument`); `done` gets the pick, copied into the app's
 /// cache (at most `max_bytes` + 1 bytes), on a Java thread.
 pub fn pick_document(max_bytes: u64, done: impl FnOnce(Picked) + Send + 'static) {
     *PICKING.lock().expect("picker lock") = Some(Box::new(done));
@@ -307,7 +307,7 @@ pub fn pick_document(max_bytes: u64, done: impl FnOnce(Picked) + Send + 'static)
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_daijro_honeydew_HoneydewActivity_onDocumentPicked(
+pub extern "system" fn Java_dev_daijro_flm_FlmActivity_onDocumentPicked(
     mut env: jni::JNIEnv<'_>,
     _class: jni::objects::JClass<'_>,
     path: jni::objects::JString<'_>,
@@ -321,7 +321,7 @@ pub extern "system" fn Java_dev_daijro_honeydew_HoneydewActivity_onDocumentPicke
     finish(&PICKING, picked);
 }
 
-/// Opens the system folder picker (`HoneydewActivity.openFolder`); `done` gets the files of the folder picked, listed
+/// Opens the system folder picker (`FlmActivity.openFolder`); `done` gets the files of the folder picked, listed
 /// on a Java thread.
 pub fn pick_folder(done: impl FnOnce(PickedFolder) + Send + 'static) {
     *PICKING_FOLDER.lock().expect("picker lock") = Some(Box::new(done));
@@ -336,7 +336,7 @@ pub fn pick_folder(done: impl FnOnce(PickedFolder) + Send + 'static) {
 
 /// `files` alternates a path and its URI, each ending in `\0` (no name holds one).
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_daijro_honeydew_HoneydewActivity_onFolderPicked(
+pub extern "system" fn Java_dev_daijro_flm_FlmActivity_onFolderPicked(
     mut env: jni::JNIEnv<'_>,
     _class: jni::objects::JClass<'_>,
     files: jni::objects::JString<'_>,
@@ -356,7 +356,7 @@ pub extern "system" fn Java_dev_daijro_honeydew_HoneydewActivity_onFolderPicked(
     finish(&PICKING_FOLDER, picked);
 }
 
-/// Copies each file `(document URI, user file)` on a Java thread (`HoneydewActivity.copyFiles`); `done` gets `None`
+/// Copies each file `(document URI, user file)` on a Java thread (`FlmActivity.copyFiles`); `done` gets `None`
 /// once all are in, else why the copy stopped.
 pub fn copy_files(files: &[(String, PathBuf)], done: impl FnOnce(Option<String>) + Send + 'static) {
     *COPYING.lock().expect("copy lock") = Some(Box::new(done));
@@ -379,7 +379,7 @@ pub fn copy_files(files: &[(String, PathBuf)], done: impl FnOnce(Option<String>)
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_daijro_honeydew_HoneydewActivity_onFilesCopied(
+pub extern "system" fn Java_dev_daijro_flm_FlmActivity_onFilesCopied(
     mut env: jni::JNIEnv<'_>,
     _class: jni::objects::JClass<'_>,
     error: jni::objects::JString<'_>,
@@ -391,7 +391,7 @@ pub extern "system" fn Java_dev_daijro_honeydew_HoneydewActivity_onFilesCopied(
 /// `Settings::android_orientation`). The window then turns and resizes like a rotation (the manifest's `configChanges`
 /// keep the Activity), and the next frame lays out at the new size. A failure is only logged.
 ///
-/// PR #87: the Activity posts the request to its UI thread itself (`HoneydewActivity.requestOrientation`): changing a
+/// PR #87: the Activity posts the request to its UI thread itself (`FlmActivity.requestOrientation`): changing a
 /// window's orientation from the app's own thread is not the UI thread's to do, and on some devices it wedges the
 /// window until the app is killed.
 pub fn request_orientation(orientation: i32) {
@@ -409,8 +409,8 @@ pub fn request_orientation(orientation: i32) {
     }
 }
 
-/// Opens `folder`, in the user folder, in the system Files app (`HoneydewActivity.showFolder`, through the app's
-/// documents provider, `HoneydewDocuments`), which itself tells the user when no app can.
+/// Opens `folder`, in the user folder, in the system Files app (`FlmActivity.showFolder`, through the app's
+/// documents provider, `FlmDocuments`), which itself tells the user when no app can.
 pub fn show_folder(folder: &std::path::Path) -> Result<(), String> {
     with_activity(|env, activity| {
         let path = env.auto_local(env.new_string(folder.to_string_lossy())?);
@@ -424,8 +424,8 @@ pub fn show_folder(folder: &std::path::Path) -> Result<(), String> {
     })
 }
 
-/// `Send` (#72): `files`, in the user folder, to the system's chooser as `mime` (`HoneydewActivity.share`), each by
-/// its document in `HoneydewDocuments` with a read grant only. Why not, when one is not in the user folder.
+/// `Send` (#72): `files`, in the user folder, to the system's chooser as `mime` (`FlmActivity.share`), each by
+/// its document in `FlmDocuments` with a read grant only. Why not, when one is not in the user folder.
 pub fn share(files: &[PathBuf], mime: &str) -> Result<(), String> {
     let list: String = files.iter().map(|f| format!("{}\0", f.display())).collect();
     let mut failed = None;
@@ -448,8 +448,8 @@ pub fn share(files: &[PathBuf], mime: &str) -> Result<(), String> {
     failed.map_or(Ok(()), Err)
 }
 
-/// The app may read the phone's whole storage, for the library folders (Honeydew change, #144, #155, #165): All files
-/// access from Android 11 up, the storage permission before (`HoneydewActivity.allFiles`).
+/// The app may read the phone's whole storage, for the library folders (FL Studio Mobile change, #144, #155, #165): All files
+/// access from Android 11 up, the storage permission before (`FlmActivity.allFiles`).
 pub fn all_files_access() -> bool {
     let mut granted = false;
     let asked = with_activity(|env, activity| {
@@ -460,7 +460,7 @@ pub fn all_files_access() -> bool {
 }
 
 /// Opens the system's All files access screen for the app, or before Android 11 asks for the storage permission
-/// (`HoneydewActivity.askAllFiles`). SETTINGS reads the answer again as it shows ([`all_files_access`]).
+/// (`FlmActivity.askAllFiles`). SETTINGS reads the answer again as it shows ([`all_files_access`]).
 pub fn ask_all_files_access() {
     let asked = with_activity(|env, activity| {
         env.call_method(activity, "askAllFiles", "()V", &[])
@@ -474,7 +474,7 @@ pub fn ask_all_files_access() {
 /// A library folder picked ([`pick_library_folder`]): its path, or why there is none, until [`take_library_folder`].
 static LIBRARY_FOLDER: Mutex<Option<Result<String, String>>> = Mutex::new(None);
 
-/// Opens the system folder picker for a library folder (`HoneydewActivity.openLibraryFolder`): its path on the phone
+/// Opens the system folder picker for a library folder (`FlmActivity.openLibraryFolder`): its path on the phone
 /// comes to [`take_library_folder`]; a cancel brings nothing.
 pub fn pick_library_folder() {
     let opened = with_activity(|env, activity| {
@@ -492,7 +492,7 @@ pub fn take_library_folder() -> Option<Result<String, String>> {
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_daijro_honeydew_HoneydewActivity_onLibraryFolderPicked(
+pub extern "system" fn Java_dev_daijro_flm_FlmActivity_onLibraryFolderPicked(
     mut env: jni::JNIEnv<'_>,
     _class: jni::objects::JClass<'_>,
     path: jni::objects::JString<'_>,
@@ -519,7 +519,7 @@ pub enum Network {
     Metered,
 }
 
-/// The network the phone is on (`HoneydewActivity.network`).
+/// The network the phone is on (`FlmActivity.network`).
 pub fn network() -> Network {
     let mut kind = 0;
     let asked = with_activity(|env, activity| {
@@ -533,7 +533,7 @@ pub fn network() -> Network {
     }
 }
 
-/// Downloads `url` into the file at `path`, going on from the bytes it holds (`HoneydewActivity.download`), on this
+/// Downloads `url` into the file at `path`, going on from the bytes it holds (`FlmActivity.download`), on this
 /// thread, which it blocks for as long: `None` once it is in, else why not (`offline` without a network).
 pub fn download(url: &str, path: &str) -> Option<String> {
     let mut failed = None;
@@ -556,7 +556,7 @@ pub fn download(url: &str, path: &str) -> Option<String> {
     called.err().or(failed)
 }
 
-/// The bytes free for the app's files (`HoneydewActivity.usableSpace`): what the sounds' copy out of the full APK
+/// The bytes free for the app's files (`FlmActivity.usableSpace`): what the sounds' copy out of the full APK
 /// checks first (`update`).
 pub fn usable_space() -> Option<u64> {
     let mut free = -1;
@@ -568,13 +568,13 @@ pub fn usable_space() -> Option<u64> {
     u64::try_from(free).ok()
 }
 
-/// Where an update's APK downloads to (`update`): `update` in the app's files, which `HoneydewUpdate` serves to the
+/// Where an update's APK downloads to (`update`): `update` in the app's files, which `FlmUpdate` serves to the
 /// system's installer.
 pub fn update_dir() -> Option<PathBuf> {
     Some(data_dir()?.join("update"))
 }
 
-/// Hands the APK at `path`, in [`update_dir`], to the system's installer (`HoneydewActivity.installApk`): `false` when
+/// Hands the APK at `path`, in [`update_dir`], to the system's installer (`FlmActivity.installApk`): `false` when
 /// the app may not install apps yet, and the setting that allows it opened instead.
 pub fn install_apk(path: &std::path::Path) -> Result<bool, String> {
     let name = path.file_name().map(|n| n.to_string_lossy().into_owned());
@@ -641,15 +641,15 @@ fn android_main(app: AndroidApp) {
     }
     let options = eframe::NativeOptions {
         android_app: Some(app),
-        viewport: eframe::egui::ViewportBuilder::default().with_app_id("dev.daijro.honeydew"),
+        viewport: eframe::egui::ViewportBuilder::default().with_app_id("com.flstudiomobile.app"),
         ..Default::default()
     };
     if let Err(err) = eframe::run_native(
         crate::APP_NAME,
         options,
-        Box::new(|cc| Ok(Box::new(crate::app::HoneydewApp::new(cc)))),
+        Box::new(|cc| Ok(Box::new(crate::app::FlmApp::new(cc)))),
     ) {
-        eprintln!("Honeydew could not start: {err}");
+        eprintln!("FL Studio Mobile could not start: {err}");
     }
     quit();
     crate::android_text::reset();

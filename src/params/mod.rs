@@ -19,6 +19,8 @@ mod inst_tests;
 mod instruments;
 mod lemon;
 mod modulator;
+mod ott;
+pub mod vital;
 #[cfg(test)]
 mod spec_rows;
 #[cfg(test)]
@@ -27,23 +29,25 @@ mod step_tests;
 mod tests;
 
 pub use channel::{CHANNEL_PARAMS, COMMON_PARAMS, DRUM_SLOT_PARAMS};
-/// The De-esser and Denoise, Honeydew's own effects (`honeydew_audio::de_esser`, `honeydew_audio::denoise`).
+/// The De-esser and Denoise, FL Studio Mobile's own effects (`flm_audio::de_esser`, `flm_audio::denoise`).
 pub use de_esser::MODULE as DE_ESSER;
 pub use denoise::MODULE as DENOISE;
 pub(crate) use display::clamp01;
 pub use display::{At, Display, Fmt, Sign, TextCx, menu_index, menu_value};
-/// The Dynamic EQ, Honeydew's own effect (`honeydew_audio::dynamic_eq`).
+/// The Dynamic EQ, FL Studio Mobile's own effect (`flm_audio::dynamic_eq`).
 pub use dynamic_eq::MODULE as DYNAMIC_EQ;
 pub(crate) use effects_24_51::ARP_RHYTHM_PATTERNS;
 pub use effects_24_51::snap_echo_delay;
 pub(crate) use effects_24_51::{arp_pattern, arp_steps};
-/// Half Time, Honeydew's own effect (`honeydew_audio::half_time`).
+/// Half Time, FL Studio Mobile's own effect (`flm_audio::half_time`).
 pub use half_time::MODULE as HALF_TIME;
 pub(crate) use instruments::GMSYNTH_WAVESHAPES;
-/// Lemon Studio's reverb and limiter, Honeydew's own effects (`honeydew_audio::lemon`).
+/// Lemon Studio's reverb and limiter, FL Studio Mobile's own effects (`flm_audio::lemon`).
 pub use lemon::MODULES as LEMON_MODULES;
-/// The Modulator, Honeydew's own effect (`honeydew_audio::modulator`).
+/// The Modulator, FL Studio Mobile's own effect (`flm_audio::modulator`).
 pub use modulator::MODULE as MODULATOR;
+/// OTT, FL Studio Mobile's own effect (`flm_audio::ott`), a port of Xfer Records' OTT.
+pub use ott::MODULE as OTT;
 
 /// What a module does with the signal.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -318,7 +322,7 @@ pub fn module_spec(id: u16) -> Option<&'static ModuleSpec> {
         .chain(instruments())
         .chain(&PLUGINS)
         .chain(&LEMON_MODULES)
-        .chain([&DYNAMIC_EQ, &MODULATOR, &DE_ESSER, &DENOISE, &HALF_TIME])
+        .chain([&DYNAMIC_EQ, &MODULATOR, &DE_ESSER, &DENOISE, &HALF_TIME, &OTT])
         .find(|m| m.id == id)
 }
 

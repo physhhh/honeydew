@@ -1,11 +1,11 @@
-// Copyright (C) 2026 The Honeydew contributors
+// Copyright (C) 2026 The FL Studio Mobile contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Honeydew (vendored addition): `rfd`'s `FileDialog` for Lemon Studio's plugin editors, whose manifests name this crate
+//! FL Studio Mobile (vendored addition): `rfd`'s `FileDialog` for Lemon Studio's plugin editors, whose manifests name this crate
 //! `rfd`, so that their own dialog code (`win.dialog(|| rfd::FileDialog::new()….pick_file())`) builds on every platform
-//! and asks Honeydew where it answers ([`embed::host_files`]: Android, iOS and the browser, which have no file dialog): a
-//! file to open comes from Honeydew's own picker ([`embed::open_file`]), and a file to save is the name the editor
-//! proposes, which Honeydew keeps in its user folder when the editor writes it with `os_plugkit::save_file`. Elsewhere
+//! and asks FL Studio Mobile where it answers ([`embed::host_files`]: Android, iOS and the browser, which have no file dialog): a
+//! file to open comes from FL Studio Mobile's own picker ([`embed::open_file`]), and a file to save is the name the editor
+//! proposes, which FL Studio Mobile keeps in its user folder when the editor writes it with `os_plugkit::save_file`. Elsewhere
 //! it is rfd's dialog. It has what the editors use.
 
 use std::path::PathBuf;
@@ -41,7 +41,7 @@ impl FileDialog {
         self
     }
 
-    /// The file to open: Honeydew's pick where it answers, else the one picked in rfd's dialog.
+    /// The file to open: FL Studio Mobile's pick where it answers, else the one picked in rfd's dialog.
     pub fn pick_file(self) -> Option<PathBuf> {
         #[cfg(not(any(target_arch = "wasm32", target_os = "android", target_os = "ios")))]
         if !embed::host_files() {
@@ -50,7 +50,7 @@ impl FileDialog {
         embed::open_file().map(PathBuf::from)
     }
 
-    /// The file to save: the one named in rfd's dialog; where Honeydew answers, the name proposed (`Untitled` without
+    /// The file to save: the one named in rfd's dialog; where FL Studio Mobile answers, the name proposed (`Untitled` without
     /// one), for `os_plugkit::save_file`.
     pub fn save_file(self) -> Option<PathBuf> {
         #[cfg(not(any(target_arch = "wasm32", target_os = "android", target_os = "ios")))]

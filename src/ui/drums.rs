@@ -16,7 +16,7 @@ use std::collections::HashMap;
 use eframe::egui::{
     Align2, Color32, Id, Painter, Pos2, Rect, Sense, Shape, Stroke, Ui, pos2, vec2,
 };
-use honeydew_audio::sample_edit::speed_semitones;
+use flm_audio::sample_edit::speed_semitones;
 
 use crate::icons::IconId;
 use crate::metrics::{FontSize, Metrics};
@@ -739,7 +739,7 @@ fn control(
         }
         (Kind::HSlider, Some(p)) => {
             let value = &mut slot.params[p];
-            // Honeydew change (#171): its value text, for the drag bubble.
+            // FL Studio Mobile change (#171): its value text, for the drag bubble.
             let text = |v| pspec.map_or_else(String::new, |s| s.display_text(v));
             widgets::h_slider(ui, cx, &c, value, text).changed()
         }
@@ -748,7 +748,7 @@ fn control(
                 Some(ParamKind::Continuous { display }) => display.step_count(),
                 _ => None,
             };
-            // Honeydew change (#171): a knob with no text of its own shows its param's in the drag bubble only.
+            // FL Studio Mobile change (#171): a knob with no text of its own shows its param's in the drag bubble only.
             let ring_text = text.is_some();
             let c = Control {
                 steps,

@@ -159,7 +159,7 @@ pub fn sounds_start_question(why: String) -> Nav {
 /// Where to install the sound library from, after `why` (none for SETTINGS `Install sound library…`): `ZIP file…`
 /// (the extra choice), `Folder…` (yes) or `Cancel`, tagged [`SOUNDS_TAG`].
 pub fn sounds_question(why: Option<String>) -> Nav {
-    let zip = format!("honeydew-v{}-sounds.zip", env!("CARGO_PKG_VERSION"));
+    let zip = format!("flm-v{}-sounds.zip", env!("CARGO_PKG_VERSION"));
     let how = format!(
         "Install it from the sounds ZIP of a release ({zip}) or the content folder of a full download."
     );
@@ -205,7 +205,7 @@ pub fn quit_question() -> Nav {
     message(QUIT_TAG, vec![format!("Exit {APP_NAME}?")], "Yes", "Cancel")
 }
 
-/// Android's Back with nothing open (Honeydew change, #147): `Exit <app>?` with `Exit` / `Cancel`, tagged
+/// Android's Back with nothing open (FL Studio Mobile change, #147): `Exit <app>?` with `Exit` / `Cancel`, tagged
 /// [`QUIT_TAG`], so that `Exit` quits as the window's close does.
 pub fn exit_question() -> Nav {
     message(
@@ -539,7 +539,7 @@ fn plugin_folders(
     crate::plugins::rescan_folders(&settings.plugin_folders, all);
 }
 
-/// SETTINGS `Library folders` (Honeydew change, #144, #155, #165): what Android's tap and pick ask
+/// SETTINGS `Library folders` (FL Studio Mobile change, #144, #155, #165): what Android's tap and pick ask
 /// ([`library_pick`]), then the library folders follow the setting ([`library::set_library_folders`]).
 fn library_folders(tapped: bool, app: &mut AppCtx) -> Option<Nav> {
     use crate::ui::main_menu::library;

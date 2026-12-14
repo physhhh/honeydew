@@ -505,7 +505,7 @@ enum Kind {
     Tune,
     /// A named voice's gain (note expression); `velocity` holds the gain.
     Gain,
-    /// Honeydew (vendored addition): a MIDI channel message (`Ev::midi`) on the note port.
+    /// FL Studio Mobile (vendored addition): a MIDI channel message (`Ev::midi`) on the note port.
     Midi,
 }
 
@@ -532,7 +532,7 @@ struct Ev {
     /// The engine's name for the voice (`Instrument::voice_start`): its note gets a note id, which its gains and its
     /// choke go to.
     voice: Option<u32>,
-    /// Honeydew (vendored addition): a `Kind::Midi` event's bytes.
+    /// FL Studio Mobile (vendored addition): a `Kind::Midi` event's bytes.
     midi: [u8; 3],
 }
 
@@ -595,7 +595,7 @@ pub struct Plugin {
     /// The render extension (offline or realtime), if the plugin has one.
     render: *const clap_plugin_render,
     offline: bool,
-    /// Honeydew (vendored change, upstream's 9d5664e): linked into this program ([`Library::from_entry`]): a Lemon
+    /// FL Studio Mobile (vendored change, upstream's 9d5664e): linked into this program ([`Library::from_entry`]): a Lemon
     /// plugin, whose state the host frames itself ([`Plugin::load_state`]).
     linked: bool,
     /// The voice-info extension (the plugin's polyphony), if it has one.
@@ -615,11 +615,11 @@ pub struct Plugin {
     notes: Vec<clap_event_note>,
     mods: Vec<clap_event_param_mod>,
     exprs: Vec<clap_event_note_expression>,
-    /// Honeydew (vendored addition): this chunk's MIDI events.
+    /// FL Studio Mobile (vendored addition): this chunk's MIDI events.
     midis: Vec<clap_event_midi>,
     /// This chunk's events in time order (pointers into `notes` / `mods`).
     order: Vec<*const clap_event_header>,
-    /// Honeydew (vendored change): a chunk's event order, and the queue's events left for the next chunk, kept here
+    /// FL Studio Mobile (vendored change): a chunk's event order, and the queue's events left for the next chunk, kept here
     /// with their room so that the audio thread does not allocate them for each chunk.
     seq: Vec<Seq>,
     rest: Vec<Ev>,
@@ -661,7 +661,7 @@ pub struct Plugin {
     /// audio-ports extension is taken as stereo in and out.
     ins: usize,
     outs: usize,
-    /// Honeydew (vendored addition): channels of the sidechain input, the input port after the main one (0 without),
+    /// FL Studio Mobile (vendored addition): channels of the sidechain input, the input port after the main one (0 without),
     /// read at activation: fed the key, or silence (`process_fx_keyed`).
     side: usize,
     /// Buffers for channels the host has no audio for (a mono input's mix of both sides, channels beyond two), and the
@@ -682,10 +682,10 @@ pub struct Plugin {
     pvals: Vec<clap_event_param_value>,
     /// Changes the plugin reported (its editor): gesture begin / end and values, plain.
     param_out: Vec<OutEv>,
-    /// Honeydew (vendored addition, upstream's since 6dc00dd): the controller outputs the plugin sent last, per MIDI
+    /// FL Studio Mobile (vendored addition, upstream's since 6dc00dd): the controller outputs the plugin sent last, per MIDI
     /// channel: a pitch bend's bits and the CC's finer bits.
     controls: [Option<(u16, Option<u8>)>; 16],
-    /// Honeydew (vendored addition): it has a note output port. What it puts out there (a controller's outputs) runs on
+    /// FL Studio Mobile (vendored addition): it has a note output port. What it puts out there (a controller's outputs) runs on
     /// its own clock as well as its input, so it never sleeps.
     note_out: bool,
     _lib: Arc<Library>,
@@ -698,19 +698,19 @@ enum OutEv {
     Value(u32, f64),
     End(u32),
     NoteEnd(i16, i32),
-    /// Honeydew (vendored addition, upstream's since 6dc00dd): a controller output as MIDI (channel = output): a pitch
+    /// FL Studio Mobile (vendored addition, upstream's since 6dc00dd): a controller output as MIDI (channel = output): a pitch
     /// bend's 14 bits, or the 7 bits below them as CC 63.
     Bend(u8, u16),
     Fine(u8, u8),
 }
 
-/// Honeydew (vendored addition, upstream's since 6dc00dd): the CC number that carries a controller output's 7 bits
+/// FL Studio Mobile (vendored addition, upstream's since 6dc00dd): the CC number that carries a controller output's 7 bits
 /// below its pitch bend.
 pub const CONTROL_FINE_CC: u8 = 63;
 
 /// Most plugin -> host parameter events kept until the app takes them.
 const MAX_OUT: usize = 4096;
-/// Honeydew (vendored addition): the room the queue of those events always has, so the audio thread does not grow it
+/// FL Studio Mobile (vendored addition): the room the queue of those events always has, so the audio thread does not grow it
 /// for a block's worth (a controller's outputs, taken right after the call).
 const OUT_ROOM: usize = 256;
 /// Room for voice ends on top of a full parameter queue (one call's worth; they never stay in the queue).
@@ -740,7 +740,7 @@ unsafe extern "C" fn push_out(l: *const clap_output_events, e: *const clap_event
             }
             return true;
         }
-        // Honeydew (vendored addition, upstream's since 6dc00dd): controller outputs (taken right after the call, as
+        // FL Studio Mobile (vendored addition, upstream's since 6dc00dd): controller outputs (taken right after the call, as
         // voice ends).
         if (*e).type_ == CLAP_EVENT_MIDI {
             let d = (*(e as *const clap_event_midi)).data;
@@ -953,7 +953,7 @@ impl Plugin {
     /// The channels of the plugin's main input and output ports (main thread, inactive: ports only change then), and
     /// buffers for them. Without the audio-ports extension the plugin is taken as stereo in and out.
     fn read_ports(&mut self) {
-        // Honeydew (vendored change): port `index`, for the sidechain's too.
+        // FL Studio Mobile (vendored change): port `index`, for the sidechain's too.
         let port = |is_input: bool, index: u32| -> Option<usize> {
             let ports = unsafe { self.audio_ports.as_ref() }?;
             if unsafe { ports.count.map_or(0, |c| c(self.plugin, is_input)) } <= index {
@@ -969,7 +969,7 @@ impl Plugin {
         self.scratch = vec![0.0; (self.ins + self.outs + self.side) * self.max_frames as usize];
         self.in_ptrs = Vec::with_capacity(self.ins + self.side);
         self.out_ptrs = Vec::with_capacity(self.outs);
-        // Honeydew (vendored change): an effect's input copy is room made here, so the audio thread never grows it.
+        // FL Studio Mobile (vendored change): an effect's input copy is room made here, so the audio thread never grows it.
         let max = self.max_frames as usize;
         self.fx_in = (Vec::with_capacity(max), Vec::with_capacity(max));
     }
@@ -1044,7 +1044,7 @@ impl Plugin {
                         self.named.retain(|v| v.1 != id);
                     }
                 }
-                // Honeydew (vendored addition, upstream's since 6dc00dd).
+                // FL Studio Mobile (vendored addition, upstream's since 6dc00dd).
                 OutEv::Bend(ch, bits) => {
                     if let Some(c) = self.controls.get_mut(usize::from(ch)) {
                         *c = Some((bits, None));
@@ -1312,7 +1312,7 @@ impl Plugin {
             r.1 += n;
             n as i64
         }
-        // Honeydew (vendored change, upstream's 9d5664e): a Lemon plugin's state is nih-plug's JSON after an 8-byte
+        // FL Studio Mobile (vendored change, upstream's 9d5664e): a Lemon plugin's state is nih-plug's JSON after an 8-byte
         // length (`os_hostlink::state`), and nih-plug believes that length: it reserves it before reading. So the host
         // writes the length, from the bytes it has, whatever a file gave: a wrong one fails the JSON instead of asking
         // for exabytes.
@@ -1351,7 +1351,7 @@ impl Plugin {
     }
 
     /// `process_chunk` with an audio input (effects): `input` holds the frames to process, `left` / `right` receive
-    /// the output. Honeydew (vendored addition): `key` goes to the sidechain input, if it has one.
+    /// the output. FL Studio Mobile (vendored addition): `key` goes to the sidechain input, if it has one.
     fn process_chunk_in(&mut self, left: &mut [f32], right: &mut [f32], input: Option<(&mut [f32], &mut [f32])>, key: Option<(&[f32], &[f32])>) {
         let n = left.len() as u32;
         // This block answers a request to be processed; one made while it runs asks for the next.
@@ -1574,7 +1574,7 @@ impl Plugin {
                 }
             }
         }
-        // Honeydew (vendored addition): an effect's sidechain input gets the key (a mono one their average), or
+        // FL Studio Mobile (vendored addition): an effect's sidechain input gets the key (a mono one their average), or
         // silence: a plugin is given a buffer for every input port (nih-plug reads past the ports it is given).
         let side = if has_in { self.side } else { 0 };
         for c in 0..side {
@@ -1684,7 +1684,7 @@ impl os_host::Plugin for Plugin {
         unsafe { (*self.latency).get.map_or(0, |g| g(self.plugin)) }
     }
 
-    // Honeydew (vendored addition): an input port after the main one.
+    // FL Studio Mobile (vendored addition): an input port after the main one.
     fn sidechain(&self) -> bool {
         let Some(ports) = (unsafe { self.audio_ports.as_ref() }) else { return false };
         unsafe { ports.count.is_some_and(|c| c(self.plugin, true) >= 2) }
@@ -1778,7 +1778,7 @@ impl os_host::Plugin for Plugin {
     }
 
     fn take_param_events(&mut self) -> Vec<os_host::ParamEvent> {
-        // Honeydew (vendored change): the queue keeps its room ([`OUT_ROOM`]).
+        // FL Studio Mobile (vendored change): the queue keeps its room ([`OUT_ROOM`]).
         if self.param_out.is_empty() {
             return Vec::new();
         }
@@ -1873,7 +1873,7 @@ impl os_engine::Instrument for Plugin {
         self.queue.push(Ev::new(offset, Kind::Tune, key, semitones));
     }
 
-    // Honeydew (vendored addition): pitch bend, channel pressure and controllers as CLAP MIDI events.
+    // FL Studio Mobile (vendored addition): pitch bend, channel pressure and controllers as CLAP MIDI events.
     fn midi(&mut self, offset: u32, message: [u8; 3]) {
         self.queue.push(Ev { midi: message, ..Ev::new(offset, Kind::Midi, 0, 0.0) });
     }
@@ -1964,7 +1964,7 @@ impl os_engine::HostedEffect for Plugin {
         self.process_fx_keyed(rate, left, right, None);
     }
 
-    // Honeydew (vendored change): `process_fx` with a sidechain key.
+    // FL Studio Mobile (vendored change): `process_fx` with a sidechain key.
     fn process_fx_keyed(&mut self, rate: u32, left: &mut [f32], right: &mut [f32], key: Option<(&[f32], &[f32])>) {
         if self.rate != rate {
             self.wanted_rate.store(rate, Ordering::Release);
@@ -2014,14 +2014,14 @@ impl os_engine::HostedEffect for Plugin {
         self.song = Some(*info);
     }
 
-    // Honeydew (vendored addition, upstream's since 6dc00dd).
+    // FL Studio Mobile (vendored addition, upstream's since 6dc00dd).
     fn control_fx(&self, k: usize) -> Option<f32> {
         let (bend, fine) = (*self.controls.get(k)?)?;
         Some(control_value(bend, fine))
     }
 }
 
-/// Honeydew (vendored addition, upstream's since 6dc00dd): a controller output from its MIDI: the pitch bend's 14 bits
+/// FL Studio Mobile (vendored addition, upstream's since 6dc00dd): a controller output from its MIDI: the pitch bend's 14 bits
 /// over 0..16383, or with the CC's 7 bits below them the 21 bits over 0..2^21 - 1.
 fn control_value(bend: u16, fine: Option<u8>) -> f32 {
     match fine {

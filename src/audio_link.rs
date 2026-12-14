@@ -4,10 +4,10 @@
 use std::collections::VecDeque;
 use std::sync::Arc;
 
-use honeydew_audio::device::{
+use flm_audio::device::{
     AudioCommand, AudioOutput, AudioRenderer, BufferMode, OutputSnapshot,
 };
-use honeydew_audio::sample::SampleData;
+use flm_audio::sample::SampleData;
 
 use crate::audio_engine::{LiveInput, SongAudioEngine, settings, strip_param};
 use crate::sample_cache::{Reader, SampleCache};
@@ -159,9 +159,9 @@ pub fn buffer_mode(sound_mode: u8, low_latency: u8) -> BufferMode {
 }
 
 /// Android's Sound mode (0.5.6): LOW LATENCY (1) opens the streams from now on in AAudio's low-latency mode,
-/// STABLE (0) in its normal one, as 0.5.3 did ([`honeydew_audio::device::set_low_latency`]).
+/// STABLE (0) in its normal one, as 0.5.3 did ([`flm_audio::device::set_low_latency`]).
 fn performance_mode(sound_mode: u8) {
-    honeydew_audio::device::set_low_latency(cfg!(target_os = "android") && sound_mode == 1);
+    flm_audio::device::set_low_latency(cfg!(target_os = "android") && sound_mode == 1);
 }
 
 #[cfg(test)]
@@ -967,7 +967,7 @@ pub(crate) mod testing {
     use std::cell::RefCell;
     use std::rc::Rc;
 
-    use honeydew_audio::device::AudioRenderer;
+    use flm_audio::device::AudioRenderer;
 
     use super::*;
 
@@ -1005,7 +1005,7 @@ pub(crate) mod testing {
         /// The last engine sent, given the Play, Stop, Seek, SetLoop, the params, the live keys and lanes sent after it.
         pub(crate) engine: Option<SongAudioEngine>,
         /// The module meters each snapshot carries.
-        pub(crate) meters: Vec<honeydew_audio::device::ModuleMeter>,
+        pub(crate) meters: Vec<flm_audio::device::ModuleMeter>,
         /// The output's buffer size, which the tests' renders give the engine ([`AudioRenderer::set_buffer_frames`]).
         pub(crate) buffer_frames: u32,
         /// The output's sample rate, Hz; `None` is 48 kHz.
@@ -1380,8 +1380,8 @@ mod tests {
         assert_eq!(link.engine_tempo(&song), 70.0);
     }
 
-    fn preview_sample() -> std::sync::Arc<honeydew_audio::sample::SampleData> {
-        std::sync::Arc::new(honeydew_audio::sample::SampleData {
+    fn preview_sample() -> std::sync::Arc<flm_audio::sample::SampleData> {
+        std::sync::Arc::new(flm_audio::sample::SampleData {
             sample_rate: 48_000,
             left: vec![0.0; 8].into(),
             right: None,
@@ -1683,8 +1683,8 @@ mod tests {
 
     #[test]
     fn every_new_engine_monitors_the_input_and_gets_the_metronome_again() {
-        use honeydew_audio::device::AudioRenderer;
-        use honeydew_audio::input::InputRing;
+        use flm_audio::device::AudioRenderer;
+        use flm_audio::input::InputRing;
         use std::sync::Arc;
 
         let rec = Recorder::default();
@@ -1735,7 +1735,7 @@ mod tests {
 
     #[test]
     fn a_rebuild_counts_in_again_until_the_count_in_ends_or_stops() {
-        use honeydew_audio::device::AudioRenderer;
+        use flm_audio::device::AudioRenderer;
 
         let rec = Recorder::default();
         let mut link = started(&rec);
@@ -2199,7 +2199,7 @@ mod tests {
         link.send(AudioCommand::SetSetting {
             channel: 1,
             instance_id: synth,
-            key: honeydew_audio::instrument::KEY_LEARN,
+            key: flm_audio::instrument::KEY_LEARN,
             value: 1.0,
         });
         // A channel added before it: the setting goes out again at its new index.

@@ -9,8 +9,8 @@ use crate::panels::inst::three_osc;
 use crate::project_files::BUILT_IN;
 use crate::sample_cache::{Refs, SampleCache, SampleKey};
 use crate::song::{Channel, LaneKind, ModuleInstance, Song};
-use honeydew_audio::dwp::{Cstm, Zone};
-use honeydew_audio::stream::Pcm;
+use flm_audio::dwp::{Cstm, Zone};
+use flm_audio::stream::Pcm;
 
 /// Hands every sample `song` plays to `refs`, channel by channel.
 pub(crate) fn walk(song: &Song, refs: &mut Refs) {
@@ -137,10 +137,10 @@ fn program_zones(path: &ContentPath, samples: &SampleCache, root: Option<u8>) ->
 }
 
 /// `zone` (its sample `key`) of the program at `path`, as a `PATh` with `root` ([`ProgramRef::root`]) plays it: a
-/// plain audio file's one zone, keyed by the program itself, at that root (Honeydew change, #102); a program's zones
+/// plain audio file's one zone, keyed by the program itself, at that root (FL Studio Mobile change, #102); a program's zones
 /// at their own.
 ///
-/// [`ProgramRef::root`]: honeydew_audio::dwp::ProgramRef::root
+/// [`ProgramRef::root`]: flm_audio::dwp::ProgramRef::root
 pub(crate) fn rooted(zone: Zone, key: &SampleKey, path: &ContentPath, root: Option<u8>) -> Zone {
     match (root, key) {
         (Some(root), SampleKey::File(file)) if file == path => Zone { root, ..zone },

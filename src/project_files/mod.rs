@@ -1030,7 +1030,7 @@ impl ProjectFiles {
         ))
     }
 
-    /// Issue #128 (a Honeydew change): `path` is an archive on disk too large to read whole ([`MAX_FILE_BYTES`]), which
+    /// Issue #128 (a FL Studio Mobile change): `path` is an archive on disk too large to read whole ([`MAX_FILE_BYTES`]), which
     /// opens streamed from there ([`Self::unzip_file`]). Never where the session keeps copies (the web).
     fn streams(&self, path: &Path) -> bool {
         !self.copies

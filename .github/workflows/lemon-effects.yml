@@ -5,7 +5,7 @@ name: Lemon Studio effects
 # and the upstream commits; it is closed once they match again. Syncing is tools/sync-lemon-effects.sh in the
 # development repo.
 #
-# The built-in plugins (those vendor/lemon-studio/plugins.txt lists and the plugins and crates they use, which Honeydew
+# The built-in plugins (those vendor/lemon-studio/plugins.txt lists and the plugins and crates they use, which FL Studio Mobile
 # patches) the same way: their own issue lists what upstream's main changed in them since their pinned commit. Syncing
 # is tools/sync-lemon-plugins.sh, which also names the upstream paths compared.
 on:
@@ -61,7 +61,7 @@ jobs:
             exit 0
           fi
           {
-            echo "Lemon Studio's \`main\` differs from the effects Honeydew vendors in \`$dst\`."
+            echo "Lemon Studio's \`main\` differs from the effects FL Studio Mobile vendors in \`$dst\`."
             echo
             echo "- Pinned: [\`${pinned:0:12}\`]($url/commit/$pinned)"
             echo "- Upstream \`main\`: [\`${main:0:12}\`]($url/commit/$main)"
@@ -113,7 +113,7 @@ jobs:
             exit 0
           fi
           {
-            echo "Lemon Studio's \`main\` changed the plugins Honeydew vendors in \`vendor/lemon-studio\` since their pinned commit."
+            echo "Lemon Studio's \`main\` changed the plugins FL Studio Mobile vendors in \`vendor/lemon-studio\` since their pinned commit."
             echo
             echo "- Pinned: [\`${pinned:0:12}\`]($url/commit/$pinned)"
             echo "- Upstream \`main\`: [\`${main:0:12}\`]($url/commit/$main)"

@@ -5,7 +5,7 @@
 
 use eframe::egui;
 
-use super::HoneydewApp;
+use super::FlmApp;
 use crate::metrics::Metrics;
 use crate::project_files::export::{Done, Exporting, Job, NO_AUDIO_RATE, Split, tags};
 use crate::sample_cache;
@@ -16,7 +16,7 @@ fn dialog(o: &Overlay) -> bool {
     matches!(o, Overlay::SaveDialog { .. })
 }
 
-impl HoneydewApp {
+impl FlmApp {
     /// After the files, each frame: a closed Save dialog lets go of its state. An export that went ahead closes the
     /// dialog; an audio one starts rendering with the page's options, the samples loaded as a rebuild loads them, at
     /// the page's `Sample rate` (#181), else the project's sample rate where the song has one (PR #87), else the engine
@@ -100,7 +100,7 @@ impl HoneydewApp {
             .retain(|o| !matches!(o, Overlay::Busy { .. }));
     }
 
-    /// After the screens (Honeydew change, #198): over the export's busy screen, how far it is and its pass, and an
+    /// After the screens (FL Studio Mobile change, #198): over the export's busy screen, how far it is and its pass, and an
     /// abort X that stops it. What it wrote stays (a split export's stems so far).
     pub(super) fn export_progress(&mut self, ctx: &egui::Context, m: &Metrics) {
         let Some(job) = &self.export else {

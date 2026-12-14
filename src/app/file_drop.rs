@@ -16,15 +16,15 @@
 //! #117: Tesla's `Send to arranger as audio clip` is sent as SONGS' `Send to playlist` sends: its file kept in the user's
 //! `My Recordings` first, as Tesla's `Save` keeps one there.
 //!
-//! #167 (a Honeydew change): the notes of Tesla's `Convert to score and dump to piano roll` become a new clip at the
-//! playhead ([`HoneydewApp::place_score`]).
+//! #167 (a FL Studio Mobile change): the notes of Tesla's `Convert to score and dump to piano roll` become a new clip at the
+//! playhead ([`FlmApp::place_score`]).
 
 use std::path::PathBuf;
 use std::sync::mpsc::{Receiver, TryRecvError};
 
 use eframe::egui;
 
-use super::{HoneydewApp, SongEdit};
+use super::{FlmApp, SongEdit};
 use crate::metrics::Metrics;
 use crate::project_files::IMPORT_FAILED;
 use crate::song::{Channel, ChannelKind, Clip, Event, Lane, LaneKind, PPQ, SynthKind};
@@ -51,7 +51,7 @@ pub(super) struct Importing {
     shown: bool,
 }
 
-impl HoneydewApp {
+impl FlmApp {
     /// After the screens, each frame: the drag's curtain, drop target and name ([`file_drag::end_frame`]); a drop
     /// starts its import, and an import whose decode landed makes its clips. A drop while one imports is dropped.
     pub(super) fn file_drop(&mut self, ctx: &egui::Context, m: &Metrics, tick: u64) {
@@ -120,7 +120,7 @@ impl HoneydewApp {
         ctx.request_repaint();
     }
 
-    /// #167 (a Honeydew change): the notes of Tesla's `Convert to score` as a new clip at song tick `tick` (the
+    /// #167 (a FL Studio Mobile change): the notes of Tesla's `Convert to score` as a new clip at song tick `tick` (the
     /// playhead) on the selected channel when its main track is a notes track, else on the first channel after it with
     /// one, else on a new MiniSynth channel at the end. It never lies over a clip: it takes that channel's first shown
     /// notes track with room under its span, else a new track of the channel. Its loop is fitted to the notes, its

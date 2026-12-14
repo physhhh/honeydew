@@ -1,11 +1,11 @@
 //! In-app updates and the sound library's download in the app (#66, [`crate::update`]). At start: the check while
 //! `Check for updates automatically` is on, and on Android the sound library's download where one is to be fetched
-//! (the base APK; the desktop's is `app/sounds.rs`'s). A Honeydew change (#190): without a library installed or begun, Android
+//! (the base APK; the desktop's is `app/sounds.rs`'s). A FL Studio Mobile change (#190): without a library installed or begun, Android
 //! asks first, with its size, once per shipped sound release, as the desktop does; SETTINGS `Sound library` asks
 //! again, or removes it. Each frame: news of a newer release, once per version, with `Show` opening UPDATES; and how a
 //! sound library download ended. Neither replaces a message that is open.
 
-use super::HoneydewApp;
+use super::FlmApp;
 use crate::content::install;
 use crate::ui::views::main_menu::{
     SOUNDS_DOWNLOAD_TAG, SOUNDS_REMOVE_TAG, sounds_download_question,
@@ -17,7 +17,7 @@ use crate::update;
 const NEWS_TAG: &str = "update_news";
 const SOUNDS_TAG: &str = "update_sounds";
 
-impl HoneydewApp {
+impl FlmApp {
     pub(super) fn updates_at_start(&mut self) {
         update::allow_mobile_data(self.settings.sounds_mobile_data);
         if self.settings.check_updates {

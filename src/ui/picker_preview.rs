@@ -9,7 +9,7 @@
 //! note go. While the module loads it draws the `LOADING...` pulse over the row. Over a drum kit's pick it plays the
 //! kit's pads instead, across the row in pad order (#88).
 //!
-//! **Keys** (#98, a Honeydew addition). The app's keyboard ([`keyboard::keyboard_at`]),
+//! **Keys** (#98, a FL Studio Mobile addition). The app's keyboard ([`keyboard::keyboard_at`]),
 //! [`KEYS_H`] tall across the bottom of an instrument's picker, its [`WHITE_W`] white keys round middle C, playing the
 //! picker's channel as the audition strip does: velocity 1, every key a finger holds held, a tap for the keyboard's tap
 //! gate. They take the panel's colours, not the keyboard panel's ([`faint`]), and SETTINGS `Keyboard in pickers`
@@ -30,7 +30,7 @@
 //! #124, where #108 drew one smoothed band of held peaks). While it plays, the editors' playhead line marks the
 //! position on it (#123).
 //!
-//! A big file plays as it decodes (a Honeydew addition, #131, #153): the strip starts on its first part and goes on in
+//! A big file plays as it decodes (a FL Studio Mobile addition, #131, #153): the strip starts on its first part and goes on in
 //! each longer one from where it is ([`SampleStrip::grow`]), its waveform filling in across about the whole's length.
 //! A touch past what is known plays from the known end; at that end the player waits for more, and so does the clock.
 
@@ -573,7 +573,7 @@ impl SampleStrip {
             }
         }
 
-        // The playlist's audio clip waveform of the whole file: a frame a content beat (Honeydew change, #124).
+        // The playlist's audio clip waveform of the whole file: a frame a content beat (FL Studio Mobile change, #124).
         let ink = text.gamma_multiply(WAVE_ALPHA);
         let (x0, width) = pixel_columns(wave_rect, m);
         let rows = wave_rows(wave_rect, wave.summary.len() > 1);

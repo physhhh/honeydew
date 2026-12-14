@@ -13,7 +13,7 @@
 //! [`crate::ui::preset_picker::PresetPicker::keep_place`]).
 
 use eframe::egui;
-use honeydew_audio::device::AudioCommand;
+use flm_audio::device::AudioCommand;
 
 use super::{AppCtx, Nav, rack};
 use crate::audio_link::AudioLink;

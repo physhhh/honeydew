@@ -11,11 +11,11 @@ doctest = false
 
 [features]
 default = ["editor"]
-# The plugin's editor and the windows it opens in (upstream's; Honeydew builds it).
+# The plugin's editor and the windows it opens in (upstream's; FL Studio Mobile builds it).
 editor = ["os-plugkit/gui", "lemon-small-fx/editor"]
 # Compiled into Lemon Studio: no exported plugin entry points (they would clash with the other built-in plugins).
 linked = []
-# Honeydew (vendored addition): the editor draws into Honeydew's own window (`os-plugkit`'s `embed`).
+# FL Studio Mobile (vendored addition): the editor draws into FL Studio Mobile's own window (`os-plugkit`'s `embed`).
 embed = ["lemon-small-fx/embed"]
 
 [dependencies]
@@ -23,6 +23,6 @@ nih_plug = { path = "../../nih-plug" }
 lemon-small-fx = { path = "../lemon-small-fx" }
 os-plugkit = { path = "../os-plugkit" }
 
-# Upstream allows a lint that Rust 1.91 (Honeydew's CI) does not know yet.
+# Upstream allows a lint that Rust 1.91 (FL Studio Mobile's CI) does not know yet.
 [lints.rust]
 unknown_lints = "allow"

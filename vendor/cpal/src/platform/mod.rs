@@ -919,7 +919,7 @@ mod platform_impl {
 #[cfg(target_os = "android")]
 mod platform_impl {
     use crate::host::aaudio::Host as AAudioHost;
-    // Honeydew (vendored addition): the AAudio performance mode as a run-time choice.
+    // FL Studio Mobile (vendored addition): the AAudio performance mode as a run-time choice.
     pub use crate::host::aaudio::{low_latency, set_low_latency};
     impl_platform_host!(
         AAudio => AAudioHost,

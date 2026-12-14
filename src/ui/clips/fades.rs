@@ -1,4 +1,4 @@
-//! Fade handles on playlist audio clips (a Honeydew addition, #216 and #148, 0.5.6).
+//! Fade handles on playlist audio clips (a FL Studio Mobile addition, #216 and #148, 0.5.6).
 //!
 //! A fade is the clip's own VOL envelope (`PointKey::Envelope(0)`, the audio clip editor's VOL lane), so a song keeps
 //! no new data and FL Studio Mobile plays it: a fade-in is a point at 0 on the window's first content tick and the next
@@ -31,7 +31,7 @@
 //!   keep the 0 the last one ended on). With neither fade and every point at the slot's Level, the envelope goes.
 
 use eframe::egui::{self, Id, Painter, Pos2, Rect, Shape, Stroke, pos2};
-use honeydew_audio::drums::LEVEL;
+use flm_audio::drums::LEVEL;
 
 use super::{ClipRef, Clips, FRAME_A, TimeAxis, Touch, end_tick, find, find_mut, wrap};
 use crate::song::points::{self, Point, PointKey, raw};

@@ -10,7 +10,7 @@
 //! instrument range, lit by selection and sound, the shared adaptive beat marks, root lines, and black α 0.15 past the
 //! loop end ([`paint_grid`], [`paint_notes`]). With Settings `Show key names` on, a note wide enough names its key on
 //! it, `C5` or `F#4` (#154: the octave as the key column's C labels). The channel's name sits at the
-//! grid's top-left, under the ruler (#154, Honeydew's own: [`paint_name`]).
+//! grid's top-left, under the ruler (#154, FL Studio Mobile's own: [`paint_name`]).
 //!
 //! Gestures on the grid, each decided from its touch-down by the shared law ([`gesture::is_long`],
 //! [`gesture::left_calm`]): within the 0.5 U calm zone a release after ≤ 0.3 s is a tap and after > 0.3 s a long press,
@@ -41,7 +41,7 @@
 //!   While held still, copied notes offer the `Paste` insert menu over the finger's row at the snapped beat, with the
 //!   insert cursor across the keys the paste takes ([`insert::paste`]). A later tap pastes there; dragging or another
 //!   press hides it.
-//!   A Honeydew change (#154): a long press released still on a ghost note (the last drawn under the touch-down) opens
+//!   A FL Studio Mobile change (#154): a long press released still on a ghost note (the last drawn under the touch-down) opens
 //!   that note's clip instead, in its channel's roll at this roll's zoom, scrolled so that the note lies where its
 //!   ghost did ([`PianoRollAction::GhostClip`]): no marquee catch, no `Paste`. A pinch makes the touch no long press,
 //!   so it never switches; a tap on a ghost adds a note as anywhere.
@@ -58,7 +58,7 @@
 //!   tall is dragged, each key change stops the old key and plays the new one at velocity 0.7, until the release
 //!   ([`PianoRollAction::Note`]).
 //! - The snap button: a tap toggles snap, a long press or a right click opens the snap menu: the time modes under
-//!   `Time`, the grid sizes under `Grid` (#53: [`notes::GridSize`]), then (a Honeydew addition, GitHub
+//!   `Time`, the grid sizes under `Grid` (#53: [`notes::GridSize`]), then (a FL Studio Mobile addition, GitHub
 //!   issue #32) the graph lane's value snap for its shown item under
 //!   `Vel` or `Pan` ([`crate::ui::automation::value::snap_items`]): `Off` (the default), `1 %` … `25 %`, then Vel's
 //!   `MIDI` velocities or Pan's `L/C/R`. Each item keeps its own, an app setting. While it is on, the grid's lines show
@@ -101,7 +101,7 @@
 //! - `Transpose by...` turns the popup into a one-cell offset display: a vertical drag anywhere picks the offset (half
 //!   a U a semitone, up is up, kept to what keeps every note in the key range) and its release applies it; a tap,
 //!   Escape or a click outside cancel.
-//! - A Honeydew addition (#102): `Transpose +1` and `-1` under the first column, `Transpose +12` and `-12` under the
+//! - A FL Studio Mobile addition (#102): `Transpose +1` and `-1` under the first column, `Transpose +12` and `-12` under the
 //!   second, move the notes by that many semitones (kept in the key range as above), and the menu stays open for the
 //!   next step.
 //! - `Humanize` opens the Humanize panel ([`humanize`], issue #29: it used to have no dialog), its seed
@@ -126,7 +126,7 @@
 //! it. The region items act on every note of the clip ([`region`]); `Snap to Scale` and `Guess Scale...` on the notes
 //! that start in the range. A region edit is one final edit and drops the note selection.
 //!
-//! A Honeydew addition (issue #26): on a take being recorded ([`RollOptions::recording`]; the app opens the take's clip
+//! A FL Studio Mobile addition (issue #26): on a take being recorded ([`RollOptions::recording`]; the app opens the take's clip
 //! in a roll open on its channel) the roll shows the clip as it records ([`crate::app::note_record::live`]: each held
 //! note from its note-on to the playhead, the clip grown as the take will leave it) and edits nothing. Its playhead
 //! runs on from the clip's start, unfolded, as the take grows to it; with `Continuous scrolling during playback` on the
@@ -239,7 +239,7 @@ pub enum PianoRollAction {
     Audition,
     /// The snap menu's `Ghosts` pick (#152): Settings `Enable ghost notes` becomes this.
     GhostNotes(bool),
-    /// A long press on a ghost note (#154, a Honeydew change): the editor goes to that note's clip, `clip` of track
+    /// A long press on a ghost note (#154, a FL Studio Mobile change): the editor goes to that note's clip, `clip` of track
     /// `lane` of `channel`, at this roll's view ([`PianoRoll::open_at`]): its zoom (a beat's width and a row's height,
     /// in U) and its scroll, moved so that the note lies where its ghost did.
     GhostClip {
@@ -304,7 +304,7 @@ pub struct RollOptions {
     /// channel's input (song playback, previews), bit k for key k: their rows are lit (grid background step 4), with
     /// the roll's own sounds.
     pub sounding: u128,
-    /// The roll's clip is a take being recorded: it shows live and read-only (module docs; Honeydew's own).
+    /// The roll's clip is a take being recorded: it shows live and read-only (module docs; FL Studio Mobile's own).
     pub recording: bool,
 }
 
@@ -368,7 +368,7 @@ pub struct PianoRoll {
     /// The clip the Generate panel opened on, as it was then, and its lane: the panel's preview is in it meanwhile
     /// ([`Self::audition`]).
     generate_from: Option<(usize, Clip)>,
-    /// The ghost notes the last frame drew, for a long press on one (#154, a Honeydew change).
+    /// The ghost notes the last frame drew, for a long press on one (#154, a FL Studio Mobile change).
     drawn_ghosts: Vec<Ghost>,
 }
 
@@ -471,7 +471,7 @@ enum MoreOp {
     Slice(Slice),
     TransposeBy,
     SelectAll,
-    /// A Honeydew addition (#102): the targets this many semitones up or down.
+    /// A FL Studio Mobile addition (#102): the targets this many semitones up or down.
     Transpose(i32),
 }
 
@@ -549,7 +549,7 @@ impl PianoRoll {
         }
     }
 
-    /// [`Self::open`], at `view` (#154, a Honeydew change: a ghost note's long press,
+    /// [`Self::open`], at `view` (#154, a FL Studio Mobile change: a ghost note's long press,
     /// [`PianoRollAction::GhostClip`]): a beat's width and a row's height in U, and the scroll.
     pub fn open_at(
         &mut self,
@@ -585,7 +585,7 @@ impl PianoRoll {
     }
 
     /// The content tick the playhead shows at song tick `tick` ([`region::playhead_tick`]); on a take being recorded
-    /// (Honeydew's own, module docs), from the clip's start on, unfolded: the take grows to it.
+    /// (FL Studio Mobile's own, module docs), from the clip's start on, unfolded: the take grows to it.
     fn playhead_at(&self, song: &Song, tick: u64) -> Option<f64> {
         match self.clip(song).filter(|_| self.recording) {
             Some(clip) => Some(tick as f64 - f64::from(clip.start_tick)),
@@ -1088,7 +1088,7 @@ impl PianoRoll {
     /// zooms the time. With Settings `Continuous scrolling during playback` on, while playing a clip longer than the
     /// view, the view keeps the playhead (folded into the clip's loop, clip-relative) a quarter in, and one finger
     /// scrolls no time. The time scrolls over 0 … the loop end or the last note's bar, plus [`TAIL_BARS`]; the rows
-    /// over the 128 keys. On a take being recorded (Honeydew's own, module docs) the playhead is unfolded, the time
+    /// over the 128 keys. On a take being recorded (FL Studio Mobile's own, module docs) the playhead is unfolded, the time
     /// scrolls a view past it, and the view follows it with the setting on and turns a page with it off.
     fn scroll(
         &mut self,
@@ -1331,7 +1331,7 @@ impl PianoRoll {
                 if !up {
                     self.gesture = Gesture::Box(marquee);
                 } else if let Some(ghost) = ghost {
-                    // #154 (a Honeydew change): released still on a ghost note, its clip opens, the note where its
+                    // #154 (a FL Studio Mobile change): released still on a ghost note, its clip opens, the note where its
                     // ghost lay.
                     let shift = ((ghost.at - ghost.pos) / BEAT) as f32 * g.beat_w;
                     let scroll = self.scroll.unwrap_or_default() + vec2(shift, 0.0);
@@ -2648,7 +2648,7 @@ fn drag_edit(edit: &Edit, delta: Vec2, g: &Geom, snap: Option<f64>) -> (Vec<Even
     (events, sel)
 }
 
-/// The note menu: two columns, all enabled. `Slice...` is #62, and the `Transpose` steps (#102) a Honeydew addition,
+/// The note menu: two columns, all enabled. `Slice...` is #62, and the `Transpose` steps (#102) a FL Studio Mobile addition,
 /// which keep the menu open for the next.
 fn more_items() -> Vec<PopupItem<MoreOp>> {
     use MoreOp::*;
@@ -2882,7 +2882,7 @@ fn label_font(g: &Geom, m: &crate::metrics::Metrics) -> Option<egui::FontId> {
     (pts >= LABEL_PT[0]).then(|| m.font_id_pt(pts.min(LABEL_PT[1])))
 }
 
-/// The channel's `name` at the `grid`'s top-left, just under the ruler (#154, Honeydew's own): FontSize 10 in the
+/// The channel's `name` at the `grid`'s top-left, just under the ruler (#154, FL Studio Mobile's own): FontSize 10 in the
 /// channel colour `ink` on a `background` α 0.6 plate, cut to 8 U (or half the grid) with an end ellipsis. A label
 /// only: touches go through to the grid.
 fn paint_name(painter: &egui::Painter, grid: Rect, name: &str, ink: Color32, cx: &UiCtx) {

@@ -464,16 +464,17 @@ pub fn panel_for(type_id: u16) -> Option<&'static Panel> {
             .iter()
             .filter_map(|&id| Some((id, inst::panel(id)?)));
         let lemon = [
-            (honeydew_audio::lemon::REVERB, fx::lemon::reverb()),
-            (honeydew_audio::lemon::LIMITER, fx::lemon::limiter()),
+            (flm_audio::lemon::REVERB, fx::lemon::reverb()),
+            (flm_audio::lemon::LIMITER, fx::lemon::limiter()),
             (
-                honeydew_audio::dynamic_eq::DYNAMIC_EQ,
+                flm_audio::dynamic_eq::DYNAMIC_EQ,
                 fx::dynamic_eq::panel(),
             ),
-            (honeydew_audio::modulator::MODULATOR, fx::modulator::panel()),
-            (honeydew_audio::de_esser::DE_ESSER, fx::de_esser::panel()),
-            (honeydew_audio::denoise::DENOISE, fx::denoise::panel()),
-            (honeydew_audio::half_time::HALF_TIME, fx::half_time::panel()),
+            (flm_audio::modulator::MODULATOR, fx::modulator::panel()),
+            (flm_audio::de_esser::DE_ESSER, fx::de_esser::panel()),
+            (flm_audio::denoise::DENOISE, fx::denoise::panel()),
+            (flm_audio::half_time::HALF_TIME, fx::half_time::panel()),
+            (flm_audio::ott::OTT, fx::ott::panel()),
         ];
         fx.chain(inst).chain(lemon).collect()
     });

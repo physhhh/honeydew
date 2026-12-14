@@ -13,7 +13,7 @@ fn main() {
     // windows are X11 ones (x11rb). `native_midi`: midir has a MIDI input backend (its ALSA one is Linux only). Each
     // set matches its dependencies' target in Cargo.toml. `mobile`: the phones (Android, iOS), which have no file
     // dialogs, file manager or desktop sound library. `multi_core`: the rack worker pool (rayon), the desktop and,
-    // as a Honeydew change (#145, #156), Android.
+    // as a FL Studio Mobile change (#145, #156), Android.
     for (name, systems) in [
         ("desktop", &["linux", "freebsd", "macos", "windows"][..]),
         ("x11", &["linux", "freebsd"]),

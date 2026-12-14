@@ -532,7 +532,7 @@ fn validate(song: &Song) -> Result<(), Conflict> {
             }
             if let Some(target) = lane.target {
                 let valid = match target.instance_id {
-                    0 => honeydew_audio::mixer::send_param(target.param).is_none_or(|(id, _)| {
+                    0 => flm_audio::mixer::send_param(target.param).is_none_or(|(id, _)| {
                         index(id).is_some()
                             && ch.file.sends.iter().any(|s| s.target_channel_id == id)
                     }),

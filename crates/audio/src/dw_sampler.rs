@@ -450,7 +450,7 @@ pub struct DwSampler {
     /// Keys held, oldest first.
     held: [u8; 128],
     held_count: usize,
-    /// The last note's key, where the next glide starts. Honeydew change (#201): a slide moves it to the highest held
+    /// The last note's key, where the next glide starts. FL Studio Mobile change (#201): a slide moves it to the highest held
     /// key plus the slide pitch, so the next note glides on from where the slide left it.
     last: Option<f32>,
     rng: u32,

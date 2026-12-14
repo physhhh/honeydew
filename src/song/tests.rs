@@ -113,6 +113,7 @@ fn names_are_the_menu_labels() {
             "Slicer",
             "3x Osc",
             "SoundFont Player",
+            "Vital",
         ]
     );
 }
@@ -643,7 +644,7 @@ fn a_synth_channel_starts_with_its_instrument_module() {
     }
     // The instrument type ids, in menu order.
     let ids = SynthKind::ALL.map(SynthKind::type_id);
-    assert_eq!(ids, [0, 1, 2, 19, 23, 33, 39, 52]);
+    assert_eq!(ids, [0, 1, 2, 19, 23, 33, 39, 52, 1010]);
     for (channel, id) in song.channels[2..].iter().zip(ids) {
         assert_eq!(channel.rack.modules, [ModuleInstance::new(id, 2)]);
         assert_eq!(channel.rack.last_instance_id, 2);
@@ -1803,7 +1804,7 @@ fn send_lanes_are_named_after_their_target_channel() {
 #[test]
 fn a_point_on_the_loop_end_plays_just_before_the_next_passs_content_0() {
     // fit_loop keeps a point on the loop end; it plays with the next pass's content 0, before it, so the lower
-    // position lands last at the tie (as `honeydew_audio::automation` dispatches one), at any offset, in time order.
+    // position lands last at the tie (as `flm_audio::automation` dispatches one), at any offset, in time order.
     let point = |pos, value| Event::Automation {
         pos,
         value,
@@ -2037,7 +2038,7 @@ fn a_modulator_and_its_target_survive_a_save_and_go_with_the_targets_channel() {
     song.add_channel(ChannelKind::Synth(SynthKind::MiniSynth));
     let id = song.channels[2]
         .rack
-        .add(honeydew_audio::modulator::MODULATOR);
+        .add(flm_audio::modulator::MODULATOR);
     let source = song.channels[1].id;
     let ch = &mut song.channels[2];
     let module = ch.rack.get_mut(id).unwrap();

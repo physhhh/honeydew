@@ -26,7 +26,7 @@ use serde_json::{Map, Value};
 
 /// The [`eframe::Storage`] key the settings are stored under, prefixed because the web's local storage is shared by
 /// everything on the page's origin.
-pub const STORAGE_KEY: &str = "honeydew.settings";
+pub const STORAGE_KEY: &str = "flm.settings";
 
 /// The keys the app stored its values under before its rename, each with the key that replaces it.
 const LEGACY_KEYS: [(&str, &str); 2] = [
@@ -61,8 +61,8 @@ pub fn migrate_legacy_keys(storage: &mut dyn eframe::Storage) {
 /// driver modes `Standard` and `Multitrack` instead.
 #[cfg(desktop)]
 pub const SOUND_MODES: [(u8, &str); 2] = [(0, "STANDARD"), (1, "MULTITRACK")];
-/// Honeydew change (0.5.6): Android's are its output's performance mode
-/// (`honeydew_audio::device::set_low_latency`), at FL Studio Mobile's SAFE and FAST ids. STABLE, the default, is AAudio's normal
+/// FL Studio Mobile change (0.5.6): Android's are its output's performance mode
+/// (`flm_audio::device::set_low_latency`), at FL Studio Mobile's SAFE and FAST ids. STABLE, the default, is AAudio's normal
 /// mode, as 0.5.3; LOW LATENCY is 0.5.4's low-latency mode.
 #[cfg(target_os = "android")]
 pub const SOUND_MODES: [(u8, &str); 2] = [(0, "STABLE"), (1, "LOW LATENCY")];
@@ -88,9 +88,9 @@ pub fn mcp_token_path() -> Option<std::path::PathBuf> {
     #[cfg(target_os = "windows")]
     let base = std::env::var_os("APPDATA").map(std::path::PathBuf::from)?;
     #[cfg(not(any(target_os = "macos", target_os = "windows")))]
-    let app_dir = "honeydew";
+    let app_dir = "flm";
     #[cfg(any(target_os = "macos", target_os = "windows"))]
-    let app_dir = "Honeydew";
+    let app_dir = "FL Studio Mobile";
     Some(base.join(app_dir).join("control-token"))
 }
 
@@ -143,11 +143,11 @@ pub struct Settings {
     /// is not connected: the choice reconnects when the device returns.
     #[serde(rename = "MidiDevice")]
     pub midi_device: String,
-    /// `Multi core processing`: parallel independent channel racks, on the desktop and (a Honeydew change, #145, #156)
+    /// `Multi core processing`: parallel independent channel racks, on the desktop and (a FL Studio Mobile change, #145, #156)
     /// Android. Our own key: the older `multithreaded` moves here once, off on Android ([`migrate_keys`]).
     #[serde(rename = "multiCore")]
     pub multi_core: bool,
-    /// `Play notes that started earlier` (PR #199, a Honeydew deviation, off by default as FL Studio Mobile never
+    /// `Play notes that started earlier` (PR #199, a FL Studio Mobile deviation, off by default as FL Studio Mobile never
     /// starts a note mid-way): a re-sync (Play, a seek, a loop wrap) starts the notes that cover the playhead.
     #[serde(rename = "playTruncatedNotes")]
     pub play_truncated_notes: bool,
@@ -166,7 +166,7 @@ pub struct Settings {
     /// `Sound mode:`, a stored id from [`SOUND_MODES`], selecting the platform's audio mode.
     #[serde(rename = "soundModeAndr")]
     pub sound_mode: u8,
-    /// `Enable audio recording latency compensation` (our own key): ON compensates. Honeydew change (#129, #130): the
+    /// `Enable audio recording latency compensation` (our own key): ON compensates. FL Studio Mobile change (#129, #130): the
     /// earlier `reclatency` toggle compensated while OFF or unset; a load moves it here once, keeping whether it
     /// compensated ([`migrate_keys`]). On by default, as the earlier unset key compensated.
     #[serde(rename = "recLatencyCompensation")]
@@ -365,15 +365,15 @@ pub struct Settings {
     /// tag fields into the file ([`crate::project_files::export::tags`]). On by default.
     #[serde(rename = "writeTagsOnExport")]
     pub write_tags: bool,
-    /// `Input gain` (our own key; Honeydew change, #129), in dB within [`INPUT_GAIN_DB`]: the audio input is raised or
+    /// `Input gain` (our own key; FL Studio Mobile change, #129), in dB within [`INPUT_GAIN_DB`]: the audio input is raised or
     /// lowered by it before monitoring, recording and `Calibrate` hear it. 0 by default.
     #[serde(rename = "recInputGainDb")]
     pub input_gain_db: f32,
-    /// `Show value while dragging` (our own key; Honeydew change, #171): a dragged knob or slider shows its value in a
+    /// `Show value while dragging` (our own key; FL Studio Mobile change, #171): a dragged knob or slider shows its value in a
     /// bubble by the finger or pointer (`ui::widgets::set_value_bubble`). On by default.
     #[serde(rename = "showValueWhileDragging")]
     pub value_bubble: bool,
-    /// SETTINGS `Library folders` (our own key; Honeydew change, #144, #155, #165; Android only): the folders the
+    /// SETTINGS `Library folders` (our own key; FL Studio Mobile change, #144, #155, #165; Android only): the folders the
     /// user added to the library, by path, in the order added ([`crate::ui::main_menu::library::library_folders`]).
     #[serde(rename = "libraryFolders")]
     pub library_folders: Vec<String>,
@@ -636,7 +636,7 @@ fn migrate_keys(fields: &mut Map<String, Value>, android: bool) {
     {
         fields.insert("demoSongsVersion".into(), DEMO_SONGS_VERSION.into());
     }
-    // Honeydew change (#129, #130): the earlier inverted latency toggle, which compensated unless TRUE, becomes the
+    // FL Studio Mobile change (#129, #130): the earlier inverted latency toggle, which compensated unless TRUE, becomes the
     // ON-compensates one, compensation kept.
     if let Some(toggle) = fields.remove("reclatency")
         && !fields.contains_key("recLatencyCompensation")
@@ -644,7 +644,7 @@ fn migrate_keys(fields: &mut Map<String, Value>, android: bool) {
         let compensates = toggle != Value::Bool(true);
         fields.insert("recLatencyCompensation".into(), compensates.into());
     }
-    // Honeydew change (#145, #156): `multithreaded` did nothing on Android before 0.5.5; there an On saved then loads
+    // FL Studio Mobile change (#145, #156): `multithreaded` did nothing on Android before 0.5.5; there an On saved then loads
     // off once, so nobody lands in the experimental multi-core racks unknowingly. The desktop keeps its choice.
     if let Some(on) = fields.remove("multithreaded")
         && !fields.contains_key("multiCore")
@@ -652,7 +652,7 @@ fn migrate_keys(fields: &mut Map<String, Value>, android: bool) {
         let kept = on == Value::Bool(true) && !android;
         fields.insert("multiCore".into(), kept.into());
     }
-    // A Honeydew change (0.5.6): Android's only sound mode before, NATIVE (3), ran 0.5.4's low-latency output. It loads as STABLE
+    // A FL Studio Mobile change (0.5.6): Android's only sound mode before, NATIVE (3), ran 0.5.4's low-latency output. It loads as STABLE
     // (0) once: neither of the new modes stores 3.
     if android && fields.get("soundModeAndr").and_then(Value::as_u64) == Some(3) {
         fields.insert("soundModeAndr".into(), 0.into());
@@ -661,7 +661,7 @@ fn migrate_keys(fields: &mut Map<String, Value>, android: bool) {
 
 /// The key a settings store answers (with anything) while its last flush failed: what it could not write waits in
 /// memory, and [`eframe::Storage::flush`] returns nothing to say so.
-pub const UNFLUSHED_KEY: &str = "honeydew.unflushed";
+pub const UNFLUSHED_KEY: &str = "flm.unflushed";
 
 /// `storage`'s last flush failed ([`UNFLUSHED_KEY`]): the app tries again.
 pub fn unflushed(storage: &dyn eframe::Storage) -> bool {
@@ -997,7 +997,7 @@ mod tests {
         assert_eq!(Settings::load(&stored("[1, 2]")), Settings::default());
     }
 
-    /// Honeydew change (#129, #130): the latency toggle is ON while it compensates. The earlier inverted `reclatency`
+    /// FL Studio Mobile change (#129, #130): the latency toggle is ON while it compensates. The earlier inverted `reclatency`
     /// (compensating while FALSE or unset) moves to its own key once, compensation kept: shown ON where it ran.
     #[test]
     fn the_inverted_latency_toggle_moves_once_and_keeps_whether_it_compensates() {
@@ -1022,7 +1022,7 @@ mod tests {
         }
     }
 
-    /// Honeydew change (#145, #156): `multithreaded` did nothing on Android before 0.5.5, so an On saved there must not
+    /// FL Studio Mobile change (#145, #156): `multithreaded` did nothing on Android before 0.5.5, so an On saved there must not
     /// switch the experimental multi-core racks on unknowingly. It moves to `multiCore` once: off on Android, kept on
     /// the desktop.
     #[test]
@@ -1049,7 +1049,7 @@ mod tests {
         assert_eq!(s.multi_core, !cfg!(target_os = "android"));
     }
 
-    /// A Honeydew change (0.5.6): every Android install kept NATIVE (3), 0.5.4's low-latency output; it loads as STABLE (0) once.
+    /// A FL Studio Mobile change (0.5.6): every Android install kept NATIVE (3), 0.5.4's low-latency output; it loads as STABLE (0) once.
     /// LOW LATENCY (1), chosen since, stays.
     #[test]
     fn an_android_sound_mode_moves_to_stable_once() {
@@ -1414,7 +1414,7 @@ mod tests {
         std::fs::write(old.join("storage.json"), file.to_string()).unwrap();
         let storage = open_storage(&dir);
         assert_eq!(Settings::load(&*storage).midi_device, "Keys 49");
-        assert!(dir.join("Honeydew").join("storage.json").is_file());
+        assert!(dir.join("FL Studio Mobile").join("storage.json").is_file());
         assert!(!old.exists());
         let _ = std::fs::remove_dir_all(&dir);
     }
@@ -1452,7 +1452,7 @@ mod tests {
     fn the_file_storage_keeps_values_across_opens_once_flushed() {
         use eframe::Storage as _;
         let dir =
-            std::env::temp_dir().join(format!("honeydew-settings-test-{}", std::process::id()));
+            std::env::temp_dir().join(format!("flm-settings-test-{}", std::process::id()));
         let path = dir.join("nested").join("storage.json");
         let _ = std::fs::remove_dir_all(&dir);
 

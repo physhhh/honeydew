@@ -57,7 +57,7 @@ fn every_editor_hides_its_floating_row_on_a_zoom_and_shows_it_again_on_the_selec
 
 #[test]
 fn the_playlists_copy_closes_the_row_and_flashes_copied() {
-    // A Honeydew change (0.5.6): the row stayed after Copy, with no word that it copied.
+    // A FL Studio Mobile change (0.5.6): the row stayed after Copy, with no word that it copied.
     let mut rig = Rig::with_drums_and_synth();
     rig.app.song.channels[2].lanes[0].add_clip(0, 16.0);
     rig.frame(vec![]);

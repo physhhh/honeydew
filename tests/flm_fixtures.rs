@@ -2,9 +2,9 @@
 //! local `~/Downloads/sample.flm` (never copied into the repo). `cargo test --test flm_fixtures --
 //! --nocapture` prints the byte-diff report: every chunk of `write(read(f))` that differs from `f`.
 
-use honeydew::flm::chunk::{Chunk, ChunkIter, PrefixKind, file_chunks};
-use honeydew::flm::{read, write};
-use honeydew::song::{Raw, Song};
+use flm::flm::chunk::{Chunk, ChunkIter, PrefixKind, file_chunks};
+use flm::flm::{read, write};
+use flm::song::{Raw, Song};
 
 const OWNER: &[u8] = include_bytes!("fixtures/owner-fresh-song.flm");
 

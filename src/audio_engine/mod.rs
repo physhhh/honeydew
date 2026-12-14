@@ -28,17 +28,17 @@ use crate::audio_bridge::{SongAudioBridge, SongAudioError};
 use crate::sample_cache::SampleCache;
 use crate::settings::Settings;
 use crate::song::{PPQ, Song, TEMPO_PARAM, automated_tempo, tempo_value};
-use honeydew_audio::analysis;
-use honeydew_audio::automation::AutomationTarget;
-use honeydew_audio::device::{AudioRenderer, ModuleKey, PingReport};
-use honeydew_audio::instrument::{Instrument, InstrumentModule};
-use honeydew_audio::metronome::{self, Metronome};
-use honeydew_audio::mixer::{MixError, Mixer, OwnedStereoBuffer};
-use honeydew_audio::note_effects::{LiveNoteEvent, NoteEffectError, NoteEffectTrace};
-use honeydew_audio::playback::AudioPlayback;
-use honeydew_audio::playback::{PlaybackChannel, PlaybackError};
-use honeydew_audio::sample::SampleData;
-use honeydew_audio::{MeterSnapshot, ProcessContext};
+use flm_audio::analysis;
+use flm_audio::automation::AutomationTarget;
+use flm_audio::device::{AudioRenderer, ModuleKey, PingReport};
+use flm_audio::instrument::{Instrument, InstrumentModule};
+use flm_audio::metronome::{self, Metronome};
+use flm_audio::mixer::{MixError, Mixer, OwnedStereoBuffer};
+use flm_audio::note_effects::{LiveNoteEvent, NoteEffectError, NoteEffectTrace};
+use flm_audio::playback::AudioPlayback;
+use flm_audio::playback::{PlaybackChannel, PlaybackError};
+use flm_audio::sample::SampleData;
+use flm_audio::{MeterSnapshot, ProcessContext};
 use input::Monitor;
 use prepare::{Action, KIT, ParamTimeline, ScheduledAction, beat_frame};
 #[cfg(multi_core)]
@@ -48,7 +48,7 @@ pub use slicer::{auto_clip as slicer_auto_clip, settle_first_notes};
 
 const BLOCK_FRAMES: usize = 1024;
 
-/// Prepare the worker pool off the audio callback: on the desktop and, a Honeydew change (#145, #156), Android. The
+/// Prepare the worker pool off the audio callback: on the desktop and, a FL Studio Mobile change (#145, #156), Android. The
 /// web and iOS retain the sequential path even if an old preference is on.
 pub(crate) fn prepare_multi_core() -> bool {
     #[cfg(multi_core)]
@@ -114,7 +114,7 @@ pub struct SongAudioEngine {
     mixer: Mixer,
     /// Enabled by the audio command; the pool itself is prepared by the UI.
     multi_core: bool,
-    /// Chase notes (PR #199, a Honeydew deviation, off unless the setting sends it): a re-sync starts the notes that
+    /// Chase notes (PR #199, a FL Studio Mobile deviation, off unless the setting sends it): a re-sync starts the notes that
     /// cover the playhead ([`Self::trigger_covered`]).
     truncated_notes: bool,
     /// Per channel, its instruments in rack order, by instance id.
@@ -589,7 +589,7 @@ impl SongAudioEngine {
     }
 
     /// The pad sampler of `channel`.
-    fn kit(&mut self, channel: usize) -> Option<&mut honeydew_audio::drums::PadSampler> {
+    fn kit(&mut self, channel: usize) -> Option<&mut flm_audio::drums::PadSampler> {
         let kit = self.kits.get_mut(channel)?.as_mut()?;
         Some(&mut kit.sampler)
     }
@@ -1328,7 +1328,7 @@ impl AudioRenderer for SongAudioEngine {
     }
 
     /// The Modulators' targets ([`modulation`]).
-    fn modulated(&self) -> &[honeydew_audio::device::Modulated] {
+    fn modulated(&self) -> &[flm_audio::device::Modulated] {
         &self.modulation.shown
     }
 }
@@ -1340,7 +1340,7 @@ mod parallel_tests {
 
     #[test]
     fn parallel_racks_match_sequential_through_sends_and_live_toggle() {
-        // Honeydew change (#145, #156): Android has the workers too, not only the desktop.
+        // FL Studio Mobile change (#145, #156): Android has the workers too, not only the desktop.
         let cores = std::thread::available_parallelism().map_or(1, |n| n.get());
         assert_eq!(prepare_multi_core(), cores >= 2);
         if cores < 2 {
@@ -1397,12 +1397,12 @@ mod parallel_tests {
     }
 
     /// A big song's CPU time per 512-frame block (10.7 ms at 48 kHz), sequential and multi-core: our demo with its
-    /// drums, bass, keys and lead stacked `HONEYDEW_BENCH_COPIES` (default 8) times, played from the start.
+    /// drums, bass, keys and lead stacked `FLM_BENCH_COPIES` (default 8) times, played from the start.
     /// `cargo test --release --lib bench_stacked_demo -- --ignored --nocapture`.
     #[test]
     #[ignore = "a benchmark"]
     fn bench_stacked_demo() {
-        let copies = std::env::var("HONEYDEW_BENCH_COPIES").map_or(8, |n| n.parse().unwrap());
+        let copies = std::env::var("FLM_BENCH_COPIES").map_or(8, |n| n.parse().unwrap());
         let mut song = crate::flm::read(&crate::content::demo_songs().remove(0).1).unwrap();
         for index in (1..song.channels.len()).rev() {
             if matches!(
@@ -1414,7 +1414,7 @@ mod parallel_tests {
                 }
             }
         }
-        if let Ok(path) = std::env::var("HONEYDEW_BENCH_SAVE") {
+        if let Ok(path) = std::env::var("FLM_BENCH_SAVE") {
             std::fs::write(path, crate::flm::write(&song).unwrap()).unwrap(); // To play it in the app.
         }
         let mut cache = SampleCache::default();
@@ -1492,7 +1492,7 @@ impl SongAudioEngine {
     }
 
     /// Output frames until the transport, playing on from where it is, reaches tick `tick`: at the live tempo, then at
-    /// each tempo the master's tempo automation sets on the way (Honeydew change, #126: an export's range plays as long
+    /// each tempo the master's tempo automation sets on the way (FL Studio Mobile change, #126: an export's range plays as long
     /// as playback does). Infinite for a tick past any frame.
     // ponytail: a Modulator on the tempo is not counted; walk its curve too if one ever drives it.
     pub fn frames_to_tick(&self, tick: u64) -> f64 {
@@ -1766,7 +1766,7 @@ impl SongAudioEngine {
     /// Chase notes, the re-sync's last step before the audio clips: each key the cover holds and the sequencer does
     /// not, that no action starts at the playhead, gets a note-on with its covering note's velocity and pan (a notes
     /// lane's pad centred, as in playback), and the sequencer holds it from now on, so the covering note's note-off
-    /// ends it. A Honeydew deviation (PR #199, off by default): FL Studio Mobile never starts a note mid-span.
+    /// ends it. A FL Studio Mobile deviation (PR #199, off by default): FL Studio Mobile never starts a note mid-span.
     fn trigger_covered(&mut self) {
         for channel in 0..self.cover.len() {
             let mut covered_keys = self.cover_keys[channel];
@@ -3158,7 +3158,7 @@ mod tests {
     /// Play start stops the pickers' sample preview, which otherwise plays on past the master.
     #[test]
     fn play_stops_the_sample_preview() {
-        use honeydew_audio::sample::SampleData;
+        use flm_audio::sample::SampleData;
         let data = Arc::new(SampleData {
             sample_rate: 48_000,
             left: vec![0.5; 48_000].into(),

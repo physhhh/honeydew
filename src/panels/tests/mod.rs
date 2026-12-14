@@ -8,6 +8,7 @@ use crate::params::{ModuleSpec, menu_value, module_spec};
 use crate::theme::theme_by_id;
 use crate::ui::ctrl_menu::CtrlAction;
 
+mod svg;
 mod api;
 mod kits;
 mod reference;
@@ -282,7 +283,7 @@ fn every_panel_fits_its_module() {
     for spec in (crate::params::modules().chain(&crate::params::LEMON_MODULES))
         .chain([&crate::params::DYNAMIC_EQ, &crate::params::MODULATOR])
         .chain([&crate::params::DE_ESSER, &crate::params::DENOISE])
-        .chain([&crate::params::HALF_TIME])
+        .chain([&crate::params::HALF_TIME, &crate::params::OTT])
     {
         if let Some(panel) = panel_for(spec.id) {
             problems.extend(check(spec, panel));
@@ -417,6 +418,8 @@ pub(crate) struct Rig {
     pub(crate) pressed: Option<usize>,
     pub(crate) pick: Option<(usize, CtrlAction)>,
     pub(crate) shapes: Vec<egui::epaint::ClippedShape>,
+    /// The channel colour the panel is drawn in.
+    pub(crate) channel: egui::Color32,
 }
 
 impl Rig {
@@ -440,6 +443,7 @@ impl Rig {
             pressed: None,
             pick: None,
             shapes: Vec::new(),
+            channel: egui::Color32::RED,
         };
         rig.frame(vec![]);
         rig
@@ -463,12 +467,17 @@ impl Rig {
             theme: &theme,
             m: &m,
         };
-        let (panel, module, state, rect) =
-            (&self.panel, &mut self.module, &mut self.state, self.rect);
+        let (panel, module, state, rect, channel) = (
+            &self.panel,
+            &mut self.module,
+            &mut self.state,
+            self.rect,
+            self.channel,
+        );
         let mut changed = Vec::new();
         let output = self.ctx.run(raw, |ctx| {
             egui::CentralPanel::default().show(ctx, |ui| {
-                let edits = show(ui, &cx, panel, module, state, rect, Color32::RED);
+                let edits = show(ui, &cx, panel, module, state, rect, channel);
                 changed.push(edits);
             });
         });
@@ -1051,7 +1060,7 @@ pub(crate) fn display_shapes_fed(
     state: &PanelState,
     content: Rect,
     ppp: f32,
-    feed: (honeydew_audio::MeterSnapshot, &[f32]),
+    feed: (flm_audio::MeterSnapshot, &[f32]),
 ) -> Vec<egui::Shape> {
     let panel = panel_for(type_id).expect("a registered panel");
     display_shapes_with(
@@ -1075,7 +1084,7 @@ fn display_shapes_with(
     state: &PanelState,
     content: Rect,
     ppp: f32,
-    feed: Option<(honeydew_audio::MeterSnapshot, &[f32])>,
+    feed: Option<(flm_audio::MeterSnapshot, &[f32])>,
 ) -> Vec<egui::Shape> {
     let mut module = ModuleInstance::new(type_id, 2);
     if !params.is_empty() {
@@ -1176,4 +1185,37 @@ fn a_param_with_a_lent_cc_link_can_be_unlinked_and_the_others_cannot() {
     assert_eq!(unlink(&mut rig, 3), Some((1, CtrlAction::UnlinkMidiCc)));
     // Gain (#6, param 3) is not: the item is dimmed and does nothing.
     assert_eq!(unlink(&mut rig, 6), None);
+}
+
+/// Writes the OTT panel's page as an SVG file (`PANEL_SVG_DIR`), for looking at its layout without a window.
+#[test]
+#[ignore = "writes SVG files: PANEL_SVG_DIR=/tmp/panels cargo test -- --ignored"]
+fn the_ott_panel_saves_its_pages_as_svg() {
+    let dir = std::env::var("PANEL_SVG_DIR").unwrap_or_else(|_| "/tmp/flm-panels".to_owned());
+    std::fs::create_dir_all(&dir).unwrap();
+    let panel = panel_for(flm_audio::ott::OTT).expect("OTT has a panel").clone();
+    let rect = svg::content_rect(9.0, 14.0);
+    // The card: 2 px left and right, the 1.5 U header and 1 px above, 0.5 U below (as `show` clips it).
+    let card = egui::Rect::from_min_max(
+        rect.min - vec2(2.0, 1.5 * U + 1.0),
+        rect.max + vec2(2.0, 0.5 * U),
+    );
+    for tab in 0..1 {
+        let mut rig = Rig::new(flm_audio::ott::OTT, panel.clone(), rect);
+        // The channel's colour: the app passes the song channel's, a warm orange one here.
+        rig.channel = egui::Color32::from_rgb(0xF2, 0xA6, 0x5A);
+        rig.state.tab = tab;
+        rig.frame(vec![]);
+        let shapes: Vec<egui::epaint::ClippedShape> = rig.shapes.clone();
+        let svg = svg::svg(
+            &shapes,
+            vec2(card.width(), card.height()),
+            card.min,
+            theme_by_id(0).colors.background.to_color32(),
+        );
+        eprintln!("tab {tab}: panel paints down to {:.1} pt", svg::bottom(&shapes, card.min));
+        let path = format!("{dir}/ott-{tab}.svg");
+        std::fs::write(&path, svg).unwrap();
+        eprintln!("wrote {path}");
+    }
 }

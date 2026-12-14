@@ -1,4 +1,4 @@
-use honeydew_audio::{AudioEffect, EffectError, MeterSnapshot, ProcessContext, effect_info};
+use flm_audio::{AudioEffect, EffectError, MeterSnapshot, ProcessContext, effect_info};
 
 const CTX: ProcessContext = ProcessContext {
     sample_rate: 48_000.0,
@@ -885,7 +885,7 @@ fn the_pitcher_note_mask_goes_through_the_public_effect_api() {
     let mut pitcher = AudioEffect::new(25, CTX.sample_rate).unwrap();
     assert_eq!(
         pitcher.pitcher_notes(),
-        Some(honeydew_audio::pitcher::DEFAULT_NOTES)
+        Some(flm_audio::pitcher::DEFAULT_NOTES)
     );
     let only_e: [bool; 12] = std::array::from_fn(|note| note == 4);
     pitcher.set_pitcher_notes(only_e).unwrap();
@@ -1387,9 +1387,9 @@ fn an_effect_sleeps_after_4_s_of_silence_and_wakes_on_sound_or_an_edit() {
 #[test]
 fn a_modulator_on_a_silent_channel_keeps_moving_its_target() {
     // Review of PR #189: the Modulator's LFO drives another param whatever the audio, so it never sleeps.
-    let mut effect = AudioEffect::new(honeydew_audio::modulator::MODULATOR, 8_000.0).unwrap();
+    let mut effect = AudioEffect::new(flm_audio::modulator::MODULATOR, 8_000.0).unwrap();
     effect
-        .set_parameter(honeydew_audio::modulator::SOURCE, 0.5)
+        .set_parameter(flm_audio::modulator::SOURCE, 0.5)
         .unwrap();
     effect.watch(0.0);
     let mut beat = 0.0;
@@ -1407,7 +1407,7 @@ fn a_modulator_on_a_silent_channel_keeps_moving_its_target() {
 fn half_time_plays_what_it_took_in_however_long_its_output_was_silent() {
     // A burst at 2 s, played 8 bars at 1/4 speed, comes out at 8 s, after 6 s of silence in and out: an effect sleeps
     // only once its ring holds nothing it can still play.
-    use honeydew_audio::half_time::{HALF_TIME, LENGTH, SPEED};
+    use flm_audio::half_time::{HALF_TIME, LENGTH, SPEED};
     let mut effect = AudioEffect::new(HALF_TIME, 8_000.0).unwrap();
     effect.set_parameter(LENGTH, 1.0).unwrap();
     effect.set_parameter(SPEED, 1.0).unwrap();

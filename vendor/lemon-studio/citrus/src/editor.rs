@@ -2562,7 +2562,7 @@ mod tests {
     #[test]
     fn curve_view_edits_points() {
         let mut l = logic();
-        // Honeydew (vendored change, #180): a fresh envelope is flat at 1 (`Articulator::neutral`); this one starts at
+        // FL Studio Mobile (vendored change, #180): a fresh envelope is flat at 1 (`Articulator::neutral`); this one starts at
         // 0, so that the segment bent below rises.
         l.st.modules[0].arts[OP_VOLUME].env.points[0].level = 0.0;
         l.view.page = 1;

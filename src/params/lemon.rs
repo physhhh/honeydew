@@ -1,13 +1,13 @@
 // Copyright (C) 2026 ItsAlphaNeon
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Parts of this file are from Lemon Studio: https://github.com/ItsAlphaNeon/Lemon-Studio
-// Modified for Honeydew: the knob names and value texts of Lemon Studio's `plugins/lemon-reverb/src/params.rs` and
-// `plugins/lemon-limiter/src/params.rs`, as Honeydew registry params, in Honeydew's units.
+// Modified for FL Studio Mobile: the knob names and value texts of Lemon Studio's `plugins/lemon-reverb/src/params.rs` and
+// `plugins/lemon-limiter/src/params.rs`, as FL Studio Mobile registry params, in FL Studio Mobile's units.
 
-//! Lemon Studio's reverb and limiter ([`honeydew_audio::lemon`]): their params and value texts. A knob's value is
+//! Lemon Studio's reverb and limiter ([`flm_audio::lemon`]): their params and value texts. A knob's value is
 //! Lemon's stored value, normalized over the knob's range, and reads as Lemon's plugins show it.
 
-use honeydew_audio::lemon::{self, dynamics, norm, reverb, stored};
+use flm_audio::lemon::{self, dynamics, norm, reverb, stored};
 
 use super::{Display, ModuleSpec, ParamSpec as P, TextCx};
 

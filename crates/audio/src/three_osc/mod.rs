@@ -329,7 +329,7 @@ struct Pool {
     /// D (TDIV byte 0).
     d: f32,
     order: u64,
-    /// The pitch, velocity and pan of the last note started or glided to (Porta glides all three). Honeydew change
+    /// The pitch, velocity and pan of the last note started or glided to (Porta glides all three). FL Studio Mobile change
     /// (#201): a slide moves it to the highest held voice plus the slide's offsets.
     last: Option<[f32; 3]>,
     rng: u32,

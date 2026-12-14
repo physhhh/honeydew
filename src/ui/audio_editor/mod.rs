@@ -61,8 +61,8 @@ use std::sync::{Arc, Weak};
 use eframe::egui::{
     self, Color32, Id, Mesh, Painter, Pos2, Rangef, Rect, Response, Sense, Stroke, Ui, pos2,
 };
-use honeydew_audio::sample::SampleData;
-use honeydew_audio::sample_edit::{peaks, speed_ratio};
+use flm_audio::sample::SampleData;
+use flm_audio::sample_edit::{peaks, speed_ratio};
 
 use crate::metrics::Metrics;
 use crate::sample_cache::Waveform;
@@ -1313,7 +1313,7 @@ impl AudioEditor {
     }
 
     /// `Copy` and `Delete` over the point selection in a [`FloatingRow`] (waiting for a marquee). `Copy` fills the
-    /// clipboard and deselects, with [`Action::Copied`] in `out` (a Honeydew addition, 0.5.6); returns the points `Delete`
+    /// clipboard and deselects, with [`Action::Copied`] in `out` (a FL Studio Mobile addition, 0.5.6); returns the points `Delete`
     /// leaves.
     #[allow(clippy::too_many_arguments)]
     fn floating_row(

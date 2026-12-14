@@ -4,7 +4,7 @@ use std::f64::consts::TAU;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use honeydew_audio::sample::{
+use flm_audio::sample::{
     DecodeError, MAX_FRAMES, SampleData, SampleMeta, decode, decode_with_limit,
 };
 
@@ -2169,7 +2169,7 @@ fn flsm_fuzz_reads_alike_on_every_flac_path_and_never_panics() {
 /// length; the whole is what `decode` makes; a stop ends it.
 #[test]
 fn decode_parts_reports_the_whole_s_start_first_in_every_format() {
-    use honeydew_audio::sample::{FIRST_PART_SECONDS, decode_parts};
+    use flm_audio::sample::{FIRST_PART_SECONDS, decode_parts};
     let rate = 22_050;
     let n = 9 * rate as usize;
     let tone = |f: f64| -> Vec<f32> {
@@ -2178,13 +2178,13 @@ fn decode_parts_reports_the_whole_s_start_first_in_every_format() {
             .collect()
     };
     let audio = [tone(441.0), tone(661.5)];
-    let mut mp3 = honeydew_audio::mp3_writer::Mp3Encoder::new(rate, false);
+    let mut mp3 = flm_audio::mp3_writer::Mp3Encoder::new(rate, false);
     mp3.push(&audio);
-    let mut ogg = honeydew_audio::ogg_writer::OggEncoder::new(rate, false);
+    let mut ogg = flm_audio::ogg_writer::OggEncoder::new(rate, false);
     ogg.push(&audio);
     let files = [
-        ("wav", honeydew_audio::wav_writer::float32_wav(rate, &audio)),
-        ("flac", honeydew_audio::flac_writer::flac(rate, 16, &audio)),
+        ("wav", flm_audio::wav_writer::float32_wav(rate, &audio)),
+        ("flac", flm_audio::flac_writer::flac(rate, 16, &audio)),
         ("mp3", mp3.finish()),
         ("ogg", ogg.finish()),
     ];

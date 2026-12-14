@@ -16,7 +16,7 @@
 //! `read` does not look at what the extracted paths are on disk: a file and a folder of the same name are the
 //! extractor's error.
 //!
-//! [`scan`] and [`stream`] are `read` for an archive too large to hold in memory (issue #128, a Honeydew change): the
+//! [`scan`] and [`stream`] are `read` for an archive too large to hold in memory (issue #128, a FL Studio Mobile change): the
 //! same checks on its directory, read from the file, then each file's bytes as they are read. `read` is them over the
 //! bytes. [`open_entry`] streams one file of an archive (the OBB in an APK).
 

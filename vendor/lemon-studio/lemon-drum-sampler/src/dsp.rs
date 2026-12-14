@@ -159,7 +159,7 @@ fn pad_kit(i: usize, p: &Pad, open: &mut dyn FnMut(usize, usize, &str) -> Option
 /// The layers of `pad` that hold note velocity `v` (the host's 0..128): `lo <= v < hi`, and a range up to 127 holds
 /// every velocity from its low end (measured: 0–63 / 64–127 sounds neither layer at 63; 10–20 sounds at 10, not at
 /// 20; 64–127 sounds at 127 and 128). Every layer that holds it plays.
-// Honeydew (vendored change): the layers as an iterator, with no list made on the audio thread.
+// FL Studio Mobile (vendored change): the layers as an iterator, with no list made on the audio thread.
 pub fn layers_for(pad: &PadKit, v: i32) -> impl Iterator<Item = usize> + '_ {
     (0..pad.layers.len()).filter(move |&j| {
         let l = &pad.layers[j];
@@ -191,7 +191,7 @@ pub struct Engine {
 
 impl Engine {
     pub fn new(rate: f32) -> Self {
-        // Honeydew (vendored change): room for the notes made here, not on the audio thread.
+        // FL Studio Mobile (vendored change): room for the notes made here, not on the audio thread.
         Engine { rate: rate.max(1.0), kit: None, voices: Vec::new(), blocks: Vec::new(), turn: Vec::new(), live: Vec::with_capacity(256), next_id: 0, ended: Vec::with_capacity(256) }
     }
 
@@ -246,7 +246,7 @@ impl Engine {
     }
 
     /// Host voices that ended since the last call (key, host voice id).
-    // Honeydew (vendored change): drained, so that the list keeps its room (the audio thread's).
+    // FL Studio Mobile (vendored change): drained, so that the list keeps its room (the audio thread's).
     pub fn take_ended(&mut self) -> std::vec::Drain<'_, (u8, Option<i32>)> {
         self.ended.drain(..)
     }

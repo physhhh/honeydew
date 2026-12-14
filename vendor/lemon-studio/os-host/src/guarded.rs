@@ -142,7 +142,7 @@ impl<P: Plugin> Instrument for Guarded<P> {
     fn channel_voicing(&mut self, voicing: &ChannelVoicing) {
         self.run((), |p| p.channel_voicing(voicing))
     }
-    // Honeydew (vendored addition): the MIDI hook.
+    // FL Studio Mobile (vendored addition): the MIDI hook.
     fn midi(&mut self, offset: u32, message: [u8; 3]) {
         self.run((), |p| p.midi(offset, message))
     }
@@ -155,7 +155,7 @@ impl<P: Plugin> HostedEffect for Guarded<P> {
         self.run((), |p| p.process_fx(rate, left, right));
         self.meter.add(t0.elapsed());
     }
-    // Honeydew (vendored addition): a sidechain.
+    // FL Studio Mobile (vendored addition): a sidechain.
     fn process_fx_keyed(&mut self, rate: u32, left: &mut [f32], right: &mut [f32], key: Option<(&[f32], &[f32])>) {
         let t0 = Instant::now();
         self.run((), |p| p.process_fx_keyed(rate, left, right, key));
@@ -173,7 +173,7 @@ impl<P: Plugin> HostedEffect for Guarded<P> {
     fn transport_fx(&mut self, info: &TransportInfo) {
         self.run((), |p| p.transport_fx(info))
     }
-    // Honeydew (vendored addition, upstream's since 6dc00dd).
+    // FL Studio Mobile (vendored addition, upstream's since 6dc00dd).
     fn control_fx(&self, k: usize) -> Option<f32> {
         self.look(None, |p| p.control_fx(k))
     }
@@ -206,7 +206,7 @@ impl<P: Plugin> Plugin for Guarded<P> {
     fn editor_size(&self) -> Option<(u32, u32)> {
         self.look(None, |p| p.editor_size())
     }
-    // Honeydew (vendored addition): a sidechain.
+    // FL Studio Mobile (vendored addition): a sidechain.
     fn sidechain(&self) -> bool {
         self.look(false, |p| p.sidechain())
     }

@@ -7,7 +7,7 @@
 
 use std::collections::HashMap;
 use std::sync::Arc;
-// Honeydew (vendored change): `std::time` has no clock in a browser build.
+// FL Studio Mobile (vendored change): `std::time` has no clock in a browser build.
 use crate::time::{Duration, Instant};
 
 use nih_plug::prelude::*;

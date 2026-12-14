@@ -330,7 +330,7 @@ impl SongLibrary for Samples<'_> {
         let (Some(dir), Some(user)) = (folder, self.0.user_dir()) else {
             return Ok(Vec::new());
         };
-        // Honeydew change (#188, #191): every folder of the user folder, not only the two sample folders (listed
+        // FL Studio Mobile change (#188, #191): every folder of the user folder, not only the two sample folders (listed
         // even before they exist), so that audio copied anywhere in it shows. Not the bin.
         if dir == user {
             let mut names = vec![SAMPLES_FOLDER.to_owned(), RECORDINGS_FOLDER.to_owned()];
@@ -391,7 +391,7 @@ mod tests {
     #[cfg(not(target_arch = "wasm32"))]
     #[test]
     fn the_user_folders_own_folders_are_made_where_missing() {
-        let user = std::env::temp_dir().join(format!("honeydew-my-folders-{}", std::process::id()));
+        let user = std::env::temp_dir().join(format!("flm-my-folders-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&user);
         std::fs::create_dir_all(user.join(SAMPLES_FOLDER)).unwrap();
         std::fs::write(user.join(SAMPLES_FOLDER).join("kick.wav"), b"kick").unwrap();
@@ -500,7 +500,7 @@ mod tests {
     #[test]
     fn the_recordings_folder_is_made_once_with_its_nomedia_file() {
         let user =
-            std::env::temp_dir().join(format!("honeydew-h11-nomedia-{}", std::process::id()));
+            std::env::temp_dir().join(format!("flm-h11-nomedia-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&user);
         let files = ProjectFiles {
             user: Some(user.clone()),
@@ -526,7 +526,7 @@ mod tests {
     #[cfg(not(target_arch = "wasm32"))]
     #[test]
     fn on_the_desktop_the_sample_folders_list_their_folders_and_audio_files() {
-        let user = std::env::temp_dir().join(format!("honeydew-k2-samples-{}", std::process::id()));
+        let user = std::env::temp_dir().join(format!("flm-k2-samples-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&user);
         let samples = user.join(SAMPLES_FOLDER);
         let kicks = samples.join("Kicks");

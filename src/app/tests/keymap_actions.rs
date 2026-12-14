@@ -349,7 +349,7 @@ fn a_focused_text_field_keeps_space_from_play() {
     let mut app = Rig::new().app;
     let ctx = egui::Context::default();
     let mut text = String::new();
-    let mut frame = |app: &mut HoneydewApp, focus: bool, events: Vec<egui::Event>| {
+    let mut frame = |app: &mut FlmApp, focus: bool, events: Vec<egui::Event>| {
         let (mut rewind, mut navs) = (false, Vec::new());
         let input = egui::RawInput {
             events,
@@ -571,8 +571,8 @@ fn back_closes_the_topmost_open_thing_before_it_asks_to_exit() {
 }
 
 /// Android's Back (#72: Android 16 left the app with a message open) closes the topmost message first, then the menu
-/// under it, as Escape does. Honeydew change (#147; #72 put the app in the background): with nothing open it
-/// asks `Exit Honeydew?`, whose `Cancel` stays and `Exit` closes the app.
+/// under it, as Escape does. FL Studio Mobile change (#147; #72 put the app in the background): with nothing open it
+/// asks `Exit FL Studio Mobile?`, whose `Cancel` stays and `Exit` closes the app.
 #[test]
 fn back_closes_the_topmost_message_then_the_menu_under_it_then_asks_to_exit() {
     let mut rig = rig();

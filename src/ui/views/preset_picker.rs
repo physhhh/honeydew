@@ -35,7 +35,7 @@
 //! content folder, else `@L@`) and named, `PRST` included, relative to the root it is in
 //! ([`ProjectFiles::name_module`]).
 //!
-//! A Honeydew addition (#109): the DW Sampler's `My Files` is the whole user folder, as the Instruments
+//! A FL Studio Mobile addition (#109): the DW Sampler's `My Files` is the whole user folder, as the Instruments
 //! picker's, and its picker opens at the user sample (or program) it plays, picked, else in `My Samples`, where its
 //! `Import` keeps a file ([`dw_start`]).
 //!
@@ -82,7 +82,7 @@ use std::path::{Path, PathBuf};
 use std::sync::mpsc::{self, Receiver, TryRecvError};
 
 use eframe::egui;
-use honeydew_audio::device::AudioCommand;
+use flm_audio::device::AudioCommand;
 
 use super::{AppCtx, Nav, Overlay, rack, sample_picker};
 use crate::audio_engine::samples::dw_program;
@@ -281,7 +281,7 @@ fn picked(type_id: u16, font: Option<&Path>, bytes: &[u8]) -> Picked {
         return Picked::Program(None);
     }
     if type_id == DW
-        && let Some(sets) = honeydew_audio::dwp::load_program(bytes)
+        && let Some(sets) = flm_audio::dwp::load_program(bytes)
     {
         return Picked::Program(sets);
     }
@@ -556,7 +556,7 @@ pub fn show(
     let (exts, top) = (exts(target, module_type), top(target, module_type));
     let files = &*app.files;
     let fresh = state.picker.is_none();
-    // Honeydew change (#149, 0.5.5): a plugin module's picker is its plugin's, which keeps its own place.
+    // FL Studio Mobile change (#149, 0.5.5): a plugin module's picker is its plugin's, which keeps its own place.
     let plugin = match target {
         PresetTarget::Module(id) => app.song.find_module(channel, id),
         _ => None,
@@ -1059,7 +1059,7 @@ pub(crate) fn land_close_grands(
     }
 }
 
-/// Issue #98 (Honeydew addition): a card's ◀ or ▶ (`by` −1 or 1) on module `id` of the channel with id `channel_id`
+/// Issue #98 (FL Studio Mobile addition): a card's ◀ or ▶ (`by` −1 or 1) on module `id` of the channel with id `channel_id`
 /// loads the previous or next preset of the folder its preset file is in, as the module's picker lists them
 /// ([`PresetPicker::step`]); that file is its preset path in our factory, the content folder or the user folder. It
 /// loads as a pick of it in that picker does: at once ([`load_module`]), or on a worker where that one would, landing
@@ -1190,7 +1190,7 @@ fn sound(picker: &mut PresetPicker, audio: &mut AudioLink, channel: usize) {
     }
 }
 
-/// The web page was hidden (`HoneydewApp::on_hidden`): the note the audition strip holds stops now.
+/// The web page was hidden (`FlmApp::on_hidden`): the note the audition strip holds stops now.
 pub(crate) fn stop_notes(state: &mut State, audio: &mut AudioLink, channel: usize) {
     if let Some(picker) = &mut state.picker {
         picker.release();
@@ -1426,7 +1426,7 @@ fn built_in_folder(target: PresetTarget, module_type: Option<u16>) -> Option<Pat
     Some(Path::new(content::ROOT).join(folder))
 }
 
-/// Honeydew change (#149, 0.5.5): plugin module `module`'s picker, titled by its plugin: its plugin's presets, in
+/// FL Studio Mobile change (#149, 0.5.5): plugin module `module`'s picker, titled by its plugin: its plugin's presets, in
 /// `My Presets/<plugin name>` ([`ProjectFiles::module_presets_dir`]), with no `Default` (its plugin's init state is not
 /// known) and no factory bank. `None` for any other module.
 fn plugin_picker(files: &ProjectFiles, module: &ModuleInstance) -> Option<PresetPicker> {
@@ -1586,7 +1586,7 @@ fn load_into(
             let fst = (path.extension()).is_some_and(|e| e.eq_ignore_ascii_case(FST_EXT));
             let category = module.file.category.clone();
             files.name_module(module, path);
-            // Honeydew change (#149, 0.5.5): a plugin's preset is its running plugin's state.
+            // FL Studio Mobile change (#149, 0.5.5): a plugin's preset is its running plugin's state.
             crate::plugins::load_preset_state(channel_id, module);
             if fst {
                 let file = &mut module.file;
@@ -2626,7 +2626,7 @@ mod tests {
     #[test]
     fn a_factory_dwp_picked_on_the_worker_is_stored_and_named_as_the_module_loader_does() {
         use crate::flm::chunk::{ContentPath, ContentRoot};
-        use honeydew_audio::dwp::Cstm;
+        use flm_audio::dwp::Cstm;
         let tmp = Temp::new("preset-pick-dw");
         fake_tree(&tmp.0.join(CONTENT_FOLDER));
         let mut files = ProjectFiles::on_disk(&tmp.0);

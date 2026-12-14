@@ -7,7 +7,7 @@
 use std::collections::HashMap;
 
 use eframe::egui::{self, Id, Pos2, UiBuilder};
-use honeydew_audio::analysis::key;
+use flm_audio::analysis::key;
 
 use super::{AppCtx, Nav, held_clip};
 use crate::sample_cache;
@@ -31,7 +31,7 @@ pub struct State {
     pub(crate) request: Option<(At, Action)>,
     /// The name the `New sample name` dialog's `SAVE` gave, for the app.
     pub(crate) named: Option<String>,
-    /// A Honeydew addition (#162, #206): the key the region menu's `Detect key` found for the range, shown here until closed.
+    /// A FL Studio Mobile addition (#162, #206): the key the region menu's `Detect key` found for the range, shown here until closed.
     pub(crate) key: Option<(Pos2, Option<key::Estimate>)>,
 }
 

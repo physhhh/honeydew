@@ -9,7 +9,7 @@ use crate::song::{AutomationTarget, ChannelKind, Raw, SendState, SynthKind};
 use crate::theme::theme_by_id;
 use crate::ui::ctrl_menu::{CtrlAction, Touch};
 use crate::ui::offscreen::key_tap;
-use honeydew_audio::instrument::KEY_LEARN;
+use flm_audio::instrument::KEY_LEARN;
 
 // ---- the height table ----
 
@@ -92,6 +92,7 @@ fn instruments_take_the_card_heights_of_their_table() {
         (33, "Slicer", 8.5),
         (39, "3x Osc", 10.0),
         (52, "SoundFont Player", 8.5),
+        (1010, "Vital", 8.5),
     ];
     for (id, name, height) in table {
         assert_eq!(ui_height(id), Some(height), "{name}");
@@ -489,13 +490,13 @@ fn a_rack_preset_skips_unknown_module_types_like_paste_and_counts_them() {
     assert_eq!(types(&ch.rack), [52, 1006]);
 }
 
-/// Issue #149: Honeydew's own modules load from a rack preset with everything they hold. A Modulator and a Lemon Trio
+/// Issue #149: FL Studio Mobile's own modules load from a rack preset with everything they hold. A Modulator and a Lemon Trio
 /// (a plugin instrument, its plugin's state with it) are written, read back with fresh ids and loaded: the Lemon Trio
 /// replaces the channel's MiniSynth as an instrument does, and a channel that takes no instrument skips it.
 #[test]
 fn a_rack_preset_with_a_modulator_and_a_lemon_plugin_round_trips() {
     use crate::song::plugin::{PLUGIN_INSTRUMENT, PluginParam, PluginRef};
-    use honeydew_audio::modulator::MODULATOR;
+    use flm_audio::modulator::MODULATOR;
     let mut modulator = ModuleInstance::new(MODULATOR, 20);
     modulator.params[1] = 0.3;
     let mut trio = ModuleInstance::new(PLUGIN_INSTRUMENT, 21);
@@ -2590,7 +2591,7 @@ fn load_drumset_asks_for_the_drumset_picker() {
 
 // ---- Live meters: each card posts its module's meter from the output snapshot for the panel's draws ----
 
-use honeydew_audio::MeterSnapshot;
+use flm_audio::MeterSnapshot;
 
 /// The rects filled in `fill` inside control `n` of the rig's card of `ui_height` U, in drawing order.
 fn fills(rig: &Rig, ui_height: f32, n: u32, fill: Color32) -> Vec<Rect> {
@@ -3146,7 +3147,7 @@ fn a_note_echo_card_shows_whether_echoes_are_pending() {
 #[test]
 fn a_card_showing_its_analysis_keeps_the_engine_feeding_it() {
     // #183, #184: the engine feeds a module's analysis only while a panel shows it, a second at a time.
-    use honeydew_audio::analysis::WATCH;
+    use flm_audio::analysis::WATCH;
     let mut rig = with_blob(24, None);
     rig.rack.meters = Some(vec![ModuleMeter {
         key: ModuleKey {

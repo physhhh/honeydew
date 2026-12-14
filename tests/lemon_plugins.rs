@@ -1,11 +1,11 @@
 //! Lemon Studio's own plugins built into the app (`plugins::builtin`): they play, they keep their settings in the song
 //! file, and an installed copy of one is not listed. No audio device: songs render offline.
 
-use honeydew::plugins::{self, builtin};
-use honeydew::render::{Remainder, Render, RenderRange, RenderSpec};
-use honeydew::sample_cache::SampleCache;
-use honeydew::song::plugin::{PLUGIN_EFFECT, PLUGIN_INSTRUMENT};
-use honeydew::song::{ChannelKind, Event, Song, SynthKind};
+use flm::plugins::{self, builtin};
+use flm::render::{Remainder, Render, RenderRange, RenderSpec};
+use flm::sample_cache::SampleCache;
+use flm::song::plugin::{PLUGIN_EFFECT, PLUGIN_INSTRUMENT};
+use flm::song::{ChannelKind, Event, Song, SynthKind};
 
 /// The uid of built-in plugin `name`.
 fn uid(name: &str) -> String {
@@ -18,7 +18,7 @@ fn uid(name: &str) -> String {
 }
 
 /// `song` rendered offline (the export's renderer) at 48 kHz, its tail cut.
-fn rendered(song: &Song) -> honeydew::render::Stream {
+fn rendered(song: &Song) -> flm::render::Stream {
     let spec = RenderSpec {
         range: RenderRange::Full,
         remainder: Remainder::Cut,
@@ -208,10 +208,10 @@ fn the_built_in_plugins_keep_their_settings_in_the_song_file() {
     }
     plugins::sync(&song);
     plugins::store_states(&mut song);
-    let bytes = honeydew::flm::write(&song).unwrap();
+    let bytes = flm::flm::write(&song).unwrap();
     // Each is an `HDPm`, which other readers of the song format skip, none an `RMOd` of the rack.
     assert_eq!(bytes.windows(4).filter(|w| w == b"HDPm").count(), 3);
-    let mut back = honeydew::flm::read(&bytes).unwrap();
+    let mut back = flm::flm::read(&bytes).unwrap();
     assert_eq!(back, song);
     // The app opened again: each plugin comes back from its saved state alone.
     plugins::song_replaced();
@@ -500,8 +500,8 @@ fn a_sample_path_takes_no_folder_from_the_environment() {
 #[test]
 fn a_song_saved_by_0_5_5_opens_with_its_plugins_settings() {
     let bytes = include_bytes!("fixtures/lemon-plugins-0.5.5.flm");
-    let mut song = honeydew::flm::read(bytes).unwrap();
-    fn plugin_modules(song: &mut Song) -> Vec<&mut honeydew::song::ModuleInstance> {
+    let mut song = flm::flm::read(bytes).unwrap();
+    fn plugin_modules(song: &mut Song) -> Vec<&mut flm::song::ModuleInstance> {
         let modules = song.channels.iter_mut().flat_map(|c| &mut c.rack.modules);
         modules.filter(|m| m.file.plugin.is_some()).collect()
     }

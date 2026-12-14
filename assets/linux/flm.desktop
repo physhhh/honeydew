@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=FL Studio Mobile
+Comment=Make music: patterns, a piano roll, a mixer and effects
+Exec=flm-native %F
+Icon=flm
+Terminal=false
+Categories=AudioVideo;Audio;Midi;Sequencer;
+StartupWMClass=flm

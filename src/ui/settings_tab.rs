@@ -40,7 +40,7 @@
 //! then each input the app lists when it opens ([`SettingsTab::wants_audio_inputs`]), the pick stored by name in
 //! `Settings::audio_input`. Not on the web, which has no input.
 //!
-//! `Input gain` (Honeydew change, #129) is a level row like the metronome's: its label line with the gain in dB on the
+//! `Input gain` (FL Studio Mobile change, #129) is a level row like the metronome's: its label line with the gain in dB on the
 //! right, and a slider under it over −12 to +24 dB (`Settings::input_gain_db`), 0 dB on a double tap. Not on the web.
 //!
 //! `Restore demo songs` asks the app to write our demo songs into the songs folder again
@@ -59,7 +59,7 @@
 //! folder in the system's file manager ([`SettingsTab::take_reveal`]). They show only where there is such a folder
 //! ([`SettingsTab::content`]): natively, not on the web; on Android the system Files app shows it.
 //!
-//! Honeydew change (#144, #155, #165): on Android, before `Advanced:`, `Library folders:` lists the library
+//! FL Studio Mobile change (#144, #155, #165): on Android, before `Advanced:`, `Library folders:` lists the library
 //! folders' names with `Add folder`, or `Allow access` until the app may read the phone's storage (All files access);
 //! the app answers either ([`SettingsTab::take_library_tap`]). `Remove a library folder` lists their paths under
 //! [`REMOVE_LIBRARY_FOLDER`], and a pick removes it.
@@ -129,7 +129,7 @@ fn generated_mcp_token() -> String {
     let mut bytes = [0_u8; 32];
     getrandom::fill(&mut bytes).expect("the operating system random source is unavailable");
     let mut token = String::with_capacity(8 + bytes.len() * 2);
-    token.push_str("honeydew_");
+    token.push_str("flm_");
     for byte in bytes {
         use std::fmt::Write;
         write!(token, "{byte:02x}").expect("writing to a String cannot fail");
@@ -156,7 +156,7 @@ enum Kind {
     McpStatus,
     /// A disabled toggle fixed in this state.
     FixedToggle(bool),
-    /// `Enable audio recording latency compensation`: ON compensates (Honeydew change, #129: it was inverted),
+    /// `Enable audio recording latency compensation`: ON compensates (FL Studio Mobile change, #129: it was inverted),
     /// with `Calibrate` beside it while ON.
     Latency,
     /// A wide light button showing the current item; a tap opens the popup of items.
@@ -206,7 +206,7 @@ enum Kind {
     LibraryFolders,
     /// `Remove a library folder`: a full-width light button, enabled while there are some, opening their list.
     RemoveLibraryFolder,
-    /// A Honeydew change (#190): `Sound library` and `Download`, or `Remove` while it is installed ([`SettingsTab::sound_library`],
+    /// A FL Studio Mobile change (#190): `Sound library` and `Download`, or `Remove` while it is installed ([`SettingsTab::sound_library`],
     /// [`SettingsTab::take_sound_library_tap`]).
     SoundLibrary,
 }
@@ -230,7 +230,7 @@ const PLUGIN_ROWS: [Row; 4] = [
     row("Forget my plugin folders", Kind::ForgetPluginFolders),
 ];
 
-/// Honeydew change (#144, #155, #165): the library folder rows, before `Advanced:` on Android
+/// FL Studio Mobile change (#144, #155, #165): the library folder rows, before `Advanced:` on Android
 /// ([`SettingsTab::library`]).
 const LIBRARY_ROWS: [Row; 3] = [
     row("Library folders:", Kind::Header),
@@ -299,7 +299,7 @@ const ROWS: [Row; 57] = {
         ),
         row("Sound mode:", Dropdown(Choice::SoundMode)),
         row("Sample memory limit:", Dropdown(Choice::SampleMemory)),
-        // Chase notes (PR #199): a Honeydew row, off by default.
+        // Chase notes (PR #199): a FL Studio Mobile row, off by default.
         row(
             "Play notes that started earlier",
             Toggle(|s| &mut s.play_truncated_notes),
@@ -324,7 +324,7 @@ const ROWS: [Row; 57] = {
         row("Scaling:", Scaling),
         row("Scale is currently limited to", ScaleLimit),
         row("Animation:", Dropdown(Choice::Animation)),
-        // Honeydew change (#171).
+        // FL Studio Mobile change (#171).
         row("Show value while dragging", Toggle(|s| &mut s.value_bubble)),
         row("Application:", Header),
         row("Enable ghost notes", Toggle(|s| &mut s.ghost_notes)),
@@ -795,7 +795,7 @@ impl SettingsTab {
             Kind::Toggle(_) | Kind::FixedToggle(_) | Kind::Latency => {
                 // The rect starts 0.5 U left of the column and ends at its right edge; the latency one is 2.5 U
                 // shorter, for `Calibrate`, which is 2.5 U wide at the right end, only while the toggle is ON
-                // (compensating; Honeydew change, #129).
+                // (compensating; FL Studio Mobile change, #129).
                 let latency = matches!(row.kind, Kind::Latency);
                 let shorter = if latency { LATENCY_SHORTER } else { 0.0 };
                 let rect = Rect::from_x_y_ranges(
@@ -805,7 +805,7 @@ impl SettingsTab {
                 if latency && s.latency_compensation {
                     let at = right(CALIBRATE_W, BUTTON_H);
                     let b = Button::new(id.with("calibrate"), at, "Calibrate", false, colors);
-                    // On phones too (Honeydew change, #129): it asks for the microphone as REC does.
+                    // On phones too (FL Studio Mobile change, #129): it asks for the microphone as REC does.
                     self.calibrate |= button(ui, cx, &b, true).clicked();
                 }
                 let (on, field) = match row.kind {
@@ -2537,7 +2537,7 @@ mod tests {
         );
     }
 
-    /// Honeydew change (#129, #130): ON compensates (the earlier toggle compensated while OFF); it is ON by default.
+    /// FL Studio Mobile change (#129, #130): ON compensates (the earlier toggle compensated while OFF); it is ON by default.
     #[test]
     fn the_latency_toggle_is_on_while_it_compensates_and_a_tap_turns_it_off() {
         let mut rig = Rig::new();
@@ -2551,7 +2551,7 @@ mod tests {
 
     #[test]
     fn calibrate_shows_only_while_the_latency_toggle_is_on_and_a_tap_asks_the_app() {
-        // Compensation is on exactly when the toggle is ON (Honeydew change, #129), and `Calibrate` is visible only
+        // Compensation is on exactly when the toggle is ON (FL Studio Mobile change, #129), and `Calibrate` is visible only
         // then, on phones too. The toggle is then 2.5 U shorter and `Calibrate`, 2.5 U wide, takes the right end of the
         // row.
         let mut rig = Rig::new();
@@ -3208,7 +3208,7 @@ mod tests {
 
     #[test]
     fn the_original_content_rows_show_the_folder_and_open_it() {
-        let folder = std::path::PathBuf::from("/home/me/.local/share/honeydew/Original Content");
+        let folder = std::path::PathBuf::from("/home/me/.local/share/flm/Original Content");
         let mut rig = Rig::at(1.0, DEFAULT_UI_SCALE, 20.0);
         // Without a content folder (the web) the rows are not there.
         assert!(

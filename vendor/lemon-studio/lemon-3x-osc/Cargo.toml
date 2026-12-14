@@ -11,11 +11,11 @@ doctest = false
 
 [features]
 default = ["editor"]
-# The plugin's editor and the windows it opens in (upstream's; Honeydew builds it).
+# The plugin's editor and the windows it opens in (upstream's; FL Studio Mobile builds it).
 editor = ["os-plugkit/gui"]
 # Compiled into Lemon Studio: no exported plugin entry points (they would clash with the other built-in plugins).
 linked = []
-# Honeydew (vendored addition): the editor draws into Honeydew's own window (`os-plugkit`'s `embed`).
+# FL Studio Mobile (vendored addition): the editor draws into FL Studio Mobile's own window (`os-plugkit`'s `embed`).
 embed = ["os-plugkit/embed", "os-hostlink/embed"]
 
 [dependencies]
@@ -27,13 +27,13 @@ os-plugkit = { path = "../os-plugkit" }
 os-ui = { path = "../os-ui" }
 os-theme = { path = "../os-theme" }
 serde_json = "1"
-# The custom shape's open sample dialog: rfd's, or Honeydew's own picker where it answers (`host-rfd`).
+# The custom shape's open sample dialog: rfd's, or FL Studio Mobile's own picker where it answers (`host-rfd`).
 rfd = { package = "host-rfd", path = "../host-rfd" }
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_UI_WindowsAndMessaging", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Controls", "Win32_UI_Controls_Dialogs", "Win32_System_LibraryLoader"] }
 
-# Upstream allows a lint that Rust 1.91 (Honeydew's CI) does not know yet; with `embed` the Win32 editor goes unused on
+# Upstream allows a lint that Rust 1.91 (FL Studio Mobile's CI) does not know yet; with `embed` the Win32 editor goes unused on
 # Windows.
 [lints.rust]
 unknown_lints = "allow"

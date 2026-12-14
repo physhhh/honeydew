@@ -14,15 +14,15 @@
 //! A strip control's press or parameter menu pick is the app's recent control ([`MixerState::touch`]); its menu's
 //! `Unlink from MIDI CC` follows the channel's `CCLK`.
 //!
-//! The level in dB (#133, a Honeydew addition): under a tall fader's cap, where its lowest value leaves room
+//! The level in dB (#133, a FL Studio Mobile addition): under a tall fader's cap, where its lowest value leaves room
 //! ([`widgets::below_cap`]); and in the name slot while the fader is held, at every height.
 //!
-//! The master's live peak in dB (#143, a Honeydew addition): in its name slot while it is over −60 dB, held a second and then
+//! The master's live peak in dB (#143, a FL Studio Mobile addition): in its name slot while it is over −60 dB, held a second and then
 //! falling at the meters' release ([`Peak`]). The slot turns the record red once the peak goes over 0 dBFS, until a
 //! tap on the master strip off its controls.
 
 use eframe::egui::{Align2, Id, Pos2, Rect, Ui, UiBuilder, Vec2, pos2, vec2};
-use honeydew_audio::device::{ModuleMeter, RELEASE_DB_PER_S};
+use flm_audio::device::{ModuleMeter, RELEASE_DB_PER_S};
 
 use crate::icons::draw_icon;
 use crate::metrics::{FontSize, Metrics};
@@ -302,7 +302,7 @@ pub fn show(
                     }
                     changed
                 }
-                // Honeydew change (#171): no text on the ring, the pan in the drag bubble.
+                // FL Studio Mobile change (#171): no text on the ring, the pan in the drag bubble.
                 KNOB => {
                     let c = Control {
                         ring_text: false,
@@ -1574,8 +1574,8 @@ mod tests {
 
     #[test]
     fn each_strip_meters_its_channel_beside_the_fader_cap() {
-        use honeydew_audio::MeterSnapshot;
-        use honeydew_audio::device::ModuleKey;
+        use flm_audio::MeterSnapshot;
+        use flm_audio::device::ModuleKey;
         let theme = theme_by_id(0);
         let mut rig = Rig::new(1);
         let meter = |channel, peak_left, peak_right| ModuleMeter {
@@ -1634,8 +1634,8 @@ mod tests {
 
     #[test]
     fn the_master_name_reads_its_held_peak_and_goes_red_over_0_dbfs_until_tapped() {
-        use honeydew_audio::MeterSnapshot;
-        use honeydew_audio::device::ModuleKey;
+        use flm_audio::MeterSnapshot;
+        use flm_audio::device::ModuleKey;
         let mut rig = Rig::new(1);
         let master = |peak: f32| ModuleMeter {
             key: ModuleKey {

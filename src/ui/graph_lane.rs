@@ -22,7 +22,7 @@
 //! - The drum editor's spacer (the rest of the header column, the mixer's c·12 U, while c > 0) shows the current
 //!   row's slot's sample ([`spacer_wave`]) by the audio clip editor's waveform law: the whole source sample fitted to
 //!   the spacer's width (no Speed), REV mirrored, in the plain opaque channel colour. A slot whose sample is missing
-//!   leaves it empty. Honeydew change (#175, 0.5.5): it shows the slot's Stretch and Sample Start too.
+//!   leaves it empty. FL Studio Mobile change (#175, 0.5.5): it shows the slot's Stretch and Sample Start too.
 //! - The `Show graph editor` / `Close graph editor` shortcuts and the gamepad steps are not wired. `showGraphEditor`
 //!   is bound only to the gamepad's LB+RB+↓, the app reads no gamepad (`keymap.rs` skips those entries), and neither
 //!   built-in keyboard map binds it, so nothing could fire it. The focus system (`ui/focus.rs`) is there: wiring them
@@ -51,7 +51,7 @@ use crate::ui::main_screen::{CLEAR_U, CORNER_W};
 use crate::ui::piano_roll::notes::note;
 use crate::ui::widgets::{Bar, ItemList, item_list_index};
 use crate::ui::{UiCtx, gesture, primary_down_live};
-use honeydew_audio::drums::SAMPLE_START;
+use flm_audio::drums::SAMPLE_START;
 
 /// The height fraction f: its cap and the first open's.
 const F_MAX: f32 = 0.7;
@@ -234,7 +234,7 @@ pub fn v_centred(content: Rect, y: f32, m: &Metrics) -> f32 {
     0.5 + d.signum() * 0.5 * (d.abs() - dz) / (half - dz)
 }
 
-/// Honeydew change (GitHub #127): the x a drum graph lane's drag paints at, the pointer at `p`. It keeps to the
+/// FL Studio Mobile change (GitHub #127): the x a drum graph lane's drag paints at, the pointer at `p`. It keeps to the
 /// touch-down's column (`lock`, the touch-down) until the finger is past the 0.5 U calm distance sideways and more
 /// across than up or down from it; from then on (`lock` cleared) it follows the finger, painting step by step as before.
 pub fn drum_paint_x(lock: &mut Option<Pos2>, p: Pos2, m: &Metrics) -> f32 {
@@ -581,7 +581,7 @@ pub fn content(strip: Rect, m: &Metrics) -> Rect {
 /// scale h/2, stereo halves at h/4 and 3h/4 at scale h/4, a column under 1 px a 1 px line, a REV sample mirrored): the
 /// whole sample fitted to the spacer's width.
 ///
-/// Honeydew change (#175, 0.5.5): the sample as it plays, stretched by the slot's Stretch, on a time line as long as
+/// FL Studio Mobile change (#175, 0.5.5): the sample as it plays, stretched by the slot's Stretch, on a time line as long as
 /// the longer of the sample and its stretched length, so a stretch shows at either end: the stretched end, short of
 /// the spacer's right edge (a shorter sample), or the sample's own end, short of it (a longer one), is a 1 px `text`
 /// line. The part a positive Sample Start skips is veiled in `background` up to a 1 px `text` line at the start.
@@ -621,7 +621,7 @@ pub fn spacer_wave(
     };
     let rate = f64::from(wave.data.sample_rate.max(1));
     let seconds = frames as f64 / rate * stretch;
-    let start = honeydew_audio::drums::sample_start_seconds(slot.params[SAMPLE_START]);
+    let start = flm_audio::drums::sample_start_seconds(slot.params[SAMPLE_START]);
     if start > 0.0 && seconds > 0.0 {
         let column = (start / seconds * shown as f64).round() as usize;
         let veil = Rect::from_x_y_ranges(x0..=x0 + column as f32 * px, spacer.y_range());

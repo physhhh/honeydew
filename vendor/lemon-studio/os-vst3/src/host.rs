@@ -7,7 +7,7 @@
 //!
 //! Each object implements one interface (its first vtable), so a pointer to the object is that interface's pointer.
 // The binding's COM macros end statements with `;` inside expressions.
-// Honeydew (vendored addition): `unknown_lints`, for the Rust 1.91 that Honeydew's CI pins, which predates that lint.
+// FL Studio Mobile (vendored addition): `unknown_lints`, for the Rust 1.91 that FL Studio Mobile's CI pins, which predates that lint.
 #![allow(unknown_lints)]
 #![allow(semicolon_in_expressions_from_non_local_macros)]
 

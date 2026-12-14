@@ -876,7 +876,7 @@ pub fn store_copy_states(channel_id: i32, modules: &mut [ModuleInstance]) {
     });
 }
 
-/// Honeydew change (#149, 0.5.5): plugin module `module` on the channel with id `channel_id` took a preset: its running
+/// FL Studio Mobile change (#149, 0.5.5): plugin module `module` on the channel with id `channel_id` took a preset: its running
 /// instance loads the preset's state (its plugin's own, which its params alone may not hold), and the params it then
 /// has are what the next [`sync`] compares the module's with. Nothing for a module that is not a running plugin's.
 pub fn load_preset_state(channel_id: i32, module: &ModuleInstance) {
@@ -1092,7 +1092,7 @@ pub fn rendering<T>(f: impl FnOnce() -> T) -> T {
 }
 
 /// An engine built now renders offline ([`rendering`]): its streamed samples are read as it needs them, never by the
-/// streamer (`honeydew_audio::stream`).
+/// streamer (`flm_audio::stream`).
 pub fn is_rendering() -> bool {
     with(|host| host.rendering)
 }
@@ -1136,7 +1136,7 @@ pub fn instrument(
     rate: f32,
     bar_beats: u32,
     max_block: usize,
-) -> Option<Box<dyn honeydew_audio::instrument::Instrument>> {
+) -> Option<Box<dyn flm_audio::instrument::Instrument>> {
     let rate = rate as u32;
     let (plugin, params) = engine_instance(channel, module, rate)?;
     // Issue #33: a plugin plays the sustain pedal itself, but the built-in ones, which have none of their own (they
@@ -1158,7 +1158,7 @@ pub fn effect(
     module: &ModuleInstance,
     rate: f32,
     bar_beats: u32,
-) -> Option<Box<dyn honeydew_audio::ExternalEffect>> {
+) -> Option<Box<dyn flm_audio::ExternalEffect>> {
     let rate = rate as u32;
     let (plugin, params) = engine_instance(channel, module, rate)?;
     Some(Box::new(PluginEffect::new(

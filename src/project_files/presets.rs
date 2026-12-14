@@ -174,7 +174,7 @@ pub fn preset_folder(type_id: u16) -> Option<&'static str> {
 }
 
 /// The folder in `My Presets` of `module`'s presets: its type's ([`preset_folder`]), but a plugin module's is named
-/// after its plugin (Honeydew change, #149, 0.5.5: each plugin lists its own presets), the symbols a file name cannot
+/// after its plugin (FL Studio Mobile change, #149, 0.5.5: each plugin lists its own presets), the symbols a file name cannot
 /// hold made `_`; its type's for a name that still makes no folder name.
 pub fn module_folder(module: &ModuleInstance) -> Option<String> {
     use crate::ui::main_menu::library::{FORBIDDEN, check_folder_name};

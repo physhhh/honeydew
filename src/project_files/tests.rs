@@ -264,7 +264,7 @@ fn a_project_from_a_newer_version_waits_for_an_answer() {
         files.message,
         lines(&[
             &format!(
-                "This project was saved in a newer format (5.1) than Honeydew {} can read,",
+                "This project was saved in a newer format (5.1) than FL Studio Mobile {} can read,",
                 env!("CARGO_PKG_VERSION")
             ),
             "and will probably not load correctly.",
@@ -721,7 +721,7 @@ fn the_save_dialog_refuses_names_that_are_no_song_file() {
 
 #[cfg(not(target_arch = "wasm32"))]
 fn temp_dir(test: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("honeydew-pf-{test}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("flm-pf-{test}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     dir

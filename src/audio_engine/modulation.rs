@@ -1,4 +1,4 @@
-//! The Modulators' targets (Honeydew's own, `honeydew_audio::modulator`): each Modulator moves one param of the song,
+//! The Modulators' targets (FL Studio Mobile's own, `flm_audio::modulator`): each Modulator moves one param of the song,
 //! its target ([`crate::song::Modulation`]), to its base plus Amount × its signal, held to 0…1. The base is the value the
 //! automation or a control last set (`applied`), so they move the base and never the modulated value. The offsets of
 //! several Modulators on one target add up.
@@ -17,9 +17,9 @@
 //! takes as its value, in place of its base, smoothed over [`SMOOTH_SECS`]; Modulators' offsets add to it. Saved as a
 //! Modulator's target is (`HDMd`).
 
-use honeydew_audio::AudioEffect;
-use honeydew_audio::device::{Modulated, ModuleKey};
-use honeydew_audio::modulator::MODULATOR;
+use flm_audio::AudioEffect;
+use flm_audio::device::{Modulated, ModuleKey};
+use flm_audio::modulator::MODULATOR;
 
 use super::{SongAudioEngine, position, strip_param};
 use crate::song::plugin::PLUGIN_EFFECT;
@@ -189,8 +189,8 @@ impl SongAudioEngine {
 
 #[cfg(test)]
 mod tests {
-    use honeydew_audio::device::AudioRenderer;
-    use honeydew_audio::modulator as m;
+    use flm_audio::device::AudioRenderer;
+    use flm_audio::modulator as m;
 
     use super::*;
     use crate::song::{ChannelKind, Modulation, SynthKind};

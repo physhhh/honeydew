@@ -346,7 +346,7 @@ mod win {
 #[cfg(windows)]
 pub use win::{message, to_host, Link};
 
-// Honeydew (vendored change): with `embed`, Lemon's editors run their Linux and macOS loop on Windows too, with this
+// FL Studio Mobile (vendored change): with `embed`, Lemon's editors run their Linux and macOS loop on Windows too, with this
 // link (`os-plugkit`'s `embed`).
 #[cfg(any(not(windows), feature = "embed"))]
 #[cfg_attr(windows, allow(dead_code))]
@@ -449,14 +449,14 @@ mod local {
         /// Plugin -> host (`Changed`, `Note`, `Automate`, `Edited`): queued for the host's next tick, which is woken. 1 when a host
         /// is there, 0 otherwise (as unanswered messages on Windows).
         pub fn to_host(&self, cmd: Cmd, arg: isize) -> isize {
-            // Honeydew (vendored change): with `embed`, Honeydew answers `Automate` from an editor that keeps its own
+            // FL Studio Mobile (vendored change): with `embed`, FL Studio Mobile answers `Automate` from an editor that keeps its own
             // tab row (#113). The editors run on the thread that hosts them there, which takes it (`take_automate`).
             #[cfg(feature = "embed")]
             if cmd == Cmd::Automate {
                 AUTOMATE.with_borrow_mut(|q| q.push((self.parent, arg)));
                 return 1;
             }
-            // Honeydew (vendored change): and Tesla's `Audio` to the playlist (#117): the file it posted is kept for this
+            // FL Studio Mobile (vendored change): and Tesla's `Audio` to the playlist (#117): the file it posted is kept for this
             // thread (`take_sent`). The other places are not answered.
             #[cfg(feature = "embed")]
             if cmd == Cmd::Audio {
@@ -467,7 +467,7 @@ mod local {
                 }
                 return isize::from(ok);
             }
-            // Honeydew (vendored change): and Tesla's `Notes` (Convert to score, #167): the notes it posted are kept for
+            // FL Studio Mobile (vendored change): and Tesla's `Notes` (Convert to score, #167): the notes it posted are kept for
             // this thread (`take_scored`).
             #[cfg(feature = "embed")]
             if cmd == Cmd::Notes {
@@ -494,7 +494,7 @@ mod local {
     static REGISTRY: Mutex<Vec<(u64, Weak<Peer>)>> = Mutex::new(Vec::new());
     static QUEUE: Mutex<Vec<(u64, Cmd, isize)>> = Mutex::new(Vec::new());
 
-    // Honeydew (vendored addition): the editors' `Automate`, the files of their `Audio` to the playlist and the notes of
+    // FL Studio Mobile (vendored addition): the editors' `Automate`, the files of their `Audio` to the playlist and the notes of
     // their `Notes` (`Peer::to_host`), by thread.
     #[cfg(feature = "embed")]
     thread_local! {
@@ -503,21 +503,21 @@ mod local {
         static SCORED: std::cell::RefCell<Vec<Vec<NoteOut>>> = const { std::cell::RefCell::new(Vec::new()) };
     }
 
-    /// Honeydew (vendored addition): the `Automate` this thread's editors sent since the last call, as (the editor's
+    /// FL Studio Mobile (vendored addition): the `Automate` this thread's editors sent since the last call, as (the editor's
     /// host window, parameter index).
     #[cfg(feature = "embed")]
     pub fn take_automate() -> Vec<(u64, isize)> {
         AUTOMATE.with_borrow_mut(std::mem::take)
     }
 
-    /// Honeydew (vendored addition): the files this thread's editors sent to the playlist since the last call (`Audio`),
+    /// FL Studio Mobile (vendored addition): the files this thread's editors sent to the playlist since the last call (`Audio`),
     /// oldest first.
     #[cfg(feature = "embed")]
     pub fn take_sent() -> Vec<String> {
         SENT.with_borrow_mut(std::mem::take)
     }
 
-    /// Honeydew (vendored addition): the notes this thread's editors sent since the last call (`Notes`: Tesla's Convert
+    /// FL Studio Mobile (vendored addition): the notes this thread's editors sent since the last call (`Notes`: Tesla's Convert
     /// to score), one list a send, oldest first.
     #[cfg(feature = "embed")]
     pub fn take_scored() -> Vec<Vec<NoteOut>> {

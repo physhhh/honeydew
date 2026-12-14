@@ -5,7 +5,7 @@
 //! - The pointer over it is the editor's, in the editor's pixels: presses (a second one within 0.4 s and 12 points is a
 //!   double click), moves, releases (also outside, while a press it took is held) and the wheel. While the editor holds
 //!   the cursor (a knob drag) the moves go as movement and the cursor hides. Issue #68: a double click on a knob or
-//!   fader resets it, as a double tap does Honeydew's own. PR #87: a long press ([`gesture::long_press`]) is a right
+//!   fader resets it, as a double tap does FL Studio Mobile's own. PR #87: a long press ([`gesture::long_press`]) is a right
 //!   click at the press, so a phone reaches a knob's menu (Reset, …) as a secondary click does on the desktop; a tap
 //!   or a moved press stays a left one.
 //! - The editor's menus show over the card in Lemon's own look (`os_ui::kit::menu`), with their submenus; its "Type in

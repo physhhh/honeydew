@@ -10,11 +10,11 @@ use crate::audio_bridge::{SongAudioBridge, fine, playing_clips};
 use crate::panels::couple_scale;
 use crate::params::snap_echo_delay;
 use crate::song::{Clip, Event, Lane, LaneKind, ModuleInstance, PPQ, Song};
-use honeydew_audio::ProcessContext;
-use honeydew_audio::automation::{AutomationClip, AutomationPoint};
-use honeydew_audio::instrument::InstrumentModule;
-use honeydew_audio::note_effects::{NoteEffectModule, NoteEffectRack, NoteEffectTrace};
-use honeydew_audio::sequencer::{InputNoteEvent, NoteKind};
+use flm_audio::ProcessContext;
+use flm_audio::automation::{AutomationClip, AutomationPoint};
+use flm_audio::instrument::InstrumentModule;
+use flm_audio::note_effects::{NoteEffectModule, NoteEffectRack, NoteEffectTrace};
+use flm_audio::sequencer::{InputNoteEvent, NoteKind};
 
 /// The note actions' instance for the channel's pad sampler (instruments have ids ≥ 2).
 pub(super) const KIT: i32 = 0;

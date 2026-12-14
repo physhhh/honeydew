@@ -133,7 +133,7 @@ impl Analyzer {
     }
 }
 
-/// Honeydew (vendored addition, #95): where the analyzer's window ends, in samples written. The audio thread writes the
+/// FL Studio Mobile (vendored addition, #95): where the analyzer's window ends, in samples written. The audio thread writes the
 /// signal a block at a time, and a Bluetooth output's blocks come large and at uneven times: read at the newest sample,
 /// the spectrum jumps with each block and stands still between them. This moves on with the time at the sample rate
 /// instead, behind the newest sample by up to the longest wait between blocks lately (each one's weight falling 10 %

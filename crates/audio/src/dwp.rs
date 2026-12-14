@@ -61,7 +61,7 @@ impl Default for Zone {
 }
 
 /// The root key a plain audio file loaded into the DW Sampler plays at, so that middle C plays it as recorded
-/// (Honeydew change, #102). A song saved before keeps the earlier 48 ([`Zone::user_sample`]): a pick writes this one
+/// (FL Studio Mobile change, #102). A song saved before keeps the earlier 48 ([`Zone::user_sample`]): a pick writes this one
 /// into its `PATh` ([`ProgramRef::root`]).
 pub const USER_SAMPLE_ROOT: u8 = 60;
 
@@ -463,7 +463,7 @@ pub struct ProgramRef<'a> {
     /// the current values. `None` unless both are there (≥ 8 bytes after the path, both finite); a legacy
     /// `PATH` has none.
     pub init: Option<(f32, f32)>,
-    /// Honeydew's own `u8` after the two floats (Honeydew change, #102): the root key a plain audio file (a user
+    /// FL Studio Mobile's own `u8` after the two floats (FL Studio Mobile change, #102): the root key a plain audio file (a user
     /// sample) plays at, [`USER_SAMPLE_ROOT`] since a pick writes it. `None` (a song saved before, a legacy `PATH`, a
     /// key over 127): the earlier 48 ([`Zone::user_sample`]). A program's zones keep their own roots.
     pub root: Option<u8>,

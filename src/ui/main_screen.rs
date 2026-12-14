@@ -8,7 +8,7 @@ use eframe::egui::{
     self, Align2, Color32, Id, Painter, PointerButton, Pos2, Rangef, Rect, Sense, Vec2, pos2, vec2,
 };
 
-use honeydew_audio::device::{AudioCommand, OutputSnapshot};
+use flm_audio::device::{AudioCommand, OutputSnapshot};
 
 use crate::history::Step;
 use crate::icons::{IconId, draw_icon};
@@ -4483,7 +4483,7 @@ mod tests {
         rig.click(drums);
         assert_eq!(rig.plus().0, Some(SongEdit::Final));
         assert_eq!(rig.clips(1)[0].start_tick, 0);
-        // Honeydew change (#124): the master's automation track (current, its keys silent) takes a new clip
+        // FL Studio Mobile change (#124): the master's automation track (current, its keys silent) takes a new clip
         // too, a bar at the snapped beat (14), driving the track's target: the master's Level (its volume).
         let master = pos2(600.0, 80.0);
         for _ in 0..2 {
@@ -5171,7 +5171,7 @@ mod tests {
         );
     }
 
-    /// `Copy` fills the clipboard, edits nothing and deselects (a Honeydew change, 0.5.6); `Duplicate` (#68) puts the
+    /// `Copy` fills the clipboard, edits nothing and deselects (a FL Studio Mobile change, 0.5.6); `Duplicate` (#68) puts the
     /// copy right after.
     #[test]
     fn copy_duplicate_snap_and_delete_edit_the_song_and_edit_opens_the_editor() {
@@ -7013,7 +7013,7 @@ mod tests {
         assert_eq!(rig.paste(), None);
         rig.right_click(EMPTY_2);
         assert!(rig.paste().is_some());
-        // The clip copied (the clipboard alone), which deselects it (a Honeydew addition, 0.5.6).
+        // The clip copied (the clipboard alone), which deselects it (a FL Studio Mobile addition, 0.5.6).
         rig.click(CLIP);
         rig.frame(vec![]);
         assert_eq!(rig.click_id(Id::new(("clip_button", 0_usize))).0, None);

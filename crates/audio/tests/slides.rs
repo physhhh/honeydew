@@ -2,13 +2,13 @@
 //! 3x Osc add the slide's pitch, pan and velocity offsets to every voice, and a newly launched voice starts without
 //! them; the Transistor Bass ignores slides. (The DW Sampler and SoundFont Player are tested with their fixtures.)
 
-use honeydew_audio::ProcessContext;
-use honeydew_audio::gmsynth::GmSynth;
-use honeydew_audio::instrument::Instrument;
-use honeydew_audio::minisynth::MiniSynth;
-use honeydew_audio::supersaw::SuperSaw;
-use honeydew_audio::three_osc::ThreeOsc;
-use honeydew_audio::transistor_bass::TransistorBass;
+use flm_audio::ProcessContext;
+use flm_audio::gmsynth::GmSynth;
+use flm_audio::instrument::Instrument;
+use flm_audio::minisynth::MiniSynth;
+use flm_audio::supersaw::SuperSaw;
+use flm_audio::three_osc::ThreeOsc;
+use flm_audio::transistor_bass::TransistorBass;
 
 const RATE: f32 = 48_000.0;
 
@@ -134,7 +134,7 @@ fn a_slide_right_after_a_note_on_reaches_its_voice() {
     }
 }
 
-/// MiniSynth zeroes the offsets on every new note (#143, a Honeydew change): MONO retriggers voice 1 at its own pitch.
+/// MiniSynth zeroes the offsets on every new note (#143, a FL Studio Mobile change): MONO retriggers voice 1 at its own pitch.
 #[test]
 fn minisynth_starts_a_retriggered_voice_at_its_own_pitch() {
     let mono = || {
@@ -152,7 +152,7 @@ fn minisynth_starts_a_retriggered_voice_at_its_own_pitch() {
     );
 }
 
-/// MiniSynth MONO (#201, a Honeydew change): the next note glides from the pitch a slide reached, not from the key
+/// MiniSynth MONO (#201, a FL Studio Mobile change): the next note glides from the pitch a slide reached, not from the key
 /// under the slide, so a note on the slid-to pitch starts there instead of jumping back an octave.
 #[test]
 fn minisynth_glides_on_from_where_a_slide_left_the_pitch() {

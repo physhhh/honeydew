@@ -1,11 +1,12 @@
 [package]
-name = "honeydew-audio"
+name = "flm-audio"
 version = "0.1.0"
 edition = "2024"
 license = "GPL-3.0-or-later"
 
 [dependencies]
 cpal = { version = "0.18.2", features = ["wasm-bindgen"] }
+serde_json = "1.0"
 crossbeam-channel = "0.5.17"
 # MPL-2.0, pure Rust, wasm-clean. FLAC: bundled `.wav` assets are mostly FLAC streams. MP3 and Vorbis
 # for user samples; Ogg pages are read by `sample.rs`, so symphonia's `ogg` reader is not built.

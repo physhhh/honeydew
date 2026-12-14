@@ -13,5 +13,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = 'Honeydew'
+rootProject.name = 'FL Studio Mobile'
 include ':app'

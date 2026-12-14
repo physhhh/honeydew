@@ -84,7 +84,7 @@ impl State {
 
     /// The module meters the panels got in the last frame: `None` without a running stream.
     #[cfg(test)]
-    pub(crate) fn meters(&self) -> Option<&[honeydew_audio::device::ModuleMeter]> {
+    pub(crate) fn meters(&self) -> Option<&[flm_audio::device::ModuleMeter]> {
         self.panel.meters.as_deref()
     }
 
@@ -267,7 +267,7 @@ pub fn show(
     if actions.replace_song || created.is_some() || rewrote {
         app.song_edited(true);
     }
-    // A send's target name: that channel is current, and the open rack follows it (`HoneydewApp::rack_follows`).
+    // A send's target name: that channel is current, and the open rack follows it (`FlmApp::rack_follows`).
     let target = |id| app.song.channels.iter().position(|c| c.id == id);
     if let Some(index) = actions.open_channel.and_then(target) {
         *app.selected = index;
@@ -279,7 +279,7 @@ pub fn show(
     }
     if let Some(mut preset) = actions.preset {
         use crate::project_files::PresetSource;
-        // Honeydew change (#149, 0.5.5): a module preset of a plugin module holds it too.
+        // FL Studio Mobile change (#149, 0.5.5): a module preset of a plugin module holds it too.
         match &mut preset {
             PresetSource::Rack { modules, .. } => {
                 crate::plugins::store_copy_states(channel_id, modules)

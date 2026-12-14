@@ -1,4 +1,4 @@
-//! A Honeydew addition (#162, #206): the key and scale of a sample, estimated on the app thread when asked
+//! A FL Studio Mobile addition (#162, #206): the key and scale of a sample, estimated on the app thread when asked
 //! (never the audio thread) from its pitch-class profile:
 //! - the channels' mean, in Hann windows of rate/3 frames rounded up to a power of two (2.7 Hz bins at 44.1 kHz),
 //!   half overlapping, at most [`WINDOWS`] of them spread evenly over the frames;

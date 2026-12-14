@@ -20,7 +20,7 @@ pub use host::*;
 pub mod files;
 
 /// The settings store's key for the scan results.
-pub const CACHE_KEY: &str = "honeydew.pluginCache";
+pub const CACHE_KEY: &str = "flm.pluginCache";
 
 /// What a plugin is for.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]

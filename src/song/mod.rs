@@ -55,10 +55,11 @@ pub enum SynthKind {
     Slicer,
     ThreeXOsc,
     SoundFontPlayer,
+    Vital,
 }
 
 impl SynthKind {
-    pub const ALL: [Self; 8] = [
+    pub const ALL: [Self; 9] = [
         Self::MiniSynth,
         Self::DwSampler,
         Self::GmSynth,
@@ -67,6 +68,7 @@ impl SynthKind {
         Self::Slicer,
         Self::ThreeXOsc,
         Self::SoundFontPlayer,
+        Self::Vital,
     ];
 
     pub fn label(self) -> &'static str {
@@ -79,6 +81,7 @@ impl SynthKind {
             Self::Slicer => "Slicer",
             Self::ThreeXOsc => "3x Osc",
             Self::SoundFontPlayer => "SoundFont Player",
+            Self::Vital => "Vital",
         }
     }
 
@@ -93,6 +96,7 @@ impl SynthKind {
             Self::Slicer => 33,
             Self::ThreeXOsc => 39,
             Self::SoundFontPlayer => 52,
+            Self::Vital => 1010,
         }
     }
 }
@@ -235,9 +239,9 @@ pub struct Song {
     /// The master's place in the playlist ([`Self::playlist`]): right below the channel with this id; first when `None`
     /// or when no channel has it. A file has it in the master's row (`CHHD` @1028).
     pub master_below: Option<i32>,
-    /// The song's sections (Honeydew's own, #80), in the order they were made: `HDSe`s in the file.
+    /// The song's sections (FL Studio Mobile's own, #80), in the order they were made: `HDSe`s in the file.
     pub sections: Vec<Section>,
-    /// The project's sample rate (PR #87, Honeydew's own: an `HDSR` in the file), one of [`SAMPLE_RATES`], or 0 to
+    /// The project's sample rate (PR #87, FL Studio Mobile's own: an `HDSR` in the file), one of [`SAMPLE_RATES`], or 0 to
     /// follow the output's own rate (the default, as before). The live output asks for it, and may fall back to the
     /// device's rate; a render runs at it.
     pub sample_rate: u32,

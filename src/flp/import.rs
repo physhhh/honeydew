@@ -1,6 +1,6 @@
 //! An FL Studio project (`.flp`) read into a [`Song`]: tempo, time signature and title; each generator channel with
 //! its name, colour, volume and pan; the patterns' notes as clips where the playlist places them (pattern mode: one
-//! after another); channel volume and pan automation clips; the mixer insert effects Honeydew has.
+//! after another); channel volume and pan automation clips; the mixer insert effects FL Studio Mobile has.
 //!
 //! **Versions.** Read event by event, so an unknown event is skipped and never fails the import, and a damaged file
 //! keeps what came before the damage. The encodings that changed across versions are each read both ways: the tempo
@@ -608,7 +608,7 @@ fn plugin_module(song: &mut Song, index: usize, type_id: u16, plugin: PluginRef)
 /// Lemon Studio's effect for FL's own `plugin` with saved state `state`: Fruity Reeverb 2 as Lemon Reverb, Fruity
 /// Limiter as Lemon Limiter, with the params the state holds (`None` inside for a state that cannot be read).
 fn lemon_of(plugin: &str, state: Option<&[u8]>) -> Option<(u16, Option<Vec<f32>>)> {
-    use honeydew_audio::lemon;
+    use flm_audio::lemon;
     let state = state.unwrap_or_default();
     match plugin {
         "Fruity Reeverb 2" => Some((lemon::REVERB, lemon::reverb_from_fl(state))),
@@ -1011,7 +1011,7 @@ impl Build<'_> {
         (pairs, samples)
     }
 
-    /// The effects of each channel's mixer insert, appended to its rack where Honeydew has the effect (Fruity Reeverb 2
+    /// The effects of each channel's mixer insert, appended to its rack where FL Studio Mobile has the effect (Fruity Reeverb 2
     /// and Fruity Limiter as Lemon Studio's, with their settings; the others at their default settings), and the master
     /// insert's to the master's. `pairs`: each song channel's FL channel.
     fn effects(&mut self, pairs: &[(usize, usize)], notices: &mut Vec<String>) {
@@ -1198,7 +1198,7 @@ const EFFECTS: &[(&[&str], u16, &str)] = &[
     (&["tremolo", "panomatic"], 46, "Tremolo"),
 ];
 
-/// Our effect for FL effect `name`, `None` when Honeydew has none like it.
+/// Our effect for FL effect `name`, `None` when FL Studio Mobile has none like it.
 fn effect_of(name: &str) -> Option<(u16, &'static str)> {
     let lower = name.to_lowercase();
     let words: Vec<&str> = lower

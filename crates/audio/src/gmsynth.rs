@@ -553,7 +553,7 @@ pub struct GmSynth {
     voices: [Voice; VOICES],
     /// The key table: keys down, for MONO's fallback and AUTO.
     held: [bool; 128],
-    /// The previously played key, where the next note's glide starts (none after reset). Honeydew change (#201): a
+    /// The previously played key, where the next note's glide starts (none after reset). FL Studio Mobile change (#201): a
     /// slide moves it to the highest held key plus the slide pitch, so the next note glides on from where the slide
     /// left it.
     last_key: Option<f32>,

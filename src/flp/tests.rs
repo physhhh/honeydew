@@ -212,7 +212,7 @@ fn an_fl_12_project_maps_its_tempo_channels_patterns_playlist_and_effects() {
             .rack
             .modules
             .iter()
-            .any(|m| m.type_id == honeydew_audio::lemon::REVERB)
+            .any(|m| m.type_id == flm_audio::lemon::REVERB)
     );
     assert_eq!(
         imported.notices,

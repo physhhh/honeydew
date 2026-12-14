@@ -329,7 +329,7 @@ fn quantize_moves_starts_to_the_nearest_grid_line() {
 
 #[test]
 fn legato_extends_each_selected_note_to_the_next_selected_start() {
-    // Honeydew change (#123): the last ones (no later selected start) reach the end of their bar (512 ticks in 4/4),
+    // FL Studio Mobile change (#123): the last ones (no later selected start) reach the end of their bar (512 ticks in 4/4),
     // unless they already end past it.
     let mut events = vec![
         n(0, 16.0, 60),
@@ -1845,7 +1845,7 @@ mod component {
     #[test]
     fn while_recording_the_view_follows_the_unfolded_playhead_or_turns_a_page_with_the_setting_off()
     {
-        // Honeydew's own (issue #26): a take's one-bar clip, the playhead 42 beats on from its start, past its loop.
+        // FL Studio Mobile's own (issue #26): a take's one-bar clip, the playhead 42 beats on from its start, past its loop.
         let mut rig = Rig::new(vec![]);
         (rig.opts.playing, rig.opts.recording, rig.opts.continuous) = (true, true, true);
         rig.opts.playhead = 42 * u64::from(PPQ);
@@ -2443,7 +2443,7 @@ mod component {
         );
     }
 
-    /// #154 (a Honeydew change): a long press held still on a ghost note asks for its clip at the roll's view, the
+    /// #154 (a FL Studio Mobile change): a long press held still on a ghost note asks for its clip at the roll's view, the
     /// note's own tick where its ghost lay; a tap there still adds a note.
     #[test]
     fn a_long_press_on_a_ghost_note_goes_to_its_clip_and_a_tap_there_adds_a_note() {
@@ -3036,7 +3036,7 @@ mod component {
         assert!(items.iter().all(|i| !i.disabled));
     }
 
-    /// #102, a Honeydew addition: the note menu's `Transpose +1`, `-1`, `+12` and `-12` move the selection, an undo step
+    /// #102, a FL Studio Mobile addition: the note menu's `Transpose +1`, `-1`, `+12` and `-12` move the selection, an undo step
     /// each, and the menu stays open for the next.
     #[test]
     fn the_note_menus_transpose_steps_move_the_selection_an_undo_step_each() {

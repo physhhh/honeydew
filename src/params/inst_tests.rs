@@ -7,7 +7,7 @@ use super::*;
 use crate::song::ChannelParams;
 
 /// Per instrument: id, display name, unique name, `PRMS` value count and pages.
-const OVERVIEW: [(u16, &str, &str, usize, &[&str]); 8] = [
+const OVERVIEW: [(u16, &str, &str, usize, &[&str]); 9] = [
     (
         0,
         "MiniSynth",
@@ -51,8 +51,9 @@ const OVERVIEW: [(u16, &str, &str, usize, &[&str]); 8] = [
         149,
         &["OSC", "PAN", "VOL", "CUT", "RES", "PITCH", "FILT", "MISC"],
     ),
-    // 6, Fine Tune (a Honeydew addition, #90), and the vibrato, Quality and Transpose (Honeydew additions, #102).
+    // 6, Fine Tune (a FL Studio Mobile addition, #90), and the vibrato, Quality and Transpose (FL Studio Mobile additions, #102).
     (52, "SoundFont Player", "SoundFont Player", 12, &[]),
+    (1010, "Vital", "Vital", 47, &["OSC", "FILTER", "ENV", "LFO", "MORPH", "MATRIX", "VOICE"]),
 ];
 
 fn spec(id: u16) -> &'static ModuleSpec {
@@ -102,7 +103,8 @@ fn module_spec_covers_every_effect_and_instrument_id() {
     assert!(module_spec(53).is_none());
     // modules() keeps its meaning (the effects); the two lists split the registry.
     assert!(modules().all(|m| m.role != Role::Instrument));
-    assert_eq!(modules().count() + instruments().count(), 53 - gaps.len());
+    // The registry's own extras (OTT, Vital) sit past 52, so the two lists sum to the gaps' complement plus them.
+    assert_eq!(modules().count() + instruments().count(), 53 - gaps.len() + 1);
 }
 
 #[test]
@@ -342,7 +344,7 @@ const DEFAULT_TEXT_NOTES: &[(u16, usize, &str)] = &[
     (39, 145, "Auto (sustain)"),
     // DW Sampler LFO Attack: the table's default is at 44.1 kHz; without audio the rate is 0.
     (1, 33, "inf s"),
-    // DW Sampler Filter and Pitch Env. Amount, Honeydew changes (#102): −100 … 0 … 100, not v×100.
+    // DW Sampler Filter and Pitch Env. Amount, FL Studio Mobile changes (#102): −100 … 0 … 100, not v×100.
     (1, 21, "0"),
     (1, 26, "0"),
 ];
@@ -507,8 +509,8 @@ fn instrument_display_samples() {
 
 #[test]
 fn soundfont_player_has_the_twelve_ui_bound_params() {
-    // Enable, the sliders 1-4, the Envelope toggle 5, Fine Tune 6 (a Honeydew addition, #90), and Vib Rate, Depth
-    // and Delay 7-9, Quality 10 and Transpose 11 (Honeydew additions, #102).
+    // Enable, the sliders 1-4, the Envelope toggle 5, Fine Tune 6 (a FL Studio Mobile addition, #90), and Vib Rate, Depth
+    // and Delay 7-9, Quality 10 and Transpose 11 (FL Studio Mobile additions, #102).
     let m = spec(52);
     let names: Vec<&str> = m.params.iter().map(|p| p.name).collect();
     assert_eq!(

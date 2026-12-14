@@ -68,7 +68,7 @@ pub fn add_fd(fd: i32, flags: u32, call: impl FnMut(i32, u32) + 'static) -> Toke
 
 /// Changes what a registered descriptor is watched for.
 pub fn modify_fd(token: Token, flags: u32) -> bool {
-    // Honeydew (vendored change): `try_with`, as in `remove`.
+    // FL Studio Mobile (vendored change): `try_with`, as in `remove`.
     LOOP.try_with(|l| l.borrow_mut().fds.iter_mut().find(|f| f.token == token).map(|f| f.flags = flags).is_some()).unwrap_or(false)
 }
 
@@ -82,7 +82,7 @@ pub fn add_timer(period: Duration, call: impl FnMut() + 'static) -> Token {
 
 /// Removes a descriptor or timer; whether it was registered.
 pub fn remove(token: Token) -> bool {
-    // Honeydew (vendored change): `try_with`. A plugin destroyed while the thread exits (an instance kept in a
+    // FL Studio Mobile (vendored change): `try_with`. A plugin destroyed while the thread exits (an instance kept in a
     // thread-local that outlives this one) unregisters from a run loop already gone, where nothing is registered.
     LOOP.try_with(|l| {
         let mut l = l.borrow_mut();
@@ -102,13 +102,13 @@ pub fn active() -> bool {
     })
 }
 
-// Honeydew (vendored addition): a host that ticks only while something waits (issue #33).
+// FL Studio Mobile (vendored addition): a host that ticks only while something waits (issue #33).
 /// Descriptors are watched: they can only be polled, so the host ticks at frame rate.
 pub fn polling() -> bool {
     LOOP.with(|l| !l.borrow().fds.is_empty())
 }
 
-// Honeydew (vendored addition): as `polling`.
+// FL Studio Mobile (vendored addition): as `polling`.
 /// When the first timer is due, if any: the host's next tick for the timers.
 pub fn next_timer() -> Option<Instant> {
     LOOP.with(|l| l.borrow().timers.iter().map(|t| t.due).min())

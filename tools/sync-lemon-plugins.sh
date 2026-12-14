@@ -2,12 +2,12 @@
 # Updates Lemon Studio's plugins vendored in vendor/lemon-studio (those vendor/lemon-studio/plugins.txt lists, the
 # plugins and crates they use and the parts of os-engine they need; vendor/lemon-studio/README.md) to Lemon Studio at
 # `commit` (default: upstream's main): replaces them with upstream's files, embeds each plugin's editor (embed_editor),
-# applies Honeydew's changes (vendor/lemon-studio/honeydew.patch), prints the diff and pins the commit in vendor/lemon-studio/README.md. The
-# manifests are Honeydew's own: the script shows upstream's changes to them (a new one's whole manifest) for you to
+# applies FL Studio Mobile's changes (vendor/lemon-studio/flm.patch), prints the diff and pins the commit in vendor/lemon-studio/README.md. The
+# manifests are FL Studio Mobile's own: the script shows upstream's changes to them (a new one's whole manifest) for you to
 # carry over. Commit the result yourself after building and testing (see that README).
 #
 #   tools/sync-lemon-plugins.sh [commit]
-#   tools/sync-lemon-plugins.sh --save-patch      writes honeydew.patch: the vendored files against the pinned commit
+#   tools/sync-lemon-plugins.sh --save-patch      writes flm.patch: the vendored files against the pinned commit
 #   tools/sync-lemon-plugins.sh --paths [commit]  prints the upstream paths they come from (the lemon-effects workflow)
 #
 # LEMON_REPO: a local clone of Lemon Studio to read from instead of fetching (it must hold the commit).
@@ -16,7 +16,7 @@ cd "$(git rev-parse --show-toplevel)"
 url=https://github.com/ItsAlphaNeon/Lemon-Studio
 vendor=vendor/lemon-studio
 readme=$vendor/README.md
-patch=$vendor/honeydew.patch
+patch=$vendor/flm.patch
 
 pinned=$(sed -nE 's/^- Plugins commit: `([0-9a-f]{40})`.*/\1/p' "$readme")
 mode=sync
@@ -57,7 +57,7 @@ for d in "${plugins[@]}"; do
 done
 
 # Every upstream plugin and crate vendored for them: the listed plugins and the plugins and crates their manifests'
-# dependencies name at `commit`, transitively. os-engine (Honeydew's subset, its files listed) and the hosts (synced by
+# dependencies name at `commit`, transitively. os-engine (FL Studio Mobile's subset, its files listed) and the hosts (synced by
 # hand, README.md) are not followed.
 sources=() todo=("${plugins[@]}")
 while [ ${#todo[@]} -gt 0 ]; do
@@ -77,7 +77,7 @@ if [ $mode = paths ]; then
     exit 0
 fi
 # upstream path -> vendored path, each copied whole: every folder of those plugins and crates but their examples, tests
-# and benches (their manifests are Honeydew's).
+# and benches (their manifests are FL Studio Mobile's).
 dirs=()
 for d in "${sources[@]}"; do
     for f in $(git -C "$repo" ls-tree -d --name-only "$commit" "$d/"); do
@@ -85,14 +85,14 @@ for d in "${sources[@]}"; do
     done
 done
 
-# Honeydew's one change to a plugin's editor ($1), made here rather than in honeydew.patch so that a plugin needs no
+# FL Studio Mobile's one change to a plugin's editor ($1), made here rather than in flm.patch so that a plugin needs no
 # hunk of its own (README.md, "Adding a plugin"). Upstream's editors share one template; built in (`embed`), its Linux
-# and macOS editor runs on every platform in Honeydew's window (`os_plugkit::embed`):
+# and macOS editor runs on every platform in FL Studio Mobile's window (`os_plugkit::embed`):
 # - every `#[cfg(any(target_os = "linux", target_os = "macos"))]` gains `feature = "embed"` (`mod gui`, its waker);
-# - the X11 window's arm takes Honeydew's window everywhere but macOS (nih-plug gives it as an X11 window id);
+# - the X11 window's arm takes FL Studio Mobile's window everywhere but macOS (nih-plug gives it as an X11 window id);
 # - after the input loop the editor parks (`os_plugkit::park!`), having no thread of its own;
 # - its clock is `os_plugkit::time` (a browser build's `std::time` has none);
-# - a knob's "Create automation clip" is offered without the editor joining the host's strip (#113): Honeydew answers it
+# - a knob's "Create automation clip" is offered without the editor joining the host's strip (#113): FL Studio Mobile answers it
 #   (`os_plugkit::embed::take_automate`).
 # An editor off the template gets what matched and a warning: make the rest by hand, then save the patch.
 embed_editor() {
@@ -114,7 +114,7 @@ embed_editor() {
     end != "" && $0 == end { print indent "os_plugkit::park!(self);"; end = ""; park++ }
     END { if (held != "") print held; exit !(gui && x11 == 1 && park == 1) }
     ' "$1" >"$1.embed"; then
-        echo "warning: ${1#*/$vendor/} is off the editor template Honeydew embeds (vendor/lemon-studio/README.md):" >&2
+        echo "warning: ${1#*/$vendor/} is off the editor template FL Studio Mobile embeds (vendor/lemon-studio/README.md):" >&2
         echo "  make the rest of its change by hand, then run tools/sync-lemon-plugins.sh --save-patch" >&2
     fi
     mv "$1.embed" "$1"
@@ -168,7 +168,7 @@ done
 upstream "$tmp/u"
 cp -r "$tmp/u/$vendor/." "$vendor/"
 if ! git apply --whitespace=nowarn "$patch"; then
-    echo "honeydew.patch does not apply to $commit: port Honeydew's changes by hand (vendor/lemon-studio/README.md)," >&2
+    echo "flm.patch does not apply to $commit: port FL Studio Mobile's changes by hand (vendor/lemon-studio/README.md)," >&2
     echo "then run tools/sync-lemon-plugins.sh --save-patch" >&2
     exit 1
 fi
@@ -177,14 +177,14 @@ sed -i -E "s/^(- Plugins commit: \`)[0-9a-f]{40}(\`.*)$/\1$commit\2/" "$readme"
 git add -N "$vendor"
 git --no-pager diff --stat -- "$vendor"
 if [ -n "$pinned" ] && git -C "$repo" cat-file -e "$pinned^{commit}" 2>/dev/null; then
-    echo "Upstream's manifest changes since $pinned (Honeydew's manifests are its own; carry over what applies):"
+    echo "Upstream's manifest changes since $pinned (FL Studio Mobile's manifests are its own; carry over what applies):"
     git -C "$repo" --no-pager diff "$pinned" "$commit" -- "${sources[@]/%//Cargo.toml}" crates/os-engine/Cargo.toml
     git -C "$repo" --no-pager diff "$pinned" "$commit" -- Cargo.lock | grep -E '^[-+]source = .*nih-plug' | sort -u |
         sed 's/^/nih-plug (vendor\/nih-plug): /' || true
 fi
 for d in "${sources[@]}"; do
     if [ ! -f "$vendor/${d#*/}/Cargo.toml" ]; then
-        echo "New: $vendor/${d#*/} needs Honeydew's manifest (and a path in the root Cargo.toml); upstream's $d/Cargo.toml:"
+        echo "New: $vendor/${d#*/} needs FL Studio Mobile's manifest (and a path in the root Cargo.toml); upstream's $d/Cargo.toml:"
         git -C "$repo" --no-pager show "$commit:$d/Cargo.toml"
     fi
 done

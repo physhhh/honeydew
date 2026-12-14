@@ -32,7 +32,7 @@ use crate::song::{
     DrumKit, Event, KeyboardState, Lane, LaneKind, MetaState, MidiSend, Modulation, ModuleInstance,
     PPQ, Raw, RawChunk, SamplerSlot, SendState, Song, SynthKind, TimeSig,
 };
-use honeydew_audio::dwp::Cstm;
+use flm_audio::dwp::Cstm;
 
 /// The memory every file may use whatever its size.
 pub const BUDGET_BASE: usize = 64 << 20;
@@ -830,8 +830,8 @@ impl Reader {
                             *param = value;
                         }
                         // Half Time's Length moved to a param of its own (GitHub #122).
-                        if type_id == honeydew_audio::half_time::HALF_TIME {
-                            honeydew_audio::half_time::upgrade(&mut module.params, saved);
+                        if type_id == flm_audio::half_time::HALF_TIME {
+                            flm_audio::half_time::upgrade(&mut module.params, saved);
                         }
                     }
                 }
@@ -857,7 +857,7 @@ impl Reader {
                     read.state = state;
                     module.file.plugin = Some(Box::new(read));
                 }
-                // Honeydew's own sidechain (`flm::write`).
+                // FL Studio Mobile's own sidechain (`flm::write`).
                 b"HDSc" => module.sidechain = child.reader().i32().ok(),
                 b"PSTA" if plugin::is_plugin(type_id) => {
                     self.charge(child.payload.len(), &child.path)?;
@@ -884,7 +884,7 @@ impl Reader {
         Ok((instance_id, module))
     }
 
-    /// An `HDPm` (`flm::write`): its position in the chain and its module (Honeydew's own type) with the instance id
+    /// An `HDPm` (`flm::write`): its position in the chain and its module (FL Studio Mobile's own type) with the instance id
     /// from its `RMOd`. `None` for a layout other than 1 or no `RMOd`, which is skipped as an unknown chunk would be.
     fn plugin_module(
         &mut self,
@@ -938,7 +938,7 @@ impl Reader {
                         channel.lanes.push(lane);
                     }
                 }
-                // Honeydew's own MIDI input (`flm::write`); what does not read is All.
+                // FL Studio Mobile's own MIDI input (`flm::write`); what does not read is All.
                 b"HDMi" => {
                     let mut reader = child.reader();
                     let input = &mut channel.file.midi_input;
@@ -947,7 +947,7 @@ impl Reader {
                     let ch = reader.u32_or(0);
                     input.channel = (1..=16).contains(&ch).then(|| ch as u8 - 1);
                 }
-                // Honeydew's own MIDI sends (`flm::write`); a repeated target is ignored.
+                // FL Studio Mobile's own MIDI sends (`flm::write`); a repeated target is ignored.
                 b"HDMs" => {
                     let mut reader = child.reader();
                     let sends = &mut channel.file.midi_sends;
@@ -962,7 +962,7 @@ impl Reader {
                         }
                     }
                 }
-                // Honeydew's own Modulator targets (`flm::write`); a Modulator's repeated target is ignored.
+                // FL Studio Mobile's own Modulator targets (`flm::write`); a Modulator's repeated target is ignored.
                 b"HDMd" => {
                     let mut reader = child.reader();
                     while let (Ok(modulator), Ok(id), Ok(instance_id), Ok(param)) =
@@ -1347,7 +1347,7 @@ fn legacy_reverb_params(params: &mut [f32], legacy: &[f32]) {
     }
 }
 
-/// A sample path a file can hold: a shorthand into the content or user root, or (Honeydew change, #144) an absolute
+/// A sample path a file can hold: a shorthand into the content or user root, or (FL Studio Mobile change, #144) an absolute
 /// path, a library folder's file, which reads only while its folder is added
 /// ([`crate::project_files::ProjectFiles::resolve`]).
 pub(super) fn writable(path: &ContentPath) -> bool {

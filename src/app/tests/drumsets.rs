@@ -4,8 +4,8 @@
 use std::path::Path;
 
 use eframe::egui::{Event, Id};
-use honeydew_audio::builtin_drums::KITS;
-use honeydew_audio::device::AudioRenderer;
+use flm_audio::builtin_drums::KITS;
+use flm_audio::device::AudioRenderer;
 
 use super::rack_wiring::picker_row;
 use super::*;

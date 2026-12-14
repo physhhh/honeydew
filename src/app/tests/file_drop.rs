@@ -90,7 +90,7 @@ fn dropped_audio_files_become_clips_on_the_audio_track_or_new_channels_one_undo_
     assert!(rig.app.song.channels[1].lanes[0].clips.is_empty());
 }
 
-/// #167 (a Honeydew change): Tesla's Convert to score makes a new clip at the playhead, on the selected channel when it
+/// #167 (a FL Studio Mobile change): Tesla's Convert to score makes a new clip at the playhead, on the selected channel when it
 /// has a notes track, else on the first channel after it with one, else on a new MiniSynth channel; the clip is current,
 /// its loop fitted to the notes, one undo step a send.
 #[test]

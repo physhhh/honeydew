@@ -35,7 +35,7 @@ pub struct InputRing {
     peaks_done: AtomicU64,
     /// The stream filling the ring has failed: it fills no more.
     failed: AtomicBool,
-    /// Honeydew change (#129): the recording's input gain, linear, as f32 bits; every sample pushed is scaled by it.
+    /// FL Studio Mobile change (#129): the recording's input gain, linear, as f32 bits; every sample pushed is scaled by it.
     gain: AtomicU32,
 }
 

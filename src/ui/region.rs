@@ -103,7 +103,7 @@ pub enum RegionOp {
     FadeOut,
     /// The playlist's own last item (#80): the range's song section, in its dialog ([`crate::ui::sections`]).
     Section,
-    /// A Honeydew addition (#162, #206): the audio clip editor's key of the range, on a page of its own.
+    /// A FL Studio Mobile addition (#162, #206): the audio clip editor's key of the range, on a page of its own.
     DetectKey,
 }
 
@@ -151,7 +151,7 @@ pub fn items(
 
 /// The audio clip editor's region menu for `range` with the playhead at tick `playhead`: column 0 `Deselect`, `Insert
 /// silence`, `Duplicate`, `Copy to playhead`, `Move to playhead`, `Clear`, `Delete space`, `Trim selection`; column 1
-/// `Normalize`, `Fade In`, `Fade Out`, `Detect key` (a Honeydew addition, #162, #206). The playhead items are enabled as in
+/// `Normalize`, `Fade In`, `Fade Out`, `Detect key` (a FL Studio Mobile addition, #162, #206). The playhead items are enabled as in
 /// [`items`].
 pub fn audio_items(range: TimeRange, playhead: Option<f64>) -> Vec<PopupItem<RegionOp>> {
     use RegionOp::*;

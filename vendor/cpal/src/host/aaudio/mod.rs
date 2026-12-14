@@ -283,7 +283,7 @@ fn configure_for_device(
     };
     builder = builder.sample_rate(config.sample_rate as i32);
 
-    // Honeydew (vendored change): the low-latency performance mode is a run-time choice ([`set_low_latency`]), not
+    // FL Studio Mobile (vendored change): the low-latency performance mode is a run-time choice ([`set_low_latency`]), not
     // the `realtime` feature's. Without it a stream opens as cpal 0.16 opened it: a fixed size only sets the capacity,
     // and AAudio's normal mode picks the callback size.
     let low_latency = low_latency();
@@ -311,18 +311,18 @@ fn configure_for_device(
     builder
 }
 
-/// Honeydew (vendored addition): whether the next streams open in AAudio's low-latency performance mode. Upstream's
+/// FL Studio Mobile (vendored addition): whether the next streams open in AAudio's low-latency performance mode. Upstream's
 /// `realtime` feature decided it, so it starts as that says.
 static LOW_LATENCY: std::sync::atomic::AtomicBool =
     std::sync::atomic::AtomicBool::new(cfg!(feature = "realtime"));
 
-/// Honeydew (vendored addition): the streams opened from now on use AAudio's low-latency performance mode (`true`) or
+/// FL Studio Mobile (vendored addition): the streams opened from now on use AAudio's low-latency performance mode (`true`) or
 /// its normal one. Streams already open keep theirs.
 pub fn set_low_latency(on: bool) {
     LOW_LATENCY.store(on, Ordering::Relaxed);
 }
 
-/// Honeydew (vendored addition): the mode [`set_low_latency`] chose.
+/// FL Studio Mobile (vendored addition): the mode [`set_low_latency`] chose.
 pub fn low_latency() -> bool {
     LOW_LATENCY.load(Ordering::Relaxed)
 }
@@ -349,7 +349,7 @@ where
     let error_callback_for_xrun = error_callback.clone();
     let last_xrun_count = Arc::new(AtomicI32::new(0));
 
-    // Honeydew (vendored change): only a stream asked for the low-latency mode checks it got it.
+    // FL Studio Mobile (vendored change): only a stream asked for the low-latency mode checks it got it.
     #[cfg(feature = "realtime")]
     let mut rt_checked = !low_latency();
     #[cfg(feature = "realtime")]
@@ -447,7 +447,7 @@ where
     let error_callback_for_xrun = error_callback.clone();
     let last_xrun_count = Arc::new(AtomicI32::new(0));
 
-    // Honeydew (vendored change): only a stream asked for the low-latency mode checks it got it.
+    // FL Studio Mobile (vendored change): only a stream asked for the low-latency mode checks it got it.
     #[cfg(feature = "realtime")]
     let mut rt_checked = !low_latency();
     #[cfg(feature = "realtime")]

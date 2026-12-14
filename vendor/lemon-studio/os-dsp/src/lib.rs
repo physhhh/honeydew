@@ -32,7 +32,7 @@ pub mod pitch;
 pub mod resample;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod stretch;
-// Honeydew (vendored addition): Signalsmith Stretch is C++, which the browser build cannot compile; a plain resampler
+// FL Studio Mobile (vendored addition): Signalsmith Stretch is C++, which the browser build cannot compile; a plain resampler
 // stands in for it there.
 #[cfg(target_arch = "wasm32")]
 #[path = "stretch_web.rs"]

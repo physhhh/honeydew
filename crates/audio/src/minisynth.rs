@@ -625,7 +625,7 @@ pub struct MiniSynth {
     voices: [Voice; VOICES],
     /// Note-on count, for the voices' start order.
     serial: u64,
-    /// The previously pressed key: every note-on glides from it (none after reset). Honeydew change (#201): a slide
+    /// The previously pressed key: every note-on glides from it (none after reset). FL Studio Mobile change (#201): a slide
     /// moves it to the highest held key plus the slide pitch, so the next note glides on from where the slide left it.
     last_key: Option<f32>,
     /// Each held key's velocity, or [`NOT_HELD`]: LEAD's legato and note-off fall back on held keys.
@@ -827,7 +827,7 @@ impl MiniSynth {
         self.serial += 1;
         let (attack, filter_attack) = (attack_rate(self.params[22]), attack_rate(self.params[13]));
         let voice = &mut self.voices[index];
-        // Honeydew change (#143): every new note clears the slide offsets, a busy voice's too (MONO's, a LEAD legato,
+        // FL Studio Mobile change (#143): every new note clears the slide offsets, a busy voice's too (MONO's, a LEAD legato,
         // a stolen one), so it starts at its own pitch. They used to clear only on an idle voice.
         let slide_pitch = voice.slide[0];
         voice.slide = [0.0; 3];

@@ -3,8 +3,8 @@
 //! steps computed as a menu writes them (the f32 quotient) and as the f64 quotient rounded to f32.
 
 use super::*;
-use honeydew_audio::three_osc::arp::chord_value;
-use honeydew_audio::{dw_sampler, gmsynth, minisynth, sample_edit, slicer, supersaw, three_osc};
+use flm_audio::three_osc::arp::chord_value;
+use flm_audio::{dw_sampler, gmsynth, minisynth, sample_edit, slicer, supersaw, three_osc};
 
 fn sweep(m: u32) -> Vec<f32> {
     let halves = 2 * m;
@@ -66,6 +66,17 @@ const SELECTORS: &[(u16, &[usize], u32, Law)] = &[
     (2, &[32, 46, 48, 53, 55, 60, 62], 9, trunc::<9>),
     (2, &[35], 4, trunc::<4>),
     // SuperSaw.
+    // Vital.
+    (1010, &[4], 6, round::<6>),
+    (1010, &[10], 5, round::<5>),
+    // The morph menu and the matrix's sources and destinations: rounded to the nearest item.
+    (1010, &[23], 10, round::<10>),
+    (1010, &[25, 28, 31], 4, round::<4>),
+    (1010, &[26, 29, 32], 21, round::<21>),
+    (1010, &[34], 7, round::<7>),
+    (1010, &[35], 5, round::<5>),
+    (1010, &[37], 10, round::<10>),
+    (1010, &[43], 5, round::<5>),
     (23, &[4, 37], 11, count::<11>),
     (23, &[10], 1, |v| usize::from(v > 0.5)),
     (23, &[39], 3, half_up::<3>),

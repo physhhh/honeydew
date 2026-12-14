@@ -1,8 +1,8 @@
-# Honeydew's own (vendor/lemon-studio/README.md): rfd's file dialog for Lemon Studio's plugin editors, whose manifests
-# name it `rfd`. Where Honeydew answers (Android, iOS, the browser), its own picker opens the file.
+# FL Studio Mobile's own (vendor/lemon-studio/README.md): rfd's file dialog for Lemon Studio's plugin editors, whose manifests
+# name it `rfd`. Where FL Studio Mobile answers (Android, iOS, the browser), its own picker opens the file.
 [package]
 name = "host-rfd"
-description = "rfd's FileDialog for Lemon Studio's plugin editors built into Honeydew: the host's own picker where it answers"
+description = "rfd's FileDialog for Lemon Studio's plugin editors built into FL Studio Mobile: the host's own picker where it answers"
 version = "0.0.1"
 edition = "2024"
 license = "GPL-3.0-or-later"

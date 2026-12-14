@@ -13,7 +13,7 @@
 use std::mem::discriminant;
 
 use eframe::egui::{self};
-use honeydew_audio::device::OutputSnapshot;
+use flm_audio::device::OutputSnapshot;
 
 use crate::audio_link::AudioLink;
 use crate::project_files::ProjectFiles;
@@ -864,7 +864,7 @@ pub fn busy_abort(ctx: &egui::Context, cx: &UiCtx, title: &str) -> bool {
     busy_screen(ctx, cx, title, true)
 }
 
-/// Over a [`busy`] screen titled `title` (Honeydew change, #198): a progress bar, `done` (0 to 1) of it filled, 0.5 U
+/// Over a [`busy`] screen titled `title` (FL Studio Mobile change, #198): a progress bar, `done` (0 to 1) of it filled, 0.5 U
 /// under the title, `caption` (dim, FontSize 8) under it, and [`busy_abort`]'s X. Returns whether the X was clicked.
 pub fn busy_progress(
     ctx: &egui::Context,

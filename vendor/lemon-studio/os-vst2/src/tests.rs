@@ -372,7 +372,7 @@ fn a_change_of_outputs_and_latency_is_taken_on_idle() {
     assert_eq!((l[0], r[0]), (0.5, 0.5));
 }
 
-// Honeydew (vendored addition), issue #33: a plugin that announced its latency whenever it resumed was suspended and
+// FL Studio Mobile (vendored addition), issue #33: a plugin that announced its latency whenever it resumed was suspended and
 // resumed again on every tick, switching between offline and online for good.
 #[test]
 fn a_latency_change_alone_is_read_without_suspending_the_plugin() {

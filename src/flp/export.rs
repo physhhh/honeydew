@@ -10,7 +10,7 @@
 //!   for each pad it plays, its hits at C5. Any other instrument becomes a Sampler of one note of it, rendered.
 //! - Each effect goes into its insert's slots ([`mixer`]): FL's own effect where it has one like it ([`EFFECTS`]), the
 //!   Equalizer with its bands ([`eq_bands`]), Lemon Reverb and Lemon Limiter as Fruity Reeverb 2 and Fruity Limiter
-//!   with their settings (`honeydew_audio::lemon`), the others at FL's default settings; a third-party plugin effect in
+//!   with their settings (`flm_audio::lemon`), the others at FL's default settings; a third-party plugin effect in
 //!   FL's plugin wrapper. The master's effects go into the master's slots.
 //! - Each clip of a notes or drum lane is a pattern of its plays over its visible length (loops unrolled), placed in
 //!   the playlist at its start, muted as it is, one playlist track per lane.
@@ -27,11 +27,11 @@
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
-use honeydew_audio::dw_sampler::pitch_shift;
-use honeydew_audio::dwp::{Cstm, Zone};
-use honeydew_audio::sample::SampleData;
-use honeydew_audio::stream::Pcm;
-use honeydew_audio::wav_writer::float32_wav;
+use flm_audio::dw_sampler::pitch_shift;
+use flm_audio::dwp::{Cstm, Zone};
+use flm_audio::sample::SampleData;
+use flm_audio::stream::Pcm;
+use flm_audio::wav_writer::float32_wav;
 
 use super::mixer::{self, Band, HIGH_SHELF, LOW_SHELF, PEAKING, Slot, Track};
 use super::{Chunk, ChunkBody, Event, FlpFile, Header, Tag, Value, id};
@@ -45,7 +45,7 @@ use crate::song::{
     Channel, ChannelKind, ChannelParams, Event as SongEvent, Lane, LaneKind, ModuleInstance, PPQ,
     SamplerSlot, Song,
 };
-use honeydew_audio::lemon;
+use flm_audio::lemon;
 
 /// The version written (FL 26 opens it without a warning) and its build.
 const VERSION: &str = "26.1.7.5653";
@@ -106,7 +106,7 @@ enum Sound {
 /// `os-flp` (GPL-3.0-or-later).
 const AUDIO_CLIP_215: &str = "8c0000000000000001000000ffffffff3c0000000000803f0000803f0000803f0000803f0000803f000000000300000000000000000400003000000000000100a7050000000000000001000000000000000000010000000000000000010000000000000000000000000000000000000002000000feffffffffffffff000000000000000000000000000000000000f03f0000000000000000ffffffff01010000000000000000e03f";
 
-/// Honeydew's effects and FL's own effect like each, by type id.
+/// FL Studio Mobile's effects and FL's own effect like each, by type id.
 const EFFECTS: &[(&[u16], &str)] = &[
     (&[3, 7, 30], "Fruity Parametric EQ 2"),
     (&[12, 32, 35, lemon::REVERB], "Fruity Reeverb 2"),
@@ -796,7 +796,7 @@ fn wav_len(wav: &[u8]) -> Option<(u32, usize)> {
     let align = u16::from_le_bytes(wav.get(32..34)?.try_into().ok()?);
     let data = wav
         .len()
-        .checked_sub(honeydew_audio::wav_writer::HEADER_LEN)?;
+        .checked_sub(flm_audio::wav_writer::HEADER_LEN)?;
     (rate > 0 && align > 0).then(|| (rate, data / usize::from(align)))
 }
 

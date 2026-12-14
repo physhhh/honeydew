@@ -1,7 +1,7 @@
-//! Lemon Reverb and Lemon Limiter (`honeydew_audio::lemon`), UIHeight 7 U: Honeydew's own panels, a tab strip over a
+//! Lemon Reverb and Lemon Limiter (`flm_audio::lemon`), UIHeight 7 U: FL Studio Mobile's own panels, a tab strip over a
 //! page of knobs or sliders.
 
-use honeydew_audio::lemon::{self, dynamics as d, reverb as r};
+use flm_audio::lemon::{self, dynamics as d, reverb as r};
 
 use crate::panels::build::*;
 

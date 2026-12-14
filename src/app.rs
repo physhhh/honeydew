@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use eframe::egui;
-use honeydew_audio::device::{AudioCommand, OutputSnapshot};
+use flm_audio::device::{AudioCommand, OutputSnapshot};
 
 use crate::audio_engine::LiveInput;
 use crate::audio_link::{AudioLink, AudioSink, Handover, buffer_mode, open_device_with_mode};
@@ -140,7 +140,7 @@ fn audio_gesture(input: &egui::InputState, on_release: bool) -> bool {
     }
 }
 
-pub struct HoneydewApp {
+pub struct FlmApp {
     /// The SETTINGS values: the theme, UI scale, keyboard labels and meters follow them.
     settings: Settings,
     /// What `storage` holds: the settings as last saved.
@@ -301,7 +301,7 @@ pub struct HoneydewApp {
     sounds: Option<crate::content::install::Job>,
 }
 
-impl Default for HoneydewApp {
+impl Default for FlmApp {
     fn default() -> Self {
         Self {
             settings: Settings::default(),
@@ -389,7 +389,7 @@ impl Default for HoneydewApp {
     }
 }
 
-impl HoneydewApp {
+impl FlmApp {
     fn mcp_status(&self) -> &'static str {
         #[cfg(desktop)]
         {
@@ -416,7 +416,7 @@ impl HoneydewApp {
         // Samples past the memory limit stream from the user and content folders (not in tests' rigs).
         let disk = sample_cache::disk_locator(&app.files);
         app.audio.samples.set_disk(disk);
-        // The library folders (Honeydew change, #144), before the last song reads its samples.
+        // The library folders (FL Studio Mobile change, #144), before the last song reads its samples.
         let (user, added) = (app.files.user_dir(), &app.settings.library_folders);
         crate::ui::main_menu::library::set_library_folders(user, added);
         #[cfg(target_os = "android")]
@@ -506,7 +506,7 @@ impl HoneydewApp {
     /// The loading screen's title at start ([`Self::begin_start`]).
     const STARTING: &str = "Loading...";
 
-    /// Honeydew change (#187): the start shows [`Self::STARTING`]'s loading screen at once, and opens the last song
+    /// FL Studio Mobile change (#187): the start shows [`Self::STARTING`]'s loading screen at once, and opens the last song
     /// behind it ([`Self::start_up`]) instead of before its first frame, which froze on a big song. `fresh`: a first
     /// start, which What's New knows.
     fn begin_start(&mut self, fresh: bool) {
@@ -1798,7 +1798,7 @@ impl HoneydewApp {
             };
             if let Some((lines, choices)) = failed {
                 self.input_failed = true;
-                // A calibration says where to allow the microphone too (Honeydew change, #129: phones calibrate).
+                // A calibration says where to allow the microphone too (FL Studio Mobile change, #129: phones calibrate).
                 if (armed || calibrating && mic == Mic::Denied) && !cfg!(target_arch = "wasm32") {
                     self.navigate(Nav::Open(Overlay::Message {
                         tag: INPUT_TAG,
@@ -1810,7 +1810,7 @@ impl HoneydewApp {
             }
         }
         let ring = self.input.ring().cloned();
-        // Honeydew change (#129): `Input gain` scales the input before monitoring, recording and `Calibrate` hear it.
+        // FL Studio Mobile change (#129): `Input gain` scales the input before monitoring, recording and `Calibrate` hear it.
         if let Some(ring) = &ring {
             ring.set_gain(10f32.powf(self.settings.input_gain_db / 20.0));
         }
@@ -2059,7 +2059,7 @@ fn setup_context(ctx: &egui::Context) {
     ctx.options_mut(|o| o.zoom_with_keyboard = false);
 }
 
-impl eframe::App for HoneydewApp {
+impl eframe::App for FlmApp {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         #[cfg(target_os = "android")]
         crate::android_text::begin_frame(ctx);
@@ -2132,7 +2132,7 @@ impl eframe::App for HoneydewApp {
     }
 }
 
-impl HoneydewApp {
+impl FlmApp {
     /// [`eframe::App::on_exit`].
     fn exit(&mut self) {
         // What the recent state has not taken yet, written before the app goes (#72).
@@ -2193,7 +2193,7 @@ impl HoneydewApp {
         }
         // An output that a report ended (a device gone, Android's headphones in or out, a sample-rate change:
         // `device::stops`) reopens by itself, the transport kept, and its input after it (`open_input`); a reopen that
-        // fails tries again a second later (Honeydew change). The web starts audio only from a gesture.
+        // fails tries again a second later (FL Studio Mobile change). The web starts audio only from a gesture.
         let failed = snapshot.as_ref().is_some_and(|s| s.stream_failed);
         let retries = failed && !cfg!(target_arch = "wasm32");
         let rerouted = retries && self.now >= self.reopen_at;
@@ -2970,7 +2970,7 @@ impl HoneydewApp {
     /// Android's Back (#72): a key before Android 13, the activity's back callback since
     /// ([`crate::android::take_back`]; its key event then is no second press). With a message, popup or panel open it is Escape, which closes the topmost;
     /// an Escape nothing takes closes the topmost overlay at the frame's end. With none open it asks [`exit_question`]
-    /// (Honeydew change, #147: #72 sent the app to the background), whose
+    /// (FL Studio Mobile change, #147: #72 sent the app to the background), whose
     /// `Exit` quits as the window's close does ([`Self::quit`]). Tests stand in for Android. Before anything reads the
     /// keys.
     fn back(&mut self, ctx: &egui::Context) {
@@ -3075,7 +3075,7 @@ mod tests {
     #[cfg(not(target_arch = "wasm32"))]
     mod songs_audio;
 
-    impl HoneydewApp {
+    impl FlmApp {
         /// A Drums channel as the model makes it (the default kit, no picker open), added at the end and selected:
         /// The fixture of tests not about the add-channel flow (that is [`Self::add_channel`]).
         fn add_default_drums(&mut self, tick: u64) {
@@ -3101,7 +3101,7 @@ mod tests {
     /// a [`Recorder`] for the audio output.
     struct Rig {
         ctx: egui::Context,
-        app: HoneydewApp,
+        app: FlmApp,
         rec: Recorder,
         time: f64,
         /// How often the app tried to open the audio output.
@@ -3195,9 +3195,9 @@ mod tests {
             let files = without_factory(ProjectFiles::with_provider(Box::new(MemFiles::default())));
             let mut rig = Self {
                 ctx: egui::Context::default(),
-                app: HoneydewApp {
+                app: FlmApp {
                     files,
-                    ..HoneydewApp::default()
+                    ..FlmApp::default()
                 },
                 rec: Recorder::default(),
                 time: 0.0,
@@ -3351,7 +3351,7 @@ mod tests {
         }
 
         /// Applies undo while a modal message, dialog or popup shows, then advances a frame. Ctrl+Z waits under
-        /// A modal, but [`HoneydewApp::step`] can receive undo from other callers.
+        /// A modal, but [`FlmApp::step`] can receive undo from other callers.
         fn undo_under_modal(&mut self) {
             let ctx = self.ctx.clone();
             self.app.step(&ctx, Step::Undo, 0);
@@ -3398,7 +3398,7 @@ mod tests {
     fn a_live_key_on_a_selected_notes_lane_takes_the_notes_lane_path() {
         use crate::audio_engine::SongAudioEngine;
         use crate::ui::clips::ClipRef;
-        use honeydew_audio::device::AudioRenderer;
+        use flm_audio::device::AudioRenderer;
         let mut rig = Rig::new();
         rig.app.add_default_drums(0);
         let channel = &mut rig.app.song.channels[1];
@@ -3449,7 +3449,7 @@ mod tests {
     fn a_rebuild_sends_the_current_lane_again() {
         use crate::audio_engine::SongAudioEngine;
         use crate::ui::clips::ClipRef;
-        use honeydew_audio::device::AudioRenderer;
+        use flm_audio::device::AudioRenderer;
         let mut rig = Rig::new();
         rig.app.add_default_drums(0);
         let channel = &mut rig.app.song.channels[1];
@@ -3609,7 +3609,7 @@ mod tests {
         assert_eq!(rig.take(), ["Reopen 2", "Stop"]);
     }
 
-    /// Honeydew change: a stream that a report ended (a device gone, a sample-rate change: `device::stops`) reopens by
+    /// FL Studio Mobile change: a stream that a report ended (a device gone, a sample-rate change: `device::stops`) reopens by
     /// itself on the next frame, with no click, the transport kept.
     #[test]
     fn a_stream_a_report_ended_reopens_by_itself_on_the_next_frame() {
@@ -4360,7 +4360,7 @@ mod tests {
 
     #[test]
     fn an_edit_while_stopped_keeps_the_playhead_and_play_starts_there() {
-        use honeydew_audio::device::AudioRenderer;
+        use flm_audio::device::AudioRenderer;
         // Stopped at bar 3, in a four-bar song (bar 3 is past a shorter one's end, where Play wraps).
         const BAR_3: u64 = 2 * 4 * 128;
         let mut rig = Rig::with_synth();
@@ -4686,7 +4686,7 @@ mod tests {
     fn an_app_made_with_a_song_counts_it_as_saved() {
         let mut song = Song::default();
         song.add_channel(ChannelKind::Drums);
-        let mut app = HoneydewApp::with_song(song.clone());
+        let mut app = FlmApp::with_song(song.clone());
         // New and Open replace it without asking about unsaved changes.
         assert!(!app.files.modified());
         // An undo goes back to it, not to an empty song.
@@ -4898,7 +4898,7 @@ mod tests {
             r#"{"theme": 6, "showHardwareMeters": false}"#.into(),
         );
         let mut rig = Rig::new();
-        rig.app = HoneydewApp::with_storage(Some(Box::new(spy.clone())));
+        rig.app = FlmApp::with_storage(Some(Box::new(spy.clone())));
         assert!(rig.background_is(6));
         assert!(!rig.texts().contains(&"CPU".to_owned()));
         // Loading is not a change: nothing is written back.
@@ -5592,7 +5592,7 @@ mod tests {
 
     #[test]
     fn the_app_starts_with_a_song_created_now() {
-        let app = HoneydewApp::with_storage(None);
+        let app = FlmApp::with_storage(None);
         let created = &app.song.file.meta.created;
         assert!(
             crate::ui::main_menu::meta_secs(created).is_some(),

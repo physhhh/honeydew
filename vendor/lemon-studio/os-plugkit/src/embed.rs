@@ -1,7 +1,7 @@
-// Copyright (C) 2026 The Honeydew contributors
+// Copyright (C) 2026 The FL Studio Mobile contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Honeydew (vendored addition): a Lemon plugin editor drawn into Honeydew's own window, on every platform. This is
+//! FL Studio Mobile (vendored addition): a Lemon plugin editor drawn into FL Studio Mobile's own window, on every platform. This is
 //! the editor window API of `x11` and `mac` (the plugins' `gui`) over a frame and an input queue that the host keeps:
 //! the editor paints into [`frame`], and the host hands it input with [`input`] and runs it with [`pump`].
 //!
@@ -506,7 +506,7 @@ pub fn take_saved() -> Vec<(std::path::PathBuf, Vec<u8>)> {
     SAVED.with_borrow_mut(std::mem::take)
 }
 
-/// Issue #113: a knob's "Create automation clip" picked in this thread's editors since the last call, which Honeydew
+/// Issue #113: a knob's "Create automation clip" picked in this thread's editors since the last call, which FL Studio Mobile
 /// answers although no editor joins its strip (`os_hostlink`'s `Automate`): the editor and the parameter's index in the
 /// plugin's list.
 pub fn take_automate() -> Vec<(Parent, usize)> {
@@ -515,13 +515,13 @@ pub fn take_automate() -> Vec<(Parent, usize)> {
 }
 
 /// Issue #117: the files this thread's editors sent to the playlist since the last call (Tesla's `Send to arranger as
-/// audio clip`), which Honeydew answers although no editor joins its strip (`os_hostlink`'s `Audio`), oldest first.
+/// audio clip`), which FL Studio Mobile answers although no editor joins its strip (`os_hostlink`'s `Audio`), oldest first.
 pub fn take_sent() -> Vec<std::path::PathBuf> {
     os_hostlink::take_sent().into_iter().map(Into::into).collect()
 }
 
 /// Issue #167: the notes this thread's editors sent since the last call (Tesla's `Convert to score and dump to piano
-/// roll`), which Honeydew answers although no editor joins its strip (`os_hostlink`'s `Notes`): one list a send, oldest
+/// roll`), which FL Studio Mobile answers although no editor joins its strip (`os_hostlink`'s `Notes`): one list a send, oldest
 /// first, each note's start and end in beats from where the notes go.
 pub fn take_scored() -> Vec<Vec<NoteOut>> {
     os_hostlink::take_scored()

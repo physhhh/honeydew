@@ -1554,6 +1554,88 @@ dependencies = [
 ]
 
 [[package]]
+name = "flm"
+version = "0.5.6"
+dependencies = [
+ "android-activity",
+ "block2 0.5.1",
+ "citrus",
+ "crc32fast",
+ "eframe",
+ "flm-audio",
+ "getrandom 0.3.4",
+ "jni 0.21.1",
+ "lemon-3x-osc",
+ "lemon-balance",
+ "lemon-chorus",
+ "lemon-delay",
+ "lemon-drum-sampler",
+ "lemon-fast-distortion",
+ "lemon-filter",
+ "lemon-flanger",
+ "lemon-formula-controller",
+ "lemon-parametric-eq-2",
+ "lemon-peak-controller",
+ "lemon-phaser",
+ "lemon-sampler",
+ "lemon-slicer",
+ "lemon-soft-clipper",
+ "lemon-stereo-enhancer",
+ "lemon-stereo-shaper",
+ "lemon-transient-processor",
+ "lemon-vocoder",
+ "libc",
+ "midir",
+ "miniz_oxide 0.9.1",
+ "objc2 0.5.3",
+ "objc2 0.6.5",
+ "objc2-app-kit 0.3.2",
+ "objc2-foundation 0.2.2",
+ "objc2-foundation 0.3.2",
+ "objc2-ui-kit",
+ "os-clap",
+ "os-engine",
+ "os-host",
+ "os-plugkit",
+ "os-theme",
+ "os-ui",
+ "os-vst2",
+ "os-vst3",
+ "png 0.18.1",
+ "pollster",
+ "press",
+ "pulp-filter",
+ "rayon",
+ "rfd",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tesla",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
+ "webbrowser",
+ "wgpu",
+ "windows-sys 0.61.2",
+ "x11rb",
+]
+
+[[package]]
+name = "flm-audio"
+version = "0.1.0"
+dependencies = [
+ "cpal",
+ "crossbeam-channel",
+ "ogg",
+ "os-engine",
+ "rusty_mp3",
+ "serde_json",
+ "signalsmith-stretch",
+ "symphonia 0.5.5",
+ "zvidlib-vorbis-encoder",
+]
+
+[[package]]
 name = "foldhash"
 version = "0.1.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1943,87 +2025,6 @@ name = "hexf-parse"
 version = "0.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "dfa686283ad6dd069f105e5ab091b04c62850d3e4cf5d67debad1933f55023df"
-
-[[package]]
-name = "honeydew"
-version = "0.5.6"
-dependencies = [
- "android-activity",
- "block2 0.5.1",
- "citrus",
- "crc32fast",
- "eframe",
- "getrandom 0.3.4",
- "honeydew-audio",
- "jni 0.21.1",
- "lemon-3x-osc",
- "lemon-balance",
- "lemon-chorus",
- "lemon-delay",
- "lemon-drum-sampler",
- "lemon-fast-distortion",
- "lemon-filter",
- "lemon-flanger",
- "lemon-formula-controller",
- "lemon-parametric-eq-2",
- "lemon-peak-controller",
- "lemon-phaser",
- "lemon-sampler",
- "lemon-slicer",
- "lemon-soft-clipper",
- "lemon-stereo-enhancer",
- "lemon-stereo-shaper",
- "lemon-transient-processor",
- "lemon-vocoder",
- "libc",
- "midir",
- "miniz_oxide 0.9.1",
- "objc2 0.5.3",
- "objc2 0.6.5",
- "objc2-app-kit 0.3.2",
- "objc2-foundation 0.2.2",
- "objc2-foundation 0.3.2",
- "objc2-ui-kit",
- "os-clap",
- "os-engine",
- "os-host",
- "os-plugkit",
- "os-theme",
- "os-ui",
- "os-vst2",
- "os-vst3",
- "png 0.18.1",
- "pollster",
- "press",
- "pulp-filter",
- "rayon",
- "rfd",
- "serde",
- "serde_json",
- "sha2",
- "tesla",
- "wasm-bindgen",
- "wasm-bindgen-futures",
- "web-sys",
- "webbrowser",
- "wgpu",
- "windows-sys 0.61.2",
- "x11rb",
-]
-
-[[package]]
-name = "honeydew-audio"
-version = "0.1.0"
-dependencies = [
- "cpal",
- "crossbeam-channel",
- "ogg",
- "os-engine",
- "rusty_mp3",
- "signalsmith-stretch",
- "symphonia 0.5.5",
- "zvidlib-vorbis-encoder",
-]
 
 [[package]]
 name = "host-rfd"

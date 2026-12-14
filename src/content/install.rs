@@ -3,7 +3,7 @@
 //!
 //! - **Sync.** [`sync`] makes the folder hold what a source library's index lists, and nothing else: `index.json`,
 //!   `CREDITS.txt` and every part. The source is a content folder (beside a full download, or one picked) or a sounds
-//!   ZIP (`honeydew-<tag>-sounds.zip`, `content/` at its top). Only what is new or changed is copied, by its size and
+//!   ZIP (`flm-<tag>-sounds.zip`, `content/` at its top). Only what is new or changed is copied, by its size and
 //!   CRC-32 (a ZIP's central directory's, a folder's computed) against the folder's [`MANIFEST`]; the folder is the
 //!   app's, so every other file in it is removed. It never installs an older release over a newer one ([`older`]).
 //! - **Safe to stop.** Each file is written to a temp file and renamed into place: the parts first, then the index,
@@ -58,7 +58,7 @@ pub fn dir() -> Option<PathBuf> {
     Some(crate::ui::main_menu::app_data_dir()?.join(folder))
 }
 
-/// A Honeydew change (#190): removes the installed library ([`dir`]) for good, unless a sync or download is writing it; nothing to
+/// A FL Studio Mobile change (#190): removes the installed library ([`dir`]) for good, unless a sync or download is writing it; nothing to
 /// remove is no error. A song that plays its sounds finds them missing from then on.
 pub fn remove() -> io::Result<()> {
     let _one = match ONE.try_lock() {

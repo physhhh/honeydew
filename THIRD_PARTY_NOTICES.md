@@ -2,17 +2,17 @@
 
 This app includes the third-party software below, each under its own license.
 
-The Honeydew logo (`assets/branding/`) is a derivative of "Melon" by afitrose, licensed as Free for commercial use WITH
+The FL Studio Mobile logo (`assets/branding/`) is a derivative of "Melon" by afitrose, licensed as Free for commercial use WITH
 ATTRIBUTION; see [`assets/branding/README.md`](assets/branding/README.md).
 
 ## Lemon Studio `os-flp` (FL Studio project files)
 
 - Source: Lemon Studio by ItsAlphaNeon (<https://github.com/ItsAlphaNeon/Lemon-Studio>), `crates/os-flp`.
 - Copyright (C) 2026 ItsAlphaNeon.
-- License: GPL-3.0-or-later, the same license as Honeydew ([`LICENSE`](LICENSE)).
+- License: GPL-3.0-or-later, the same license as FL Studio Mobile ([`LICENSE`](LICENSE)).
 - Modified: the FLP container and event layer (`container.rs`, `event.rs`, `check.rs`, `error.rs`) lives in `src/flp/`,
   each file keeping its copyright and SPDX header and noting the change: `thiserror` derives replaced by plain
-  `Display` impls, module paths moved. Honeydew's own mapping (`src/flp/import.rs`, `src/flp/export.rs`) follows the
+  `Display` impls, module paths moved. FL Studio Mobile's own mapping (`src/flp/import.rs`, `src/flp/export.rs`) follows the
   layout of Lemon Studio's project writer (event order, playlist and track record templates, the audio clip
   channel's sample settings, a new channel's key zone). `src/flp/mixer.rs` ports its new-mixer writer and Fruity
   Parametric EQ 2's saved state image (from `plugins/lemon-parametric-eq-2`), keeping the copyright and SPDX header.
@@ -351,11 +351,11 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
   `os-engine`, `os-app` and `os-flp` (the plugin search and scanner, `src/plugins/scan.rs`; the X11 editor window,
   `src/plugins/window.rs`; FL Studio's plugin wrapper state, `src/flp/wrapper.rs`).
 - Copyright (C) 2026 ItsAlphaNeon.
-- License: GPL-3.0-or-later, the license of Honeydew itself ([`LICENSE`](LICENSE)); every file keeps its copyright and
+- License: GPL-3.0-or-later, the license of FL Studio Mobile itself ([`LICENSE`](LICENSE)); every file keeps its copyright and
   SPDX header.
 - Modified: a copy lives in `vendor/lemon-studio`, whose `README.md` lists each change from upstream (the engine types
   reduced to what the hosts use; a MIDI hook for pitch bend, channel pressure and CCs, marked
-  `Honeydew (vendored addition)`). The ported app files start with a `Modified for Honeydew` line.
+  `FL Studio Mobile (vendored addition)`). The ported app files start with a `Modified for FL Studio Mobile` line.
 
 ## Lemon Studio's reverb and limiter (Lemon Reverb and Lemon Limiter)
 
@@ -364,10 +364,59 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
   dynamics and their siblings), and the knob names and value texts of `plugins/lemon-reverb` and `plugins/lemon-limiter`
   (`src/params/lemon.rs`).
 - Copyright (C) 2026 ItsAlphaNeon.
-- License: GPL-3.0-or-later, the license of Honeydew itself ([`LICENSE`](LICENSE)); every file keeps its copyright and
+- License: GPL-3.0-or-later, the license of FL Studio Mobile itself ([`LICENSE`](LICENSE)); every file keeps its copyright and
   SPDX header.
 - Modified: none in `vendor/lemon-studio/os-engine/src/effects/`, a copy of upstream's files
-  (`tools/sync-lemon-effects.sh` updates them). `src/params/lemon.rs` starts with a `Modified for Honeydew` line.
+  (`tools/sync-lemon-effects.sh` updates them). `src/params/lemon.rs` starts with a `Modified for FL Studio Mobile` line.
+
+## Vital (the wavetable synth engine, ported into `crates/audio/src/vital/`)
+
+- Source: Vital by Matt Tytel (<https://github.com/mtytel/vital>), the engine under `src/synthesis/` and the FFT in
+  `src/common/fourier_transform.h`.
+- Copyright 2013-2019 Matt Tytel.
+- License: GPL-3.0, the same license as this app ([`LICENSE`](LICENSE)); every ported file keeps this notice and the
+  original's naming, constants and order of operations.
+- Modified: translated to Rust module by module (see [`docs/vital-port.md`](docs/vital-port.md)); scalar instead of
+  Vital's four-wide `poly_float`, our own radix-2 FFT in place of IPPS/JUCE/vDSP, and no interface or plugin-host
+  layer — this app draws and hosts its own.
+
+## Faust `compressors.lib`'s `xfer_ott` (OTT)
+
+- Source: `xfer_ott` and the `soft` hinge of `compressors.lib` in Faust's standard libraries
+  (<https://github.com/grame-cncm/faustlibraries>), a model of Xfer Records' free OTT fitted to measurements of the
+  plug-in; not affiliated with or endorsed by Xfer Records.
+- Copyright (C) David Braun <braun@ccrma.stanford.edu>; the function declares its license MIT.
+- Modified: ported to Rust as `crates/audio/src/ott.rs`, keeping its structure, its fitted constants and its two
+  single-precision guards (the subnormal flush and the −600 dB guard signal), with a fixed sample rate handling of the
+  release; the plug-in's "Clean XOV" is left out, as in the reference.
+
+```text
+MIT License
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the Software without restriction, including without limitation the
+rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit
+persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the
+Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE
+WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+```
+
+## Faust `filters.lib`'s Linkwitz-Riley crossovers and state-variable filter (OTT)
+
+- Source: `crossover3LR4` (`fi`, author Dario Sanfilippo, Copyright (C) 2022) and `svf` (`fi`, author Oleg Nesterov,
+  Copyright (C) 2020) of `filters.lib` (<https://github.com/grame-cncm/faustlibraries>).
+- License: `LicenseRef-STK-4.3`, the permissive Stanford toolbox license, which asks that the copyright notice and the
+  permission notice accompany copies; `compressors.lib`'s own LGPL-2.1-or-later carries an exception that frees any
+  library's compiled output of it.
+- Modified: reimplemented in Rust inside `crates/audio/src/ott.rs` (`Split` and `Svf`): two cascaded Simper SVF
+  sections at Q = 1/√2 for each 4th-order Linkwitz-Riley band edge, the 2nd-order all-pass that lines the low band up
+  with the other two, and the same two-step split at 88.3 Hz and 2.5 kHz.
 
 ## Lemon Studio's plugins (Lemon Trio, Lemon Sampler and Lemon Parametric EQ)
 
@@ -381,12 +430,12 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 - Also (0.4.9): `plugins/citrus` (Citrus), `plugins/lemon-drum-sampler` (Lemon Drum Sampler) and `plugins/lemon-slicer`
   (Lemon Slicer).
 - Copyright (C) 2026 ItsAlphaNeon, and thacer13 for parts of `os-engine`.
-- License: GPL-3.0-or-later, the license of Honeydew itself ([`LICENSE`](LICENSE)); every file keeps its copyright and
+- License: GPL-3.0-or-later, the license of FL Studio Mobile itself ([`LICENSE`](LICENSE)); every file keeps its copyright and
   SPDX header.
-- Modified: a copy lives in `vendor/lemon-studio`; Honeydew's changes are `vendor/lemon-studio/honeydew.patch`, marked
-  `Honeydew (vendored change)` or `(vendored addition)`, and one uniform change to each plugin's editor made by
+- Modified: a copy lives in `vendor/lemon-studio`; FL Studio Mobile's changes are `vendor/lemon-studio/flm.patch`, marked
+  `FL Studio Mobile (vendored change)` or `(vendored addition)`, and one uniform change to each plugin's editor made by
   `tools/sync-lemon-plugins.sh` (`feature = "embed"`, `os_plugkit::park!`), all listed in that folder's `README.md` (the
-  editors drawn into Honeydew's window on every platform, the browser build without threads or C++).
+  editors drawn into FL Studio Mobile's window on every platform, the browser build without threads or C++).
 
 ## nih-plug (the built-in plugins' framework)
 

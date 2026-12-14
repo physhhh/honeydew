@@ -357,7 +357,7 @@ impl Visual {
 }
 
 /// The level meters' release (#41), in dB a second, whatever the sample rate, the buffer size and the UI's frame rate.
-/// Honeydew change (#135): three times the earlier 20.9 dB/s at 48 kHz (19.2 at 44.1 kHz), so a meter shows the level
+/// FL Studio Mobile change (#135): three times the earlier 20.9 dB/s at 48 kHz (19.2 at 44.1 kHz), so a meter shows the level
 /// sooner. 40 dB/s in 0.5.4, 60 since 0.5.5.
 pub const RELEASE_DB_PER_S: f32 = 60.0;
 
@@ -1097,7 +1097,7 @@ fn output_config(
     config
 }
 
-/// Honeydew change (0.5.6): Android's streams open from now on in AAudio's low-latency performance mode (Sound
+/// FL Studio Mobile change (0.5.6): Android's streams open from now on in AAudio's low-latency performance mode (Sound
 /// mode `LOW LATENCY`, 0.5.4's output) or its normal one (`STABLE`, the default, 0.5.3's: less CPU, and screen recorders
 /// capture it). A run-time choice of the vendored cpal's (`vendor/cpal`). Nothing elsewhere.
 pub fn set_low_latency(on: bool) {
@@ -1952,7 +1952,7 @@ mod tests {
     }
 
     /// The level meters fall at one release whatever the sample rate, the buffer size and the UI's frame rate (#41):
-    /// 60 dB/s from each peak's sub-block on (Honeydew change, #135: the earlier ×0.95 per 1024 frames was about 20).
+    /// 60 dB/s from each peak's sub-block on (FL Studio Mobile change, #135: the earlier ×0.95 per 1024 frames was about 20).
     /// A full-scale burst over the first 2048 frames reads −30.1 dB at frame 26112, half a second after it ends at
     /// 48 kHz, and −32.7 dB at 44.1 kHz, 0.55 s after.
     #[test]

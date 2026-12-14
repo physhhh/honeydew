@@ -345,14 +345,15 @@ fn clicking_a_tab_shows_it() {
 }
 
 #[test]
-fn no_tab_shows_the_original_app_s_names() {
+fn no_tab_names_the_original_app_s_vendor() {
     let mut rig = Rig::new(Tab::Songs);
     for tab in Tab::ALL {
         rig.click_text(tab.label());
         for (text, _) in rig.texts() {
             let lower = text.to_lowercase();
+            // The app is named FL Studio Mobile; what a tab must not show is Image-Line's name.
             assert!(
-                !lower.contains("fl studio") && !lower.contains("image-line"),
+                !lower.contains("image-line") && !lower.contains("image line"),
                 "{tab:?}: {text}"
             );
         }
@@ -645,7 +646,7 @@ fn a_long_press_selects_and_the_bar_counts_the_selection_and_acts_on_it() {
     assert_eq!(rig.names(None), ["C.flm", "Recently Deleted"]);
 }
 
-/// #72: `Open My Tracks` shows the user folder's `My Tracks` with the render current. Honeydew change (#123, #130):
+/// #72: `Open My Tracks` shows the user folder's `My Tracks` with the render current. FL Studio Mobile change (#123, #130):
 /// a tap on an audio render previews it without selecting it, a second tap stops it, a long press selects it.
 #[cfg(not(target_arch = "wasm32"))]
 #[test]

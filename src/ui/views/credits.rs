@@ -138,7 +138,7 @@ mod tests {
             "license": "LicenseRef-PD-declared", "url": "https://archive.org/details/SalamanderGrandPianoV3"},
         "musescore": {"title": "MuseScore_General", "author": "S. Christian Collins", "license": "MIT",
             "note": "Full notice in CREDITS.txt"},
-        "honeydew": {"title": "Honeydew procedural sounds", "author": "The Honeydew contributors",
+        "flm": {"title": "FL Studio Mobile procedural sounds", "author": "The FL Studio Mobile contributors",
             "license": "CC0-1.0"}}}"#;
     const MIT: &str =
         "Permission is hereby granted, free of charge, to any person obtaining a copy";
@@ -230,7 +230,7 @@ mod tests {
             "License LicenseRef-PD-declared:",
             "Salamander Grand Piano V3 by Alexander Holm",
             "https://archive.org/details/SalamanderGrandPianoV3",
-            "Honeydew procedural sounds by The Honeydew contributors",
+            "FL Studio Mobile procedural sounds by The FL Studio Mobile contributors",
             MIT,
             "OK",
         ] {
@@ -240,11 +240,12 @@ mod tests {
     }
 
     #[test]
-    fn the_screen_never_names_the_original_and_without_a_bundle_shows_the_app_credits_alone() {
+    fn the_screen_never_names_the_vendor_and_without_a_bundle_shows_the_app_credits_alone() {
         let none = rendered(None, "credits-none");
         assert!(none.contains(LOGO) && none.contains(NO_BUNDLE), "{none}");
         for text in [none, rendered(Some(INDEX), "credits-names")] {
-            for banned in ["Image-Line", "FL Studio", "FL "] {
+            // Our own name is allowed (the app is FL Studio Mobile); the vendor's is not.
+            for banned in ["Image-Line", "Image Line"] {
                 assert!(!text.contains(banned), "{banned}: {text}");
             }
         }
