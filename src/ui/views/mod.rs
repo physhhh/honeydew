@@ -62,7 +62,6 @@ pub mod versions;
 // A Lemon plugin's editor full screen (#68).
 pub mod lemon_editor;
 // The Vital synth's full-screen editor.
-pub mod vital_editor;
 // A song section's dialog (#80).
 pub mod section_settings;
 // `Import MIDI Tracks`' picker (#113).
@@ -182,7 +181,6 @@ pub enum Overlay {
     /// card's full screen button).
     LemonEditor { channel: usize, module: i32 },
     /// The Vital synth's full-screen editor for the module with instance id `module` on `channel`.
-    VitalEditor { channel: usize, module: i32 },
     /// Song section `section`'s dialog (#80: the playlist ruler's `Section…`, or a tap on its name), with its name field's
     /// text.
     SectionSettings { section: usize, name: String },
@@ -583,8 +581,6 @@ pub struct Slots {
     pub versions: versions::State,
     /// The full screen Lemon editor's texture and pointer.
     pub lemon_editor: lemon_editor::State,
-    /// The full screen Vital editor's tab and held keys.
-    pub vital_editor: vital_editor::State,
     /// `Import MIDI Tracks`' picker.
     pub midi_picker: midi_picker::State,
 }
@@ -687,9 +683,7 @@ impl Slots {
         }
         let top = overlays.len().saturating_sub(1);
         self.rack.full = overlays.iter().find_map(|o| match o {
-            Overlay::LemonEditor { channel, module } | Overlay::VitalEditor { channel, module } => {
-                Some((*channel, *module))
-            }
+            Overlay::LemonEditor { channel, module } => Some((*channel, *module)),
             _ => None,
         });
         let above = (overlays.iter())
@@ -849,9 +843,6 @@ impl Slots {
             // Hidden while what it opened (the sample picker) or a message shows over it.
             Overlay::LemonEditor { channel, module } => {
                 top.then(|| lemon_editor::show(&mut self.lemon_editor, ui, app, *channel, *module))?
-            }
-            Overlay::VitalEditor { channel, module } => {
-                top.then(|| vital_editor::show(&mut self.vital_editor, ui, app, *channel, *module))?
             }
             Overlay::SectionSettings { section, name } => {
                 section_settings::show(ui, app, *section, name)

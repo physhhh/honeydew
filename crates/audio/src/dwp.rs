@@ -129,6 +129,8 @@ struct Format {
     frames: u64,
     channels: u32,
     rate: f32,
+    /// 0x1F7's offset 12: one frame's bytes (channels × sample width). 0 when the block does not say.
+    bytes_per_frame: u32,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -147,7 +149,8 @@ pub struct DwpZone<'a> {
     pub file: Option<String>,
     audio: Option<Embedded<'a>>,
     format: Option<Format>,
-    /// P/2 frames of embedded audio skipped at its start (an assumed meaning).
+    /// P/2 frames of embedded FLAC skipped at its start (an assumed meaning); embedded PCM has its structural guard
+    /// instead.
     lead_in: u32,
 }
 
@@ -168,32 +171,33 @@ impl DwpZone<'_> {
         self.decode_with_limit(MAX_FRAMES)
     }
 
-    /// [`Self::decode`], `None` when the stream holds more than `max_frames` frames (lead-in included).
+    /// [`Self::decode`], `None` when the stream holds more than `max_frames` frames (guard included).
     pub fn decode_with_limit(&self, max_frames: usize) -> Option<SampleData> {
-        let mut sample = match self.audio? {
+        match self.audio? {
             Embedded::Flac(bytes) => {
                 let stream = if bytes.starts_with(b"fLaC") {
                     bytes
                 } else {
                     bytes.get(8..)?
                 };
-                decode_with_limit(stream, max_frames).ok()?
+                let mut sample = decode_with_limit(stream, max_frames).ok()?;
+                // The lead-in, then 0x1F7's frames at most.
+                let start = (self.lead_in as usize).min(sample.frames());
+                let end = self.format.map_or(sample.frames(), |f| {
+                    let frames = usize::try_from(f.frames).unwrap_or(usize::MAX);
+                    sample.frames().min(start.saturating_add(frames))
+                });
+                if start == end {
+                    return None;
+                }
+                if (start, end) != (0, sample.frames()) {
+                    sample.left = sample.left[start..end].into();
+                    sample.right = sample.right.map(|right| right[start..end].into());
+                }
+                Some(sample)
             }
-            Embedded::Pcm(bytes) => pcm(bytes, self.format?, self.lead_in, max_frames)?,
-        };
-        let start = (self.lead_in as usize).min(sample.frames());
-        let end = self.format.map_or(sample.frames(), |f| {
-            let frames = usize::try_from(f.frames).unwrap_or(usize::MAX);
-            sample.frames().min(start.saturating_add(frames))
-        });
-        if start == end {
-            return None;
+            Embedded::Pcm(bytes) => pcm(bytes, self.format?, max_frames),
         }
-        if (start, end) != (0, sample.frames()) {
-            sample.left = sample.left[start..end].into();
-            sample.right = sample.right.map(|right| right[start..end].into());
-        }
-        Some(sample)
     }
 }
 
@@ -215,23 +219,26 @@ impl DwpZone<'_> {
                 Source::flac(path, start, end, u64::from(self.lead_in), limit)
             }
             Embedded::Pcm(data) => {
-                // As `pcm` reads it.
+                // As `pcm` reads it: planar, each channel's block wrapped in the guard.
                 let format = self.format?;
                 let channels = format.channels as usize;
-                let wide = data.len() as u64 / (format.frames * channels as u64) >= 4;
-                let width = if wide { 4 } else { 2 };
+                let (width, wide) = width_of(&format, data.len(), channels);
                 let rate = format.rate.round();
                 if !(1.0..=u32::MAX as f32).contains(&rate) {
                     return None;
                 }
-                let total = data.len() / (width * channels);
-                let start = (self.lead_in as usize).min(total);
-                let frames = (total - start).min(limit);
+                let frames = usize::try_from(format.frames).unwrap_or(usize::MAX).min(limit);
+                let per_channel = data.len() / (width * channels);
+                let guard = per_channel.saturating_sub(frames) / 2;
+                let base = offset(data)? as u64;
                 let layout = Layout::Pcm {
-                    offset: (offset(data)? + start * width * channels) as u64,
+                    offset: base + (guard * width) as u64,
                     channels: channels as u16,
                     width: width as u8,
                     float: wide,
+                    planar: true,
+                    // The right channel's first real frame: past the left channel's whole block (guard and all).
+                    right_offset: base + ((per_channel + guard) * width) as u64,
                 };
                 (1..=MAX_FRAMES)
                     .contains(&frames)
@@ -241,20 +248,41 @@ impl DwpZone<'_> {
     }
 }
 
-/// Interleaved PCM: the lead-in and 0x1F7's frames at most, `None` when that is more than `max_frames`.
-fn pcm(bytes: &[u8], format: Format, lead_in: u32, max_frames: usize) -> Option<SampleData> {
+/// The sample width the audio format's bytes-per-frame field gives when it divides by the channels: 2 (16-bit) and
+/// 4 (32-bit float). Otherwise the payload-length heuristic: `≥ 4 bytes a frame-sample` is float. The guard makes
+/// the heuristic wrong for short samples, which is why the format field wins.
+fn width_of(format: &Format, len: usize, channels: usize) -> (usize, bool) {
+    let per_sample = format.bytes_per_frame / channels as u32;
+    match (format.bytes_per_frame % channels as u32 == 0, per_sample) {
+        (true, 2) => (2, false),
+        (true, 4) => (4, true),
+        _ => {
+            let wide = len as u64 / (format.frames * channels as u64) >= 4;
+            (if wide { 4 } else { 2 }, wide)
+        }
+    }
+}
+
+/// Embedded PCM, as DirectWave stores it: the channels one after the other (planar, not interleaved), each wrapped
+/// in a silent guard of half a 512-frame block before its frames and half after — 0x1F7's frame count excludes the
+/// guard, which is recovered from the lengths, so a payload without one (its length exactly the frames) still
+/// decodes. `None` when that is more than `max_frames`.
+fn pcm(bytes: &[u8], format: Format, max_frames: usize) -> Option<SampleData> {
     let channels = format.channels as usize;
-    let wide = bytes.len() as u64 / (format.frames * channels as u64) >= 4;
-    let width = if wide { 4 } else { 2 };
+    let (width, wide) = width_of(&format, bytes.len(), channels);
     let rate = format.rate.round();
     if !(1.0..=u32::MAX as f32).contains(&rate) {
         return None;
     }
-    let wanted = u64::from(lead_in) + format.frames;
-    let frames = bytes
-        .chunks_exact(width * channels)
-        .take(usize::try_from(wanted).unwrap_or(usize::MAX));
-    if frames.len() > max_frames {
+    let frames = usize::try_from(format.frames).unwrap_or(usize::MAX);
+    if frames == 0 || frames > max_frames {
+        return None;
+    }
+    // A channel's samples, the guard included: its block in the planar payload.
+    let per_channel = bytes.len() / (channels * width);
+    let guard = per_channel.saturating_sub(frames) / 2;
+    let end = (guard + frames).min(per_channel);
+    if end <= guard {
         return None;
     }
     let value = |b: &[u8]| {
@@ -265,16 +293,16 @@ fn pcm(bytes: &[u8], format: Format, lead_in: u32, max_frames: usize) -> Option<
         }
     };
     let channel = |c: usize| -> std::sync::Arc<[f32]> {
-        frames
-            .clone()
-            .map(|frame| value(&frame[c * width..]))
+        let base = c * per_channel * width;
+        bytes[base + guard * width..base + end * width]
+            .chunks_exact(width)
+            .map(value)
             .collect()
     };
-    let left = channel(0);
-    (!left.is_empty()).then(|| SampleData {
+    Some(SampleData {
         sample_rate: rate as u32,
         right: (channels == 2).then(|| channel(1)),
-        left,
+        left: channel(0),
         meta: Default::default(),
     })
 }
@@ -362,6 +390,7 @@ fn zone(data: &[u8]) -> Option<DwpZone<'_>> {
                 let format = Format {
                     frames: word(d, 0).map_or(0, u64::from_le_bytes),
                     channels: u32_at(d, 8).unwrap_or(0),
+                    bytes_per_frame: u32_at(d, 12).unwrap_or(0),
                     rate: f32_at(d, 16).unwrap_or(0.0),
                 };
                 if !(1..=u64::from(u32::MAX)).contains(&format.frames)

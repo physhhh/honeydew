@@ -390,7 +390,7 @@ pub const ROWS: &[Row] = &[
     (39, 137, r#"Panning will bounce"#, 0.0, r#"OFF"#, r#"options: OFF, ON"#),
     (39, 138, r#"Fat (Unison) Mode"#, 0.0, r#"OFF"#, r#"options: OFF, ON"#),
     (1010, 0, r#"Enable"#, 1.0, r#"On"#, r#"options: Off, On"#),
-    (1010, 1, r#"Frame"#, 0.85, r#"85 %"#, r#"0…100 (v×100)"#),
+    (1010, 1, r#"Frame"#, 1.0, r#"100 %"#, r#"0…100 (v×100)"#),
     (1010, 2, r#"Unison"#, 0.0, r#"0 %"#, r#"0…100 (v×100)"#),
     (1010, 3, r#"Detune"#, 0.2, r#"-30 ct"#, r#"-50…50 (v×100 − 50)"#),
     (1010, 4, r#"Distortion"#, 0.0, r#"None"#, r#"options: None, Sync, Formant, Quantize, Bend, Squeeze, Pulse"#),
@@ -437,7 +437,7 @@ pub const ROWS: &[Row] = &[
     (1010, 45, r#"FM Ratio"#, 0.5, r#"2.00 ×"#, r#"0.5…8 × (exp)"#),
     (1010, 46, r#"LFO Audio"#, 0.0, r#"Off"#, r#"options: Off, On"#),
     // The second oscillator, silent by default (its level is 0).
-    (1010, 47, r#"Frame 2"#, 0.85, r#"85 %"#, r#"0…100 (v×100)"#),
+    (1010, 47, r#"Frame 2"#, 1.0, r#"100 %"#, r#"0…100 (v×100)"#),
     (1010, 48, r#"Unison 2"#, 0.0, r#"0 %"#, r#"0…100 (v×100)"#),
     (1010, 49, r#"Detune 2"#, 0.2, r#"-30 ct"#, r#"-50…50 (v×100 − 50)"#),
     (1010, 50, r#"Distortion 2"#, 0.0, r#"None"#, r#"options: None, Sync, Formant, Quantize, Bend, Squeeze, Pulse"#),
@@ -448,7 +448,7 @@ pub const ROWS: &[Row] = &[
     (1010, 55, r#"Detune Power 2"#, 1.0, r#"100 %"#, r#"0…100 (v×100)"#),
     (1010, 56, r#"Stack 2"#, 0.0, r#"Normal"#, r#"options: Normal, Drop Oct, Drop Oct2, Octave, Octave2, Power, Power2, Major, Minor, Harmonic, Odd"#),
     // The third oscillator, also silent.
-    (1010, 57, r#"Frame 3"#, 0.85, r#"85 %"#, r#"0…100 (v×100)"#),
+    (1010, 57, r#"Frame 3"#, 1.0, r#"100 %"#, r#"0…100 (v×100)"#),
     (1010, 58, r#"Unison 3"#, 0.0, r#"0 %"#, r#"0…100 (v×100)"#),
     (1010, 59, r#"Detune 3"#, 0.2, r#"-30 ct"#, r#"-50…50 (v×100 − 50)"#),
     (1010, 60, r#"Distortion 3"#, 0.0, r#"None"#, r#"options: None, Sync, Formant, Quantize, Bend, Squeeze, Pulse"#),

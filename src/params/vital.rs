@@ -253,7 +253,7 @@ pub static VITAL_SPEC: ModuleSpec = ModuleSpec::instrument(
     "Vital",
     "Vital",
     VITAL,
-    &[],
+    &["OSC 1", "OSC 2", "OSC 3", "FILTER", "ENV", "LFO", "VOICE", "MATRIX"],
 );
 
 #[cfg(test)]

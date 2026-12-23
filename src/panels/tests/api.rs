@@ -152,7 +152,7 @@ fn controls_without_a_param_start_at_their_default_with_their_value_text() {
         v_slider(5, "Reference")
             .value_text()
             .default(0.5)
-            .value_fn(|v| format!("{:.0} Hz", 400.0 + 80.0 * v)),
+            .value_fn(|_, v| format!("{:.0} Hz", 400.0 + 80.0 * v)),
         button(6, "", true).default(1.0),
     ]));
     no_problems(24, &panel);

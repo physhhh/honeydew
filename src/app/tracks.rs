@@ -1016,7 +1016,6 @@ impl FlmApp {
             | Overlay::ModuleSamplePicker { channel, .. }
             | Overlay::InstrumentBuilder { channel, .. }
             | Overlay::LemonEditor { channel, .. }
-            | Overlay::VitalEditor { channel, .. }
             | Overlay::CcPicker(channel) => rekey(channel),
             // The clip's track.
             Overlay::ClipSamplePicker(key) | Overlay::ReplaceSamplePicker(key) => rk

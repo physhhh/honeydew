@@ -57,12 +57,16 @@ const MAX_BLOCK: u64 = 1 << 16;
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Layout {
     /// Interleaved little-endian PCM from byte `offset`, `width` bytes a sample (8-bit unsigned, 16, 24 or 32-bit
-    /// signed, or `f32`), `channels` a frame.
+    /// signed, or `f32`), `channels` a frame. `planar` stores the channels one block after the other instead
+    /// (DirectWave's embedded audio), each block wrapped in the guard the decoder trims; `right_offset` is then
+    /// where the right channel's first real frame sits.
     Pcm {
         offset: u64,
         channels: u16,
         width: u8,
         float: bool,
+        planar: bool,
+        right_offset: u64,
     },
     /// A FLAC stream whose frames are bytes `start..end`, with its STREAMINFO `info`; its first `skip` frames are not
     /// the sample's.
@@ -222,6 +226,8 @@ fn wav(mut file: File, path: &Path) -> Option<Source> {
             channels: channels as u16,
             width: width as u8,
             float,
+            planar: false,
+            right_offset: offset,
         },
         rate,
         stereo: channels >= 2,
@@ -439,8 +445,12 @@ impl Cursor {
                 channels,
                 width,
                 float,
+                planar,
+                right_offset,
             } => self.read_pcm(
                 offset,
+                right_offset,
+                planar,
                 channels,
                 width,
                 float,
@@ -467,6 +477,8 @@ impl Cursor {
     fn read_pcm(
         &mut self,
         offset: u64,
+        right_offset: u64,
+        planar: bool,
         channels: u16,
         width: u8,
         float: bool,
@@ -478,6 +490,32 @@ impl Cursor {
             usize::from(width),
             usize::from(channels) * usize::from(width),
         );
+        if planar {
+            // Each channel is its own contiguous block: read it with a seek a channel.
+            let read_channel = |file: &mut std::fs::File, at: u64, out: &mut [f32], bytes: &mut Vec<u8>| {
+                bytes.clear();
+                if file.seek(SeekFrom::Start(at)).is_err() {
+                    return;
+                }
+                let want = (out.len() * width) as u64;
+                if (&mut *file).take(want).read_to_end(bytes).is_err() {
+                    return;
+                }
+                for (o, b) in out.iter_mut().zip(bytes.chunks_exact(width)) {
+                    *o = to_f32(float, b);
+                }
+            };
+            read_channel(&mut self.file, offset + (from * width) as u64, left, &mut self.bytes);
+            if channels >= 2 {
+                read_channel(
+                    &mut self.file,
+                    right_offset + (from * width) as u64,
+                    right,
+                    &mut self.bytes,
+                );
+            }
+            return;
+        }
         let at = offset + (from * stride) as u64;
         self.bytes.clear();
         if self.file.seek(SeekFrom::Start(at)).is_err() {
@@ -912,10 +950,9 @@ impl Rings {
             if self.live.load(Ordering::Relaxed) || path < need {
                 return None;
             }
-            // An offline render: fill this ring now, from the packet before this one. The three frames of lookback
-            // keep the DW Sampler's cubic reader's neighbours held (the SoundFont player's linear reader needs one).
+            // An offline render: fill this ring now, from a frame before this one (an interpolation's other frame).
             ring.need.store(
-                pack(seg.epoch, path.saturating_sub(3).max(need)),
+                pack(seg.epoch, path.saturating_sub(1).max(need)),
                 Ordering::Release,
             );
             let mut fillers = self.fillers.lock().unwrap_or_else(PoisonError::into_inner);

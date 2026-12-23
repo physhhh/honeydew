@@ -299,9 +299,13 @@ pub struct Leaf {
     /// at the registry defaults.
     pub label_fn: Option<fn(&[f32]) -> String>,
     /// The value text, for a control the registry has no text for (the Tuner's `Reference`, `%.0f Hz`).
-    pub value_fn: Option<fn(f32) -> String>,
+    pub value_fn: Option<fn(&[f32], f32) -> String>,
     /// Displays: what the module draws in it; `None` keeps the placeholder.
     pub draw: Option<Draw>,
+    /// Knobs: the modulation shown on top of the param — `params`, the bound param, the time in seconds and the
+    /// tempo — added to the drawn value and subtracted again from a drag, so a modulated knob animates without the
+    /// drag fighting the modulator. `None` draws the param alone.
+    pub mod_fn: Option<fn(&[f32], usize, f32, f64) -> f32>,
     /// Spinners and menu buttons without a param: their items.
     pub items: &'static [&'static str],
     /// Spinners and menu buttons: items per popup column (the Arpeggiator's `Arp`: 8).
@@ -739,8 +743,8 @@ pub fn show(
             fine_tune: bound && pspec.is_some_and(fine_tune::module_param),
             ..Control::new(id, rect, &label, ink, reset)
         };
-        let text = |v: f32| match (leaf.value_fn, pspec) {
-            (Some(f), _) => f(v),
+        let text = |params: &[f32], v: f32| match (leaf.value_fn, pspec) {
+            (Some(f), _) => f(params, v),
             (None, Some(s)) => s.display_text_in(v, text_cx),
             (None, None) => String::new(),
         };
@@ -750,8 +754,33 @@ pub fn show(
                 slot(leaf, &mut module.params, &mut state.settings)
             };
         }
+            // The widget edits a copy and the drag writes back, so the display closure may read the params while the
+            // value is edited.
+            macro_rules! edit_copy {
+                ($widget:expr) => {{
+                    let mut v = *value!();
+                    let response = ($widget)(&mut v);
+                    let changed = response.changed();
+                    if changed {
+                        *value!() = v;
+                    }
+                    changed
+                }};
+            }
         let edit = match leaf.widget {
-            Widget::Knob => widgets::knob(ui, cx, &c, value!(), text).changed(),
+            Widget::Knob => {
+                // A modulated knob animates: the modulator's value sits on the param, and a drag moves the param by
+                // the same amount the needle moved, so the finger never fights the LFO or envelope.
+                let mod_extra = leaf.mod_fn.map_or(0.0, |f| {
+                    f(&module.params, leaf.param.unwrap_or(0), ui.input(|i| i.time) as f32, text_env(ui).tempo_bpm)
+                });
+                let mut shown = *value!() + mod_extra;
+                let response = widgets::knob(ui, cx, &c, &mut shown, |v| text(&module.params, v));
+                if response.changed() {
+                    *value!() = shown - mod_extra;
+                }
+                response.changed()
+            }
             Widget::Arc {
                 start,
                 span,
@@ -765,23 +794,23 @@ pub fn show(
                     mirrored,
                     track,
                 };
-                widgets::arc_slider(ui, cx, &c, &arc, value!(), text).changed()
+                edit_copy!(|v| widgets::arc_slider(ui, cx, &c, &arc, v, |v| text(&module.params, v)))
             }
             Widget::GraphKnob { falling } => {
-                widgets::graph_knob(ui, cx, &c, value!(), falling, text).changed()
+                edit_copy!(|v| widgets::graph_knob(ui, cx, &c, v, falling, |v| text(&module.params, v)))
             }
-            Widget::VSlider => widgets::v_slider(ui, cx, &c, value!(), text).changed(),
+            Widget::VSlider => edit_copy!(|v| widgets::v_slider(ui, cx, &c, v, |v| text(&module.params, v))),
             Widget::Tag { faces_right } => {
-                widgets::tag_slider(ui, cx, &c, value!(), faces_right, text).changed()
+                edit_copy!(|v| widgets::tag_slider(ui, cx, &c, v, faces_right, |v| text(&module.params, v)))
             }
-            Widget::HSlider => widgets::h_slider(ui, cx, &c, value!(), text).changed(),
-            Widget::Toggle => widgets::toggle(ui, cx, &c, value!(), text).changed(),
+            Widget::HSlider => edit_copy!(|v| widgets::h_slider(ui, cx, &c, v, |v| text(&module.params, v))),
+            Widget::Toggle => edit_copy!(|v| widgets::toggle(ui, cx, &c, v, |v| text(&module.params, v))),
             Widget::ToggleRight => {
                 let pill = Pill {
                     label_right: true,
                     ..Pill::default()
                 };
-                widgets::pill_toggle(ui, cx, &c, pill, value!(), text).changed()
+                edit_copy!(|v| widgets::pill_toggle(ui, cx, &c, pill, v, |v| text(&module.params, v)))
             }
             // A list, spinner or menu button edits its menu param's normalised value, or its setting's item index.
             Widget::Spinner if leaf.picker => {

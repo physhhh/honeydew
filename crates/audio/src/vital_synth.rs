@@ -151,7 +151,7 @@ pub const OSC_PARAM: [[usize; 10]; 3] = [
 /// matrix at [`DEFAULT_ROUTES`] — every row off, so a fresh player's routes are its parameters.
 pub const DEFAULTS: [f32; PARAMS] = [
     // Enable … LFO fade.
-    1.0, 0.85, 0.0, 0.2, 0.0, 0.0, 0.8, 0.85, 0.15, 0.0, 0.0, 0.0, 0.05, 0.2, 0.8, 0.25, 0.05, 0.2, 0.5, 0.25, 0.3,
+    1.0, 1.0, 0.0, 0.2, 0.0, 0.0, 0.8, 0.85, 0.15, 0.0, 0.0, 0.0, 0.05, 0.2, 0.8, 0.25, 0.05, 0.2, 0.5, 0.25, 0.3,
     0.0, 0.0,
     // The morph: a smear at no amount, which leaves the saw alone.
     0.0, 0.0,
@@ -174,9 +174,9 @@ pub const DEFAULTS: [f32; PARAMS] = [
     // The LFO runs at the control rate.
     0.0,
     // The second oscillator, silent at the defaults so a fresh player sounds like the single oscillator it was.
-    0.85, 0.0, 0.2, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0,
+    1.0, 0.0, 0.2, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0,
     // The third oscillator, also silent.
-    0.85, 0.0, 0.2, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0,
+    1.0, 0.0, 0.2, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0,
     // The matrix rows four to eight, off like the first three.
     0.0, 0.0, 0.5,
     0.0, 0.0, 0.5,
@@ -340,6 +340,15 @@ pub fn morph_of(value: f32) -> MorphKind {
         10 => MorphKind::Random,
         _ => MorphKind::Smear,
     }
+}
+
+/// The morph kinds whose knobs are bipolar: they rest at the centre, where nothing is morphed, and travel −100 % to
+/// +100 %, as Vital's `isBipolarSpectralMorphType` lists them.
+pub fn morph_bipolar(kind: MorphKind) -> bool {
+    matches!(
+        kind,
+        MorphKind::HarmonicScale | MorphKind::Phase | MorphKind::Inharmonic | MorphKind::Vocode | MorphKind::FormScale
+    )
 }
 
 /// The matrix source a menu value picks: [`SOURCES`] entries in [`ModSource`]'s order.
@@ -572,6 +581,10 @@ impl VitalSynth {
     pub fn set_morph(&mut self, osc: usize, kind: MorphKind, amount: f32) {
         let amount = amount.clamp(0.0, 1.0);
         self.morph[osc] = (kind, amount);
+        // Vital's morph knobs: the bipolar kinds (the harmonic scale, the phase disperse, the inharmonic scale, the
+        // vocode and the form scale) rest at the centre, where nothing is morphed; the rest rest at zero. The value
+        // becomes the bipolar morph amount here, identity at zero for every kind.
+        let morph: f32 = if morph_bipolar(kind) { (amount - 0.5) * 2.0 } else { amount };
         // The frame the player reads — the frame knob's position over the table — is the one the morph rebuilds, so
         // the morph acts where the ear is. Its pristine copy is taken the first time this index is morphed, while the
         // table still holds it untouched: rebuilding from the table itself would morph an already-morphed frame.
@@ -585,36 +598,37 @@ impl VitalSynth {
         match kind {
             // Both read the table rather than the frame's own spectrum. The skew borrows the frames the playing index
             // points at — with the default table's two frames it lands on the frame itself, so it changes nothing.
+            // Its shift is `v² · kSkewScale`, as the original's.
             MorphKind::Skew => {
-                spectral::skew_frame_with(&self.table, index, &mut self.morph_target[osc], amount, &mut self.scratch)
+                spectral::skew_frame_with(&self.table, index, &mut self.morph_target[osc], morph * morph * spectral::SKEW_SCALE, &mut self.scratch)
             }
-            // The phase morph rotates the played frame's own harmonics.
+            // The phase morph rotates the played frame's own harmonics by `−(2v − 1) · kPhaseDisperseScale`.
             MorphKind::Phase => {
-                spectral::phase_frame_with(&self.table, index, &mut self.morph_target[osc], amount, &mut self.scratch)
+                spectral::phase_frame_with(&self.table, index, &mut self.morph_target[osc], -morph * spectral::PHASE_DISPERSE_SCALE, &mut self.scratch)
             }
-            // It moves the played frame's harmonics off whole numbers.
+            // It moves the played frame's harmonics off whole numbers by `2 ^ (kMaxInharmonicScale · (2v − 1))`.
             MorphKind::Inharmonic => {
-                spectral::inharmonic_frame_with(&self.table, index, &mut self.morph_target[osc], amount, &mut self.scratch)
+                spectral::inharmonic_frame_with(&self.table, index, &mut self.morph_target[osc], morph, &mut self.scratch)
             }
             // The Shepard step slides the whole spectrum an octave, out of the played frame's own harmonics.
             MorphKind::Shepard => {
-                spectral::shepard_frame_with(&self.table, index, &mut self.morph_target[osc], amount, &mut self.scratch)
+                spectral::shepard_frame_with(&self.table, index, &mut self.morph_target[osc], morph, &mut self.scratch)
             }
-            // The vocode and the form scale share one kernel; only the reach of the knob differs.
+            // The vocode and the form scale share one kernel; their shifts are `2^−(2v − 1)` and `2^−2(2v − 1)`.
             MorphKind::Vocode => {
-                let shift = (-4.0 * amount).exp2();
+                let shift = (-morph).exp2();
                 spectral::vocode_frame_with(&self.table, index, &mut self.morph_target[osc], shift, &mut self.scratch)
             }
             MorphKind::FormScale => {
-                let shift = (-2.0 * amount).exp2();
+                let shift = (-2.0 * morph).exp2();
                 spectral::vocode_frame_with(&self.table, index, &mut self.morph_target[osc], shift, &mut self.scratch)
             }
             // The random morph scales each harmonic by its draw from the seeded stage buffer.
             MorphKind::Random => {
-                let shift = amount * (spectral::RANDOM_STAGES - 1) as f32;
+                let shift = morph * (spectral::RANDOM_STAGES - 1) as f32;
                 spectral::random_frame_with(&self.table, index, &mut self.morph_target[osc], shift, &self.random.values(), &mut self.scratch)
             }
-            _ => spectral::morph_frame_with(&mut self.morph_target[osc], kind, amount, &mut self.scratch),
+            _ => spectral::morph_frame_with(&mut self.morph_target[osc], kind, morph, &mut self.scratch),
         }
         self.table.set_frame(index, &self.morph_target[osc]);
     }
@@ -1620,8 +1634,8 @@ mod tests {
             signal.windows(2).map(|pair| (pair[1] - pair[0]).abs()).sum::<f32>() / signal.len() as f32
         };
         let open = brightness(None);
-        // The cutoff maps onto a log scale, so the bottom of the knob is where the pass band sits.
-        let dark = brightness(Some((MorphKind::LowPass, 0.0)));
+        // The pass is open at no amount and closes as the knob rises.
+        let dark = brightness(Some((MorphKind::LowPass, 1.0)));
         assert!(dark < open * 0.9, "morphed {dark} against open {open}");
     }
 
@@ -1639,9 +1653,9 @@ mod tests {
         let mut open = player_with(&[(OSC_FRAME, 1.0), (FILTER_CUTOFF, 1.0)]);
         let plain = brightness(&mut open);
         let mut filtered = player_with(&[(OSC_FRAME, 1.0), (FILTER_CUTOFF, 1.0)]);
-        // LowPass is the menu's second item, at no amount its sharpest cutoff.
+        // LowPass is the menu's second item, at the top of the knob its sharpest cutoff.
         filtered.set_parameter(OSC_MORPH, 1.0 / (MORPH_KINDS - 1) as f32);
-        filtered.set_parameter(OSC_MORPH_AMOUNT, 0.0);
+        filtered.set_parameter(OSC_MORPH_AMOUNT, 1.0);
         let dark = brightness(&mut filtered);
         assert!(dark < plain * 0.9, "morphed {dark} against open {plain}");
         // The parameter kept what it was given, and the menu's item is the kind it picked.
@@ -1756,8 +1770,8 @@ mod tests {
             let step = tail.windows(2).map(|p| (p[1] - p[0]).abs()).sum::<f32>() / tail.len() as f32;
             (level, step)
         };
-        let (open_level, open_step) = level_and_step(0.0);
-        let (turned_level, turned_step) = level_and_step(0.4);
+        let (open_level, open_step) = level_and_step(0.5);
+        let (turned_level, turned_step) = level_and_step(0.9);
         // Same level, within the filter's own wobble on a changed waveform.
         assert!((turned_level - open_level).abs() < open_level * 0.25, "{turned_level} against {open_level}");
         // A different shape: the saw's edge is spread over the cycle by the rotation.

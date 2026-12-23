@@ -672,26 +672,14 @@ fn reverse_loop_legato_and_mono_are_on_at_any_nonzero_value() {
 }
 
 #[test]
-fn reading_interpolates_by_catmull_rom_and_stays_exact_on_ramps() {
-    // At half the device rate the root key reads half a frame per frame; Catmull-Rom reproduces the ramp exactly
-    // away from the very first frames, where its clamped left neighbour shapes the curve.
+fn reading_interpolates_linearly_between_frames() {
+    // At half the device rate the root key reads half a frame per frame.
     let ramp = sample(24_000, (0..1000).map(|n| n as f32 / 1000.0).collect());
     let mut dw = sampler(vec![zone(ramp, Zone::default())]);
-    let out = play(&mut dw, 48, 1.0, 10);
+    let out = play(&mut dw, 48, 1.0, 8);
+    close(f64::from(out[1]), 0.0005, 1e-4);
+    close(f64::from(out[3]), 0.0015, 1e-4);
     assert_eq!(out[2], 0.001);
-    close(f64::from(out[3]), 0.0015, 1e-7);
-    close(f64::from(out[5]), 0.0025, 1e-7);
-    close(f64::from(out[7]), 0.0035, 1e-7);
-}
-
-#[test]
-fn reading_reproduces_a_quadratic_exactly_where_the_linear_average_cannot() {
-    // Half a frame per frame: out[51] reads position 25.5 of x = (n/1000)². The cubic is exact there (650.25e-6);
-    // the linear average of the neighbours (650.5e-6) would be off.
-    let parabola = sample(24_000, (0..1000).map(|n| (n as f32 / 1000.0).powi(2)).collect());
-    let mut dw = sampler(vec![zone(parabola, Zone::default())]);
-    let out = play(&mut dw, 48, 1.0, 60);
-    close(f64::from(out[51]), (25.5f64 / 1000.0).powi(2), 1e-7);
 }
 
 #[test]

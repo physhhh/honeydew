@@ -81,7 +81,7 @@ fn the_loop_catches_data_that_keeps_the_rects() {
         ("items per column", 1, |c| c.items_per_column(5)),
         ("own items", 3, |c| c.items(&["A", "B"])),
         ("disabled items", 1, |c| c.disabled_items(&[1])),
-        ("a value text", 3, |c| c.value_fn(|v| format!("{v}"))),
+        ("a value text", 3, |c| c.value_fn(|_, v| format!("{v}"))),
         ("a halo in px", 3, |c| {
             set(c, |l| l.halo = Some(Pad::Px(2.0)))
         }),
@@ -294,7 +294,7 @@ fn compare_case(
             .param
             .and_then(|p| module.params.get(p))
             .or(state.settings.get(&leaf.id));
-        let value = leaf.value_fn.zip(value).map(|(f, &v)| f(v));
+        let value = leaf.value_fn.zip(value).map(|(f, &v)| f(&[], v));
         macro_rules! field {
             ($name:literal, $have:expr, $want:expr) => {
                 (

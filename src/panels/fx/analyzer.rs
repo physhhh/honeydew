@@ -55,7 +55,7 @@ pub fn panel() -> Option<Panel> {
             .mb(0.6)
             .show(Show::Tab(page))
     };
-    let slider = |n: u32, label: &'static str, value: fn(f32) -> String| {
+    let slider = |n: u32, label: &'static str, value: fn(&[f32], f32) -> String| {
         v_slider(n, label)
             .value_text()
             .w(Size::U(2.0))
@@ -128,12 +128,12 @@ pub fn panel() -> Option<Panel> {
 // The value texts, in each control's units.
 
 /// `Threshold`: the trigger level 10^(2v − 2), 0.01…1.
-fn level(v: f32) -> String {
+fn level(_: &[f32], v: f32) -> String {
     format!("{:.2}", 10f32.powf(2.0 * v - 2.0))
 }
 
 /// `Target`: 102v − 90 dB, with `+` above 0 as the loudness view's labels.
-fn target(v: f32) -> String {
+fn target(_: &[f32], v: f32) -> String {
     let db = 102.0 * v - 90.0;
     if db > 0.0 {
         format!("+{db:.1} dB")
@@ -143,12 +143,12 @@ fn target(v: f32) -> String {
 }
 
 /// `Reference`: A4 = 400 + 80v Hz, as the Tuner's.
-fn reference(v: f32) -> String {
+fn reference(_: &[f32], v: f32) -> String {
     format!("{:.0} Hz", 400.0 + 80.0 * v)
 }
 
 /// `Input Gain`: ×10^(2v − 1), ×0.10…×10.00.
-fn gain(v: f32) -> String {
+fn gain(_: &[f32], v: f32) -> String {
     format!("×{:.2}", 10f32.powf(2.0 * v - 1.0))
 }
 
@@ -885,7 +885,7 @@ fn custom_tilt(v: f32) -> f32 {
     -12.0 + 24.0 * normalized
 }
 
-fn tilt_text(v: f32) -> String {
+fn tilt_text(_: &[f32], v: f32) -> String {
     format!("{:+.1} dB/oct", custom_tilt(v))
 }
 
@@ -1892,9 +1892,9 @@ mod live {
             let s = state(&[(TILT, 4.0), (TILT_STEP, step)]);
             assert_eq!(tilt(&s), want, "{step}");
         }
-        assert_eq!(tilt_text(0.0), "-12.0 dB/oct");
-        assert_eq!(tilt_text(0.625), "+3.0 dB/oct");
-        assert_eq!(tilt_text(1.0), "+12.0 dB/oct");
+        assert_eq!(tilt_text(&[], 0.0), "-12.0 dB/oct");
+        assert_eq!(tilt_text(&[], 0.625), "+3.0 dB/oct");
+        assert_eq!(tilt_text(&[], 1.0), "+12.0 dB/oct");
     }
 
     /// What view `leaf` on page `tab` draws with `slab` posted, at `ppp`, with `settings`.

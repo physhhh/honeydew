@@ -64,7 +64,7 @@ pub fn low_pass(amplitudes: &[f32], cutoff_t: f32) -> Vec<f32> {
 
 /// [`low_pass`] into a caller's buffer.
 pub fn low_pass_into(amplitudes: &[f32], cutoff_t: f32, out: &mut [f32]) {
-    let cutoff = 2f32.powf((NUM_HARMONICS as f32 / 2.0 - 1.0) * cutoff_t) + 1.0;
+    let cutoff = 2f32.powf(10.0 * cutoff_t) + 1.0;
     copy_in(amplitudes, out);
     for (i, value) in out.iter_mut().enumerate() {
         let position = i as f32 + 1.0;
@@ -86,13 +86,13 @@ pub fn high_pass(amplitudes: &[f32], cutoff_t: f32) -> Vec<f32> {
 
 /// [`high_pass`] into a caller's buffer.
 pub fn high_pass_into(amplitudes: &[f32], cutoff_t: f32, out: &mut [f32]) {
-    let cutoff = 2f32.powf((NUM_HARMONICS as f32 / 2.0 - 1.0) * cutoff_t);
+    let cutoff = 2f32.powf(10.0 * cutoff_t);
     copy_in(amplitudes, out);
     for (i, value) in out.iter_mut().enumerate() {
         let position = i as f32 + 1.0;
         if position < cutoff {
             *value = 0.0;
-        } else if position < cutoff + 1.0 {
+        } else if position > cutoff && position < cutoff + 1.0 {
             *value *= position - cutoff;
         }
     }
@@ -204,6 +204,10 @@ fn write_amplitudes(frame: &mut WaveFrame, magnitudes: &[f32]) {
             let scale = magnitude / current;
             frame.frequency_domain[2 * k] = re * scale;
             frame.frequency_domain[2 * k + 1] = im * scale;
+        } else if magnitude > 0.0 {
+            // A harmonic the frame had nothing at (the harmonic scale's fresh slots): write it at phase zero.
+            frame.frequency_domain[2 * k] = magnitude;
+            frame.frequency_domain[2 * k + 1] = 0.0;
         }
     }
 }
@@ -326,6 +330,12 @@ pub fn phase_frame_with(
 /// `inharmonicScaleMorph`'s ceiling: `kMaxInharmonicScale`, the multiplier the full knob reaches.
 pub const MAX_INHARMONIC_SCALE: f32 = 12.0;
 
+/// `kSkewScale`: the skew morph's travel at the full knob, squared on the way in, as the original's `v² · kSkewScale`.
+pub const SKEW_SCALE: f32 = 16.0;
+
+/// `kPhaseDisperseScale`: the phase morph's rotation at the full knob, bipolar.
+pub const PHASE_DISPERSE_SCALE: f32 = 0.05;
+
 /// `inharmonicScaleMorph` (`spectral_morph.h:389-441`): harmonic `h` moves to
 /// `max(1, mult^(log2(h) / (kFrequencyBins − 1)) · (h − 1) + 1)` and its amplitude is split between the two whole
 /// harmonics either side of that position, so the series stops being whole-numbered — the further up the harmonic, the
@@ -346,7 +356,7 @@ pub fn inharmonic_frame_with(
     let num_frames = data.num_frames;
     let own = data.spectrum(wavetable_index.min(num_frames.saturating_sub(1)));
     let last_harmonic = (NUM_HARMONICS - 2).min(own.amplitudes.len());
-    let mult = (MAX_INHARMONIC_SCALE * 2.0 * amount).exp2();
+    let mult = (MAX_INHARMONIC_SCALE * amount).exp2();
     // Two accumulators, reused: the shifted position of one harmonic lands between two whole ones, so bins gather
     // from their neighbours before the frame is written.
     let (real, imag) = (&mut scratch.amplitudes, &mut scratch.morphed);
@@ -617,10 +627,16 @@ pub fn morph_frame_with(frame: &mut WaveFrame, kind: MorphKind, amount: f32, scr
         // `phase_frame_with`.
         MorphKind::Skew | MorphKind::Phase | MorphKind::Inharmonic | MorphKind::Shepard | MorphKind::Vocode
         | MorphKind::FormScale | MorphKind::Random => return,
-        MorphKind::Smear => smear_into(input, amount, out),
-        MorphKind::LowPass => low_pass_into(input, amount, out),
+        // The amount the engine passes is the bipolar morph value (identity at 0): the smear, as the original, is
+        // `1 − (1 − v)³` so it starts flat and ends steep.
+        MorphKind::Smear => smear_into(input, 1.0 - (1.0 - amount).powi(3), out),
+        // Both passes are open (identity) at no amount, so a fresh mode never changes the wave: the low pass closes
+        // as the knob turns up, the high pass's open end is already its zero.
+        MorphKind::LowPass => low_pass_into(input, 1.0 - amount, out),
         MorphKind::HighPass => high_pass_into(input, amount, out),
-        MorphKind::HarmonicScale => harmonic_scale_into(input, 1.0 + amount * 3.0, out),
+        // `2 ^ (kMaxHarmonicScale · v)`: the bipolar value scales the harmonic positions by a power, one at no
+        // amount.
+        MorphKind::HarmonicScale => harmonic_scale_into(input, (4.0 * amount).exp2(), out),
     }
     write_amplitudes(frame, out);
     frame.to_time_domain_with(&mut scratch.transform, &mut scratch.data);
@@ -665,8 +681,11 @@ pub(crate) mod tests {
         // A high cutoff keeps nearly everything.
         let open = low_pass(&spectrum, 1.0);
         assert!(open[32] > 0.0);
-        // The high pass is the other way round.
-        let high = high_pass(&spectrum, 0.0);
+        // The high pass is the other way round: at no amount it is open, at the middle it drops the bottom and
+        // keeps the top.
+        let open_hp = high_pass(&spectrum, 0.0);
+        assert!(open_hp[0] > 0.0, "the fundamental dropped at no amount");
+        let high = high_pass(&spectrum, 0.5);
         assert_eq!(high[0], 0.0, "the fundamental survived a high pass");
         assert!(high[high.len() - 1] > 0.0);
         // Both keep the level where they pass: no harmonic is amplified.
@@ -709,13 +728,13 @@ pub(crate) mod tests {
                 .sum::<f32>()
         };
         let plain = bright(&saw);
-        // A low pass takes the top away.
+        // The passes are open at no amount (identity) and close as the amount rises.
         let mut filtered = crate::vital::predefined(crate::vital::Shape::Saw);
-        morph_frame(&mut filtered, MorphKind::LowPass, 0.0);
+        morph_frame(&mut filtered, MorphKind::LowPass, 1.0);
         assert!(bright(&filtered) < plain * 0.5, "{} against {plain}", bright(&filtered));
-        // A high pass keeps it and drops the bottom.
+        // A high pass at the top drops the bottom.
         let mut highs = crate::vital::predefined(crate::vital::Shape::Saw);
-        morph_frame(&mut highs, MorphKind::HighPass, 0.0);
+        morph_frame(&mut highs, MorphKind::HighPass, 1.0);
         let fundamental = highs.frequency_domain[2].hypot(highs.frequency_domain[3]);
         assert!(fundamental < 1.0, "the fundamental survived: {fundamental}");
         // Every morph leaves a finite waveform where it passes something: the cutoffs map onto a log scale, so a
@@ -723,8 +742,8 @@ pub(crate) mod tests {
         for (kind, amount) in [
             (MorphKind::Smear, 0.3),
             (MorphKind::LowPass, 0.2),
-            (MorphKind::HighPass, 0.0),
-            (MorphKind::HarmonicScale, 0.5),
+            (MorphKind::HighPass, 0.3),
+            (MorphKind::HarmonicScale, 0.25),
         ] {
             let mut frame = crate::vital::predefined(crate::vital::Shape::Square);
             morph_frame(&mut frame, kind, amount);
@@ -870,14 +889,14 @@ pub(crate) mod tests {
 
     #[test]
     fn the_inharmonic_morph_moves_a_harmonic_between_its_neighbours() {
-        // The saw's second harmonic sits at 0.3183 (2/2π, times the transform's 1024). Half the knob is `mult = 2^12`,
+        // The saw's second harmonic sits at 0.3183 (2/2π, times the transform's 1024). The full knob is `mult = 2^12`,
         // and harmonic 2's `log2(2) / 10` gives `2.2974` — the harmonic lands at 1 + 2.2974 = 3.2974, so three tenths of
         // it go to harmonic 4 and the rest to harmonic 3, and nothing is left at 2.
         let table = three_frame_table();
         let mut scratch = MorphScratch::new();
         let saw_second = table.data().spectrum(1).amplitudes[1];
         let mut frame = WaveFrame::new();
-        inharmonic_frame_with(&table, 1, &mut frame, 0.5, &mut scratch);
+        inharmonic_frame_with(&table, 1, &mut frame, 1.0, &mut scratch);
         let at = |i: usize| frame.frequency_domain[2 * i].hypot(frame.frequency_domain[2 * i + 1]);
         let t = 2f32.powf(1.2) - 2.0; // 3.2974 − 3
         assert!(at(2) < saw_second * 0.05, "harmonic 2 kept {} of {}", at(2), saw_second);

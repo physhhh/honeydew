@@ -205,20 +205,21 @@ fn not_a_program_reads_as_none() {
 
 #[test]
 fn embedded_pcm_is_16_bit_below_4_bytes_per_sample_else_float() {
-    // 16-bit, mono, a lead-in of P/2 = 2 frames, then 0x1F7's 6 frames: the last 2 bytes' frame is cut.
+    // 16-bit, mono: ten samples for 0x1F7's six frames means a two-frame guard on each side, so the guard is
+    // trimmed and the middle six play.
     let samples: Vec<i16> = (0..10).map(|i| i * 1000).collect();
     let mono = zone(&[
         keys(48, (0, 127), (0, 127), 1.0, 4),
         format(6, 1, 32_000.0, (0, 0, 0)),
         pcm16(&samples),
     ]);
-    // 16-bit stereo, interleaved.
+    // 16-bit stereo, planar: the left channel's frames, then the right channel's.
     let stereo = zone(&[
         format(2, 2, 44_100.0, (0, 0, 0)),
-        pcm16(&[100, -100, 200, -200]),
+        pcm16(&[100, 200, -100, -200]),
     ]);
-    // Float stereo: 32 bytes for 4 frames · 2 channels is 4 bytes per sample.
-    let data: Vec<u8> = [0.5f32, -0.5, 0.25, -0.25, f32::NAN, 1.0, 0.0, 0.0]
+    // Float stereo, planar: 32 bytes for 4 frames · 2 channels is 4 bytes per sample.
+    let data: Vec<u8> = [0.5f32, 0.25, f32::NAN, 0.0, -0.5, -0.25, 1.0, 0.0]
         .iter()
         .flat_map(|s| s.to_le_bytes())
         .collect();
@@ -246,6 +247,35 @@ fn embedded_pcm_is_16_bit_below_4_bytes_per_sample_else_float() {
         "NaN reads as silence"
     );
     assert_eq!(float.right.as_deref(), Some(&[-0.5, -0.25, 1.0, 0.0][..]));
+}
+
+#[test]
+fn embedded_stereo_pcm_is_planar_with_the_guard_trimmed() {
+    // DirectWave's layout: each channel's block is wrapped in half a 512-frame guard block, and 0x1F7's frame count
+    // excludes the guard. A stereo zone of two frames holds 2 guard + 2 + 2 guard frames a channel, the left block
+    // before the right one.
+    let block = |frames: &[i16]| {
+        [0i16, 0, frames[0], frames[1], 0, 0]
+            .iter()
+            .flat_map(|s| s.to_le_bytes())
+            .collect::<Vec<_>>()
+    };
+    let payload = [block(&[100, 200]), block(&[-100, -200])].concat();
+    // 0x1F7 with the bytes-per-frame word (2 channels · 2 bytes) the real files carry.
+    let mut fmt = 2u64.to_le_bytes().to_vec();
+    fmt.extend(2u32.to_le_bytes());
+    fmt.extend(4u32.to_le_bytes());
+    fmt.extend(44_100f32.to_le_bytes());
+    fmt.extend([0; 12]);
+    let records = [zone(&[record(0x1F7, &fmt), record(0x205, &payload)])];
+    let bytes = program(&records);
+    let zones = dwp::read(&bytes).unwrap();
+    let decoded = zones[0].decode().unwrap();
+    assert_eq!(&decoded.left[..], &[100.0 / 32768.0, 200.0 / 32768.0]);
+    assert_eq!(
+        decoded.right.as_deref(),
+        Some(&[-100.0 / 32768.0, -200.0 / 32768.0][..])
+    );
 }
 
 #[test]

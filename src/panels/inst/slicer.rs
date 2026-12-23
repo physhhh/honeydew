@@ -169,7 +169,7 @@ fn waveform(
 const LOADED: Show = Show::Flag(flag::SAMPLE_LOADED, 1);
 
 /// The `Sensitivity` knob has no param: the generic `v × 100`, truncated; 0 shows `M`, the file's markers.
-fn sensitivity_text(v: f32) -> String {
+fn sensitivity_text(_: &[f32], v: f32) -> String {
     if v <= 0.0 {
         "M".to_owned()
     } else {
@@ -269,7 +269,7 @@ mod tests {
         let leaves = panel.root.leaves();
         let knob = leaves.iter().find(|leaf| leaf.id == 3100).unwrap();
         let text = knob.value_fn.unwrap();
-        assert_eq!([text(0.0), text(0.25), text(1.0)], ["M", "25", "100"]);
+        assert_eq!([text(&[], 0.0), text(&[], 0.25), text(&[], 1.0)], ["M", "25", "100"]);
     }
 
     #[test]

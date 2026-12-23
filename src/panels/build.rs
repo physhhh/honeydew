@@ -47,6 +47,7 @@ fn control(id: u32, widget: Widget, label: &'static str) -> Part {
         label_fn: None,
         value_fn: None,
         draw: None,
+        mod_fn: None,
         items: &[],
         column_len: None,
         disabled_items: &[],
@@ -239,8 +240,8 @@ impl Part {
         self.with_leaf(|l| l.label_fn = Some(f))
     }
 
-    /// The value text, when the registry has none for the control.
-    pub fn value_fn(self, f: fn(f32) -> String) -> Self {
+    /// The value text, when the registry has none for the control; `f` reads the params and the value.
+    pub fn value_fn(self, f: fn(&[f32], f32) -> String) -> Self {
         self.with_leaf(|l| l.value_fn = Some(f))
     }
 
@@ -254,6 +255,14 @@ impl Part {
                 l.widget
             );
             l.draw = Some(f);
+        })
+    }
+
+    /// Knobs: the modulation drawn on top of the param ([`Leaf::mod_fn`]).
+    pub fn mod_fn(self, f: fn(&[f32], usize, f32, f64) -> f32) -> Self {
+        self.with_leaf(|l| {
+            debug_assert!(l.widget == Widget::Knob, "mod_fn on #{} {:?}", l.id, l.widget);
+            l.mod_fn = Some(f);
         })
     }
 

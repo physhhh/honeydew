@@ -9,7 +9,7 @@ use crate::params::menu_value;
 const TMP_SYNC: Show = Show::Item(29, 2);
 
 /// The pitch-bend range `k` semitones, stored as k/12 (the `PB Range` knob has no param).
-fn semitones(v: f32) -> String {
+fn semitones(_: &[f32], v: f32) -> String {
     ((v * 12.0).round() as i32).clamp(1, 12).to_string()
 }
 

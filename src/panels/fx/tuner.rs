@@ -62,7 +62,7 @@ pub fn panel() -> Option<Panel> {
 }
 
 /// `Reference`: A4 = 400 + 80·v Hz.
-fn reference(v: f32) -> String {
+fn reference(_: &[f32], v: f32) -> String {
     format!("{:.0} Hz", 400.0 + 80.0 * v)
 }
 

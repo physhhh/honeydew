@@ -225,17 +225,17 @@ const TWO_ROWS_SHOWN: Show = Show::All(&[PATCH_SHOWN, Show::Flag(TWO_ROWS, 1)]);
 const CUSTOM: Show = Show::Above(5, 0.5);
 
 /// The `Envelope` toggle's state text: `Original` keeps the SoundFont's own envelopes, `Custom` uses the sliders'.
-fn envelope_text(v: f32) -> String {
+fn envelope_text(_: &[f32], v: f32) -> String {
     if v > 0.5 { "Custom" } else { "Original" }.to_owned()
 }
 
 /// The `Quality` toggle's state text: `Linear` interpolation, or `High` (cubic) above 0.5.
-fn quality_text(v: f32) -> String {
+fn quality_text(_: &[f32], v: f32) -> String {
     if v > 0.5 { "High" } else { "Linear" }.to_owned()
 }
 
 /// A control knob's value text: the CC value, 0…127.
-fn cc_text(v: f32) -> String {
+fn cc_text(_: &[f32], v: f32) -> String {
     format!("{}", (127.0 * v).round())
 }
 
@@ -533,10 +533,10 @@ mod tests {
 
     #[test]
     fn the_envelope_toggle_reads_original_off_and_custom_on() {
-        assert_eq!(super::envelope_text(0.0), "Original");
+        assert_eq!(super::envelope_text(&[], 0.0), "Original");
         // Original while v ≤ 0.5.
-        assert_eq!(super::envelope_text(0.5), "Original");
-        assert_eq!(super::envelope_text(1.0), "Custom");
+        assert_eq!(super::envelope_text(&[], 0.5), "Original");
+        assert_eq!(super::envelope_text(&[], 1.0), "Custom");
     }
 
     #[test]
@@ -592,8 +592,8 @@ mod tests {
                 }
             }
         }
-        assert_eq!(super::envelope_text(0.5), "Original");
-        assert_eq!(super::envelope_text(0.51), "Custom");
+        assert_eq!(super::envelope_text(&[], 0.5), "Original");
+        assert_eq!(super::envelope_text(&[], 0.51), "Custom");
     }
 
     /// A double tap resets each envelope slider to its default (0, 0, 1, 0).

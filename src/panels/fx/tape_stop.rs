@@ -23,7 +23,7 @@ const PLAY: ButtonColors = ButtonColors {
 };
 
 /// The `Sync` toggle's state text, the same in both states.
-fn sync_text(_: f32) -> String {
+fn sync_text(_: &[f32], _: f32) -> String {
     "Sync".to_owned()
 }
 

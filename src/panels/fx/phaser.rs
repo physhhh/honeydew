@@ -8,7 +8,7 @@ use crate::params::module_spec;
 const SYNC: Show = Show::Above(6, 0.0);
 
 /// The `Sync` toggle's On/Off text, on where [`SYNC`] is: its automation lane's.
-fn sync_text(v: f32) -> String {
+fn sync_text(_: &[f32], v: f32) -> String {
     module_spec(14).map_or_else(String::new, |m| m.params[6].automation_text(v))
 }
 

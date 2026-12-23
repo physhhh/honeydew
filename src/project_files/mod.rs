@@ -1615,7 +1615,10 @@ pub(crate) fn read_limited(reader: impl Read, max: u64) -> Result<Vec<u8>, Strin
 pub(crate) const RECENT_STATE: &str = "recent.state";
 
 /// How long after the last edit the recent state is written ([`ProjectFiles::keep_recent`]).
-pub const AUTOSAVE_SECS: f64 = 1.0;
+///
+/// The write's UI-thread part is a whole-song clone ([`Self::keep_recent`]), so the gap trades recovery staleness for
+/// fewer of those hiccups while a song is being edited: a longer gap coalesces a burst of edits into one clone.
+pub const AUTOSAVE_SECS: f64 = 3.0;
 
 /// What a [`RECENT_STATE`] file starts with: then `1` when the song had unsaved changes (else `0`), its file's path
 /// (empty for an untitled song) ended by a NUL, and the project.

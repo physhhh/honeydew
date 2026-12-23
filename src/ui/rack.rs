@@ -151,7 +151,7 @@ pub fn ui_height(type_id: u16) -> Option<f32> {
         2 => 9.5,
         19 => 7.0,
         23 => 9.0,
-        1010 => 50.5,
+        1010 => 17.5,
         33 => 8.5,
         39 => 10.0,
         52 => 8.5,
@@ -1236,8 +1236,6 @@ pub struct RackActions {
     pub builder: Option<i32>,
     /// Issue #68: a Lemon card's full screen button: show the editor of the module with this instance id full screen.
     pub lemon_full: Option<i32>,
-    /// The Vital synth's full screen button: show its editor full screen.
-    pub vital_full: Option<i32>,
     /// A FL Studio Mobile change (#183, #184): a tap on a send row's target name: make the channel with this id current, whose rack the
     /// open rack then shows.
     pub open_channel: Option<i32>,
@@ -2224,11 +2222,7 @@ impl RackPanel {
             actions.step_preset = Some((id, edits.step));
         }
         if edits.full {
-            if type_id == 1010 {
-                actions.vital_full = Some(id);
-            } else {
-                actions.lemon_full = Some(id);
-            }
+            actions.lemon_full = Some(id);
         }
         let ccs = edits.ccs.into_iter().map(|(param, value)| ParamChange {
             channel: index,
@@ -2319,8 +2313,7 @@ impl RackPanel {
             _ => None,
         };
         // Issue #68: a Lemon card showing its editor has the full screen button in that cell; Vital always offers one.
-        let full = (lemon.is_some() && crate::plugins::lemon_open(self.channel_id, id).is_some())
-            || module.type_id == 1010;
+        let full = lemon.is_some() && crate::plugins::lemon_open(self.channel_id, id).is_some();
         let has_popout = window.is_some() || full;
         let preset = module.file.preset_name.clone();
         let preset_w = preset_width(text_width(ui, &preset, m.font_id(FontSize::Pt10)), m.u(1.0));
