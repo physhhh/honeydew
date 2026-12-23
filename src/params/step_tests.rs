@@ -71,10 +71,11 @@ const SELECTORS: &[(u16, &[usize], u32, Law)] = &[
     (1010, &[10], 5, round::<5>),
     // The morph menu and the matrix's sources and destinations: rounded to the nearest item.
     (1010, &[23], 10, round::<10>),
-    (1010, &[25, 28, 31], 4, round::<4>),
-    (1010, &[26, 29, 32], 21, round::<21>),
+    (1010, &[25, 28, 31, 67, 70, 73, 76, 79], 11, round::<11>),
+    (1010, &[26, 29, 32, 68, 71, 74, 77, 80], 64, round::<64>),
     (1010, &[34], 7, round::<7>),
-    (1010, &[35], 5, round::<5>),
+    (1010, &[35, 90, 93, 96], 5, round::<5>),
+    (1010, &[92, 95, 98, 99], 7, round::<7>),
     (1010, &[37], 10, round::<10>),
     (1010, &[43], 5, round::<5>),
     // The second and third oscillators' menus, the same item sets as the first's.

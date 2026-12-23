@@ -97,13 +97,36 @@ pub const OSC3_MORPH_AMOUNT: usize = 64;
 pub const OSC3_DETUNE_POWER: usize = 65;
 pub const OSC3_STACK_STYLE: usize = 66;
 /// The three matrix rows' source menus.
-pub const MATRIX_SOURCE: [usize; 3] = [25, 28, 31];
+pub const MATRIX_SOURCE: [usize; 8] = [25, 28, 31, 67, 70, 73, 76, 79];
 /// Their destination menus.
-pub const MATRIX_DEST: [usize; 3] = [26, 29, 32];
+pub const MATRIX_DEST: [usize; 8] = [26, 29, 32, 68, 71, 74, 77, 80];
 /// Their amounts, bipolar: `2v − 1`.
-pub const MATRIX_AMOUNT: [usize; 3] = [27, 30, 33];
-/// Enable, the twenty-two above, the morph pair and the three matrix rows.
-pub const PARAMS: usize = 67;
+pub const MATRIX_AMOUNT: [usize; 8] = [27, 30, 33, 69, 72, 75, 78, 81];
+/// The matrix rows, one set of source/destination/amount a row.
+pub const MATRIX_ROWS: usize = 8;
+/// The second and third envelopes, free modulators like Vital's: attack, decay, sustain, release.
+pub const ENV3_ATTACK: usize = 82;
+pub const ENV3_DECAY: usize = 83;
+pub const ENV3_SUSTAIN: usize = 84;
+pub const ENV3_RELEASE: usize = 85;
+pub const ENV4_ATTACK: usize = 86;
+pub const ENV4_DECAY: usize = 87;
+pub const ENV4_SUSTAIN: usize = 88;
+pub const ENV4_RELEASE: usize = 89;
+/// The second, third and fourth LFOs, free modulators: wave, rate, beats.
+pub const LFO2_WAVE: usize = 90;
+pub const LFO2_RATE: usize = 91;
+pub const LFO2_BEATS: usize = 92;
+pub const LFO3_WAVE: usize = 93;
+pub const LFO3_RATE: usize = 94;
+pub const LFO3_BEATS: usize = 95;
+pub const LFO4_WAVE: usize = 96;
+pub const LFO4_RATE: usize = 97;
+pub const LFO4_BEATS: usize = 98;
+/// The first LFO's beat division, appended last so the original indices stay put.
+pub const LFO_BEATS: usize = 99;
+/// Enable, the playable parameters, the morph pair and the eight matrix rows.
+pub const PARAMS: usize = 100;
 
 /// The ten oscillator parameters in a fixed order, so the player can read any oscillator's parameters the same way.
 pub const O_FRAME: usize = 0;
@@ -124,18 +147,18 @@ pub const OSC_PARAM: [[usize; 10]; 3] = [
     [OSC3_FRAME, OSC3_UNISON, OSC3_DETUNE, OSC3_DISTORTION, OSC3_DISTORTION_AMOUNT, OSC3_LEVEL, OSC3_MORPH, OSC3_MORPH_AMOUNT, OSC3_DETUNE_POWER, OSC3_STACK_STYLE],
 ];
 
-/// The defaults: a saw through a half-open low-pass, a short amp envelope, no morph and the matrix [`DEFAULT_ROUTES`]
-/// spells out — one row a route, so a fresh player's routes are its parameters.
+/// The defaults: a saw through a half-open low-pass, one unison voice, 20 % detune, a short amp envelope and the
+/// matrix at [`DEFAULT_ROUTES`] — every row off, so a fresh player's routes are its parameters.
 pub const DEFAULTS: [f32; PARAMS] = [
     // Enable … LFO fade.
-    1.0, 0.8, 0.05, 0.15, 0.0, 0.0, 0.8, 0.85, 0.15, 0.0, 0.0, 0.0, 0.05, 0.2, 0.8, 0.25, 0.05, 0.2, 0.5, 0.25, 0.3,
+    1.0, 0.85, 0.0, 0.2, 0.0, 0.0, 0.8, 0.85, 0.15, 0.0, 0.0, 0.0, 0.05, 0.2, 0.8, 0.25, 0.05, 0.2, 0.5, 0.25, 0.3,
     0.0, 0.0,
     // The morph: a smear at no amount, which leaves the saw alone.
     0.0, 0.0,
-    // The matrix, a row a route of `DEFAULT_ROUTES`: the menus sit on their items (13 of 21 is Sustain, 6 is Cutoff).
-    0.0, 13.0 / 21.0, 0.5, // Amp envelope → Sustain, 0.
-    0.25, 6.0 / 21.0, 0.75, // Filter envelope → Cutoff, 0.5.
-    0.5, 6.0 / 21.0, 0.5, // LFO → Cutoff, 0.
+    // The matrix, every row off at the defaults (source None, destination None, amount centred).
+    0.0, 0.0, 0.5,
+    0.0, 0.0, 0.5,
+    0.0, 0.0, 0.5,
     // The filter model: the digital SVF.
     3.0 / 7.0,
     // The LFO wave (sine), the unison's detune power (linear) and its stack style (normal).
@@ -151,36 +174,90 @@ pub const DEFAULTS: [f32; PARAMS] = [
     // The LFO runs at the control rate.
     0.0,
     // The second oscillator, silent at the defaults so a fresh player sounds like the single oscillator it was.
-    0.8, 0.05, 0.15, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0,
+    0.85, 0.0, 0.2, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0,
     // The third oscillator, also silent.
-    0.8, 0.05, 0.15, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0,
+    0.85, 0.0, 0.2, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0,
+    // The matrix rows four to eight, off like the first three.
+    0.0, 0.0, 0.5,
+    0.0, 0.0, 0.5,
+    0.0, 0.0, 0.5,
+    0.0, 0.0, 0.5,
+    0.0, 0.0, 0.5,
+    // The third and fourth envelopes, short like the filter envelope's.
+    0.05, 0.2, 0.5, 0.25,
+    0.05, 0.2, 0.5, 0.25,
+    // The second, third and fourth LFOs: sine, about 1.7 Hz, free-running (no beat division).
+    0.0, 0.3, 0.0,
+    0.0, 0.3, 0.0,
+    0.0, 0.3, 0.0,
+    // The first LFO's beat division: off, the rate knob runs it.
+    0.0,
 ];
 
 /// The morph kinds the menu offers, the eleven ported so far.
 pub const MORPH_KINDS: usize = 11;
-/// The matrix's sources, [`ModSource`]'s five.
-pub const SOURCES: usize = 5;
-/// The parameters the matrix can drive: the twenty-two between Enable and the morph.
-pub const DESTINATIONS: usize = OSC_MORPH - 1;
+/// The matrix's sources, [`ModSource`]'s twelve.
+pub const SOURCES: usize = 12;
+/// The parameters the matrix can drive, in the destination menu's order: every oscillator, filter, envelope, LFO and
+/// voice parameter except Enable and the matrix's own slots.
+pub const DEST_PARAMS: [usize; 65] = [
+    // OSC 1.
+    OSC_FRAME, OSC_UNISON, OSC_DETUNE, OSC_DISTORTION, OSC_DISTORTION_AMOUNT, OSC_LEVEL, OSC_MORPH, OSC_MORPH_AMOUNT,
+    OSC_DETUNE_POWER, OSC_STACK_STYLE,
+    // The filter.
+    FILTER_CUTOFF, FILTER_RESONANCE, FILTER_BLEND, FILTER_STYLE, FILTER_ENV_AMOUNT, FILTER_MODEL, KEYTRACK,
+    // The amp and filter envelopes.
+    AMP_ATTACK, AMP_DECAY, AMP_SUSTAIN, AMP_RELEASE, FILTER_ATTACK, FILTER_DECAY, FILTER_SUSTAIN, FILTER_RELEASE,
+    // The first LFO.
+    LFO_RATE, LFO_AMOUNT, LFO_FADE,
+    // The voice.
+    PORTAMENTO, PITCH_BEND, TRANSPOSE, FM_AMOUNT, RM_AMOUNT, FM_RATIO,
+    // OSC 2 and OSC 3.
+    OSC2_FRAME, OSC2_UNISON, OSC2_DETUNE, OSC2_DISTORTION, OSC2_DISTORTION_AMOUNT, OSC2_LEVEL, OSC2_MORPH,
+    OSC2_MORPH_AMOUNT, OSC2_DETUNE_POWER, OSC2_STACK_STYLE,
+    OSC3_FRAME, OSC3_UNISON, OSC3_DETUNE, OSC3_DISTORTION, OSC3_DISTORTION_AMOUNT, OSC3_LEVEL, OSC3_MORPH,
+    OSC3_MORPH_AMOUNT, OSC3_DETUNE_POWER, OSC3_STACK_STYLE,
+    // The third and fourth envelopes.
+    ENV3_ATTACK, ENV3_DECAY, ENV3_SUSTAIN, ENV3_RELEASE, ENV4_ATTACK, ENV4_DECAY, ENV4_SUSTAIN, ENV4_RELEASE,
+    // The second, third and fourth LFOs' rates.
+    LFO2_RATE, LFO3_RATE, LFO4_RATE,
+];
+/// How many parameters the destination menu lists.
+pub const DESTINATIONS: usize = DEST_PARAMS.len();
 
 /// Voices the player runs.
 pub const MAX_VOICES: usize = 8;
 /// The control-rate block: the envelopes, the LFO, the matrix and the filter coefficients move once this many samples.
 pub const CONTROL_BLOCK: usize = 64;
 
-/// What a [`ModulationRoute`] can read, Vital's matrix sources minus its many LFOs and random sources.
+/// What a [`ModulationRoute`] can read, Vital's matrix sources: the envelopes, the LFOs, the velocity, the key and
+/// the mod wheel, or nothing.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ModSource {
+    /// No source: the row is off.
+    None = 0,
     /// The amp envelope's value, `0…1`.
-    AmpEnvelope = 0,
+    AmpEnvelope = 1,
     /// The filter envelope's value, `0…1`.
-    FilterEnvelope = 1,
-    /// The LFO, `−1…1`.
-    Lfo = 2,
+    FilterEnvelope = 2,
+    /// The third envelope's value, `0…1`.
+    Env3 = 3,
+    /// The fourth envelope's value, `0…1`.
+    Env4 = 4,
+    /// The first LFO, `−1…1`.
+    Lfo = 5,
+    /// The second LFO, `−1…1`.
+    Lfo2 = 6,
+    /// The third LFO, `−1…1`.
+    Lfo3 = 7,
+    /// The fourth LFO, `−1…1`.
+    Lfo4 = 8,
     /// The note's velocity, `0…1`.
-    Velocity = 3,
+    Velocity = 9,
     /// The key, centred: `(key − 60) / 60`, `−1…1`.
-    Key = 4,
+    Key = 10,
+    /// The mod wheel (controller 1), `0…1`.
+    ModWheel = 11,
 }
 
 /// One row of the matrix: `amount` of `source` added to `destination`'s normalised value before its law runs, as
@@ -192,17 +269,27 @@ pub struct ModulationRoute {
     pub amount: f32,
 }
 
-/// The matrix a fresh player starts with: the filter envelope on the cutoff, as Vital's default patch has it, and two
-/// rows wired to nothing so the shape of a matrix is visible in a fresh song.
+/// The matrix a fresh player starts with: eight rows wired to nothing, so a fresh song's matrix is a blank slate.
 pub const DEFAULT_ROUTES: &[ModulationRoute] = &[
-    ModulationRoute { source: ModSource::AmpEnvelope, destination: AMP_SUSTAIN, amount: 0.0 },
-    ModulationRoute { source: ModSource::FilterEnvelope, destination: FILTER_CUTOFF, amount: 0.5 },
-    ModulationRoute { source: ModSource::Lfo, destination: FILTER_CUTOFF, amount: 0.0 },
+    ModulationRoute { source: ModSource::None, destination: OSC_FRAME, amount: 0.0 };
+    8
 ];
 
 /// `lfo_rate` in Hz from the knob: `0.1 · 300^v`, so the middle is about 1.7 Hz.
 pub fn lfo_rate(v: f32) -> f32 {
     0.1 * 300f32.powf(v.clamp(0.0, 1.0))
+}
+
+/// The beat-division menu's steps: off, then `1/16 … 4/1`.
+pub const LFO_BEAT_STEPS: usize = 8;
+/// The cycle length in beats a beats-knob value picks: `0` is off, then `1/16, 1/8, 1/4, 1/2, 1, 2, 4` beats.
+pub fn lfo_beat_seconds(v: f32) -> f32 {
+    let k = (v.clamp(0.0, 1.0) * (LFO_BEAT_STEPS - 1) as f32).round() as usize;
+    if k == 0 {
+        0.0
+    } else {
+        2f32.powi(k as i32 - 5)
+    }
 }
 
 /// The cutoff a knob asks for, as a MIDI note: 12 (about 16 Hz) to 136 (about 20 kHz).
@@ -258,22 +345,29 @@ pub fn morph_of(value: f32) -> MorphKind {
 /// The matrix source a menu value picks: [`SOURCES`] entries in [`ModSource`]'s order.
 pub fn source_of(value: f32) -> ModSource {
     match (value.clamp(0.0, 1.0) * (SOURCES - 1) as f32).round() as usize {
-        1 => ModSource::FilterEnvelope,
-        2 => ModSource::Lfo,
-        3 => ModSource::Velocity,
-        4 => ModSource::Key,
-        _ => ModSource::AmpEnvelope,
+        0 => ModSource::None,
+        1 => ModSource::AmpEnvelope,
+        2 => ModSource::FilterEnvelope,
+        3 => ModSource::Env3,
+        4 => ModSource::Env4,
+        5 => ModSource::Lfo,
+        6 => ModSource::Lfo2,
+        7 => ModSource::Lfo3,
+        8 => ModSource::Lfo4,
+        9 => ModSource::Velocity,
+        10 => ModSource::Key,
+        _ => ModSource::ModWheel,
     }
 }
 
-/// The parameter a matrix destination menu value picks: the [`DESTINATIONS`] playable parameters, `1…22`, so the
-/// matrix cannot drive the morph or itself.
+/// The parameter a matrix destination menu value picks: [`DEST_PARAMS`], so every playable parameter except Enable
+/// and the matrix's own slots is reachable.
 pub fn destination_of(value: f32) -> usize {
-    1 + (value.clamp(0.0, 1.0) * (DESTINATIONS - 1) as f32).round() as usize
+    DEST_PARAMS[(value.clamp(0.0, 1.0) * (DESTINATIONS - 1) as f32).round() as usize]
 }
 
 /// The matrix applied: `base + Σ amount · source` a destination, clamped to `0…1`, as Vital does before a law runs.
-fn modulate(base: &[f32; PARAMS], routes: &[ModulationRoute], sources: &[f32; 5]) -> [f32; PARAMS] {
+fn modulate(base: &[f32; PARAMS], routes: &[ModulationRoute], sources: &[f32]) -> [f32; PARAMS] {
     let mut params = *base;
     for route in routes {
         let source = sources[route.source as usize];
@@ -301,9 +395,17 @@ struct Voice {
     formant: FormantFilter,
     amp: Envelope,
     filter_env: Envelope,
+    env3: Envelope,
+    env4: Envelope,
     lfo: Lfo,
-    /// The LFO's source: one cycle of the sine it plays.
+    lfo2: Lfo,
+    lfo3: Lfo,
+    lfo4: Lfo,
+    /// The LFOs' sources: one cycle of the wave each plays.
     lfo_source: Vec<f32>,
+    lfo2_source: Vec<f32>,
+    lfo3_source: Vec<f32>,
+    lfo4_source: Vec<f32>,
     /// False once the amp envelope has finished its release.
     active: bool,
     /// The glide: where the pitch starts, how long the glide takes and how far it has got.
@@ -337,8 +439,16 @@ impl Voice {
             formant: FormantFilter::new(),
             amp: Envelope::new(),
             filter_env: Envelope::new(),
+            env3: Envelope::new(),
+            env4: Envelope::new(),
             lfo: Lfo::new(),
+            lfo2: Lfo::new(),
+            lfo3: Lfo::new(),
+            lfo4: Lfo::new(),
             lfo_source: lfo::WaveShape::Sine.table(512),
+            lfo2_source: lfo::WaveShape::Sine.table(512),
+            lfo3_source: lfo::WaveShape::Sine.table(512),
+            lfo4_source: lfo::WaveShape::Sine.table(512),
             active: true,
             glide_from: key as f32,
             glide_time: 0.0,
@@ -370,6 +480,8 @@ pub struct VitalSynth {
     tempo_bpm: f32,
     /// The modulation matrix, one row a route.
     routes: Vec<ModulationRoute>,
+    /// The mod wheel (controller 1), `0…1`, a matrix source.
+    mod_wheel: f32,
     /// The seeded stages the random morph reads, built once so the audio thread borrows instead of allocating.
     random: spectral::RandomStages,
     /// The pristine copy of each oscillator's frame the morph is currently rebuilding, so moving the knob again never
@@ -398,6 +510,7 @@ impl VitalSynth {
             sample_rate,
             tempo_bpm: 120.0,
             routes: DEFAULT_ROUTES.to_vec(),
+            mod_wheel: 0.0,
             morph_target: [crate::vital::WaveFrame::new(), crate::vital::WaveFrame::new(), crate::vital::WaveFrame::new()],
             pristine_index: [None, None, None],
             pristine_frame: [crate::vital::WaveFrame::new(), crate::vital::WaveFrame::new(), crate::vital::WaveFrame::new()],
@@ -417,6 +530,7 @@ impl VitalSynth {
             sample_rate: 44100.0,
             tempo_bpm: 120.0,
             routes: DEFAULT_ROUTES.to_vec(),
+            mod_wheel: 0.0,
             morph_target: [crate::vital::WaveFrame::new(), crate::vital::WaveFrame::new(), crate::vital::WaveFrame::new()],
             // The defaults' morphs are the identity.
             morph: [(morph_of(0.0), 0.0); 3],
@@ -429,6 +543,25 @@ impl VitalSynth {
 
     pub fn params(&self) -> &[f32; PARAMS] {
         &self.params
+    }
+
+    /// The frame the player reads at `frame` (`0…1` across the table), as `points` samples over one cycle: the
+    /// editor's waveform preview, straight from the wavetable.
+    pub fn wave_preview(&self, frame: f32, points: usize) -> Vec<f32> {
+        let frames = self.table.data().num_frames;
+        let index = (frame.clamp(0.0, 1.0) * (frames as f32 - 1.0)).round() as usize;
+        let wave = &self.table.data().wave_data[index];
+        let n = wave.len();
+        let mut out = Vec::with_capacity(points);
+        for i in 0..points {
+            let pos = i as f32 / points as f32 * n as f32;
+            let i0 = pos as usize;
+            let frac = pos - i0 as f32;
+            let a = wave[i0 % n];
+            let b = wave[(i0 + 1) % n];
+            out.push(a + (b - a) * frac);
+        }
+        out
     }
 
     /// Morphs the table's second frame (the saw) in its spectrum and rebuilds it, the way Vital's oscillator morphs the
@@ -501,10 +634,13 @@ impl VitalSynth {
         }
     }
 
-    /// Rebuilds the matrix from the three rows. `clear` then `extend` keeps the buffer, so the audio thread does not
-    /// allocate once the routes have their room (a fresh player gives them [`DEFAULT_ROUTES`]' three).
+    /// Rebuilds the matrix from the rows. `clear` then `extend` keeps the buffer, so the audio thread does not
+    /// allocate once the routes have their room (a fresh player gives them [`DEFAULT_ROUTES`]' eight).
     fn routes_from_params(&mut self) {
-        let rows = [self.route_row(0), self.route_row(1), self.route_row(2)];
+        let mut rows = Vec::with_capacity(MATRIX_ROWS);
+        for row in 0..MATRIX_ROWS {
+            rows.push(self.route_row(row));
+        }
         self.routes.clear();
         self.routes.extend_from_slice(&rows);
     }
@@ -548,7 +684,16 @@ impl VitalSynth {
             .find(|voice| voice.active)
             .map(glide_note);
         let mut voice = Voice::new(key, velocity);
-        voice.lfo_source = self.lfo_wave().table(512);
+        let waves = [
+            self.lfo_wave(LFO_WAVE),
+            self.lfo_wave(LFO2_WAVE),
+            self.lfo_wave(LFO3_WAVE),
+            self.lfo_wave(LFO4_WAVE),
+        ];
+        voice.lfo_source = waves[0].table(512);
+        voice.lfo2_source = waves[1].table(512);
+        voice.lfo3_source = waves[2].table(512);
+        voice.lfo4_source = waves[3].table(512);
         voice.glide_from = from_note.unwrap_or(key as f32);
         voice.glide_time = time_seconds(self.params[PORTAMENTO]);
         voice.glide_elapsed = 0.0;
@@ -561,7 +706,12 @@ impl VitalSynth {
         voice.last_note = key as f32;
         voice.amp.trigger(VoiceEvent::On);
         voice.filter_env.trigger(VoiceEvent::On);
+        voice.env3.trigger(VoiceEvent::On);
+        voice.env4.trigger(VoiceEvent::On);
         voice.lfo.trigger();
+        voice.lfo2.trigger();
+        voice.lfo3.trigger();
+        voice.lfo4.trigger();
         self.voices.push(voice);
     }
 
@@ -569,7 +719,12 @@ impl VitalSynth {
         voice.velocity = velocity;
         voice.amp.trigger(VoiceEvent::On);
         voice.filter_env.trigger(VoiceEvent::On);
+        voice.env3.trigger(VoiceEvent::On);
+        voice.env4.trigger(VoiceEvent::On);
         voice.lfo.trigger();
+        voice.lfo2.trigger();
+        voice.lfo3.trigger();
+        voice.lfo4.trigger();
         voice.active = true;
     }
 
@@ -578,7 +733,12 @@ impl VitalSynth {
             if voice.key == key && voice.active {
                 voice.amp.trigger(VoiceEvent::Off);
                 voice.filter_env.trigger(VoiceEvent::Off);
+                voice.env3.trigger(VoiceEvent::Off);
+                voice.env4.trigger(VoiceEvent::Off);
                 voice.lfo.release();
+                voice.lfo2.release();
+                voice.lfo3.release();
+                voice.lfo4.release();
             }
         }
     }
@@ -587,7 +747,12 @@ impl VitalSynth {
         for voice in &mut self.voices {
             voice.amp.trigger(VoiceEvent::Off);
             voice.filter_env.trigger(VoiceEvent::Off);
+            voice.env3.trigger(VoiceEvent::Off);
+            voice.env4.trigger(VoiceEvent::Off);
             voice.lfo.release();
+            voice.lfo2.release();
+            voice.lfo3.release();
+            voice.lfo4.release();
         }
     }
 
@@ -649,9 +814,38 @@ impl VitalSynth {
         }
     }
 
-    /// The voices' LFO source buffer for the current waveform.
-    fn lfo_wave(&self) -> lfo::WaveShape {
-        lfo::WaveShape::of(self.params[LFO_WAVE])
+    /// The third and fourth envelopes' settings, the same shape as the filter envelope's.
+    fn env3_params(&self) -> EnvelopeParams {
+        EnvelopeParams {
+            delay: 0.0,
+            attack: time_seconds(self.params[ENV3_ATTACK]),
+            attack_power: 0.0,
+            hold: 0.0,
+            decay: time_seconds(self.params[ENV3_DECAY]),
+            decay_power: 0.0,
+            sustain: self.params[ENV3_SUSTAIN],
+            release: time_seconds(self.params[ENV3_RELEASE]),
+            release_power: 0.0,
+        }
+    }
+
+    fn env4_params(&self) -> EnvelopeParams {
+        EnvelopeParams {
+            delay: 0.0,
+            attack: time_seconds(self.params[ENV4_ATTACK]),
+            attack_power: 0.0,
+            hold: 0.0,
+            decay: time_seconds(self.params[ENV4_DECAY]),
+            decay_power: 0.0,
+            sustain: self.params[ENV4_SUSTAIN],
+            release: time_seconds(self.params[ENV4_RELEASE]),
+            release_power: 0.0,
+        }
+    }
+
+    /// The voices' LFO source buffer for the waveform a wave param picks.
+    fn lfo_wave(&self, wave_param: usize) -> lfo::WaveShape {
+        lfo::WaveShape::of(self.params[wave_param])
     }
 
     fn lfo_sync(&self) -> SyncType {
@@ -665,9 +859,17 @@ impl VitalSynth {
         }
     }
 
-    fn lfo_params(&self, held: bool) -> LfoParams {
+    /// The LFO a set of parameters asks for: the rate knob's frequency unless a beat division overrides it, at the
+    /// transport's tempo.
+    fn lfo_params(&self, held: bool, rate_param: usize, beats_param: usize) -> LfoParams {
+        let beats = lfo_beat_seconds(self.params[beats_param]);
+        let frequency = if beats > 0.0 {
+            (self.tempo_bpm / 60.0) / beats
+        } else {
+            lfo_rate(self.params[rate_param])
+        };
         LfoParams {
-            frequency: lfo_rate(self.params[LFO_RATE]),
+            frequency,
             fade: time_seconds(self.params[LFO_FADE]),
             held,
             sync_type: self.lfo_sync(),
@@ -718,8 +920,20 @@ impl VitalSynth {
         }
         let style = self.style();
         let model = self.model();
-        let lfo_params_held = self.lfo_params(true);
-        let lfo_params_free = self.lfo_params(false);
+        let env3_params = self.env3_params();
+        let env4_params = self.env4_params();
+        let lfo_held = [
+            self.lfo_params(true, LFO_RATE, LFO_BEATS),
+            self.lfo_params(true, LFO2_RATE, LFO2_BEATS),
+            self.lfo_params(true, LFO3_RATE, LFO3_BEATS),
+            self.lfo_params(true, LFO4_RATE, LFO4_BEATS),
+        ];
+        let lfo_free = [
+            self.lfo_params(false, LFO_RATE, LFO_BEATS),
+            self.lfo_params(false, LFO2_RATE, LFO2_BEATS),
+            self.lfo_params(false, LFO3_RATE, LFO3_BEATS),
+            self.lfo_params(false, LFO4_RATE, LFO4_BEATS),
+        ];
         // Borrowed once, so the voices can be borrowed mutably below.
         let table = &self.table;
         let routes = &self.routes;
@@ -749,12 +963,22 @@ impl VitalSynth {
                 .filter_env
                 .process_block(&filter_params, frames, self.sample_rate)
                 .value;
+            let env3 = voice.env3.process_block(&env3_params, frames, self.sample_rate).value;
+            let env4 = voice.env4.process_block(&env4_params, frames, self.sample_rate).value;
             let released = voice.amp.state() == VoiceEvent::Off;
-            let lfo_settings = if released { &lfo_params_free } else { &lfo_params_held };
-            let lfo_output = voice.lfo.process_block(lfo_settings, &voice.lfo_source, frames, self.sample_rate);
+            let lfo_settings = [
+                if released { &lfo_free[0] } else { &lfo_held[0] },
+                if released { &lfo_free[1] } else { &lfo_held[1] },
+                if released { &lfo_free[2] } else { &lfo_held[2] },
+                if released { &lfo_free[3] } else { &lfo_held[3] },
+            ];
+            let lfo_output = voice.lfo.process_block(lfo_settings[0], &voice.lfo_source, frames, self.sample_rate);
             let lfo = lfo_output.value;
             let lfo_phase = lfo_output.phase;
-            let lfo_step = lfo_settings.frequency / self.sample_rate;
+            let lfo_step = lfo_settings[0].frequency / self.sample_rate;
+            let lfo2 = voice.lfo2.process_block(lfo_settings[1], &voice.lfo2_source, frames, self.sample_rate).value;
+            let lfo3 = voice.lfo3.process_block(lfo_settings[2], &voice.lfo3_source, frames, self.sample_rate).value;
+            let lfo4 = voice.lfo4.process_block(lfo_settings[3], &voice.lfo4_source, frames, self.sample_rate).value;
             let amp = voice
                 .amp
                 .process_block(&amp_params, frames, self.sample_rate)
@@ -765,7 +989,10 @@ impl VitalSynth {
             }
 
             // The matrix's sources for this voice, then the parameters it moved.
-            let sources = [amp, filter_env, lfo, voice.velocity, key_source(voice.key)];
+            let sources = [
+                0.0, amp, filter_env, env3, env4, lfo, lfo2, lfo3, lfo4, voice.velocity, key_source(voice.key),
+                self.mod_wheel,
+            ];
             let params = modulate(&base, routes, &sources);
             let block = FilterBlock {
                 cutoff: cutoff_note(params[FILTER_CUTOFF]) + (voice.key as f32 - 60.0) * params[KEYTRACK],
@@ -929,11 +1156,20 @@ impl Instrument for VitalSynth {
             }
         } else if MATRIX_SOURCE.contains(&index) || MATRIX_DEST.contains(&index) || MATRIX_AMOUNT.contains(&index) {
             self.routes_from_params();
-        } else if index == LFO_WAVE {
-            let table = self.lfo_wave().table(512);
+        } else if let Some(lfo_index) = [LFO_WAVE, LFO2_WAVE, LFO3_WAVE, LFO4_WAVE].iter().position(|&p| p == index) {
+            let wave_param = [LFO_WAVE, LFO2_WAVE, LFO3_WAVE, LFO4_WAVE][lfo_index];
+            let table = self.lfo_wave(wave_param).table(512);
             for voice in &mut self.voices {
-                voice.lfo_source.copy_from_slice(&table);
+                [&mut voice.lfo_source, &mut voice.lfo2_source, &mut voice.lfo3_source, &mut voice.lfo4_source][lfo_index]
+                    .copy_from_slice(&table);
             }
+        }
+    }
+
+    /// The mod wheel (controller 1) is a matrix source.
+    fn set_controller(&mut self, index: usize, value: f32) {
+        if index == 1 {
+            self.mod_wheel = value.clamp(0.0, 1.0);
         }
     }
 
@@ -1018,19 +1254,19 @@ mod tests {
 
     #[test]
     fn the_cutoff_changes_the_brightness() {
-        // A low cutoff leaves the saw's top harmonics behind: far fewer zero crossings.
-        let crossings = |cutoff: f32| {
-            let mut synth = player_with(&[(FILTER_CUTOFF, cutoff), (OSC_FRAME, 1.0)]);
+        // A low cutoff leaves the saw's top harmonics behind: the edge energy — the first-difference RMS — collapses,
+        // where a fully open filter keeps the saw's sharp edges.
+        let edge = |cutoff: f32| {
+            let mut synth = player_with(&[(FILTER_CUTOFF, cutoff), (OSC_FRAME, 1.0), (OSC_UNISON, 0.0)]);
             synth.note_on(45, 1.0, 0.5);
             let (signal, _) = render(&mut synth, 0.2);
-            signal
-                .windows(2)
-                .filter(|pair| (pair[0] <= 0.0) != (pair[1] <= 0.0))
-                .count()
+            let skip = signal.len() / 4; // Past the attack.
+            let d: Vec<f32> = signal[skip..].windows(2).map(|pair| pair[1] - pair[0]).collect();
+            (d.iter().map(|s| s * s).sum::<f32>() / d.len() as f32).sqrt()
         };
-        let dark = crossings(0.2);
-        let bright = crossings(0.9);
-        assert!(bright as f32 > dark as f32 * 1.5, "bright {bright} against dark {dark}");
+        let dark = edge(0.2);
+        let bright = edge(1.0);
+        assert!(bright > dark * 2.0, "bright {bright} against dark {dark}");
     }
 
     #[test]
@@ -1346,7 +1582,9 @@ mod tests {
                 amount: -40.0,
             },
         ];
-        let sources = [0.0, 0.0, 0.0, 1.0, 1.0];
+        let mut sources = [0.0f32; SOURCES];
+        sources[ModSource::Velocity as usize] = 1.0;
+        sources[ModSource::Key as usize] = 1.0;
         let out = modulate(&params, &routes, &sources);
         assert_eq!(out[OSC_LEVEL], 1.0);
         assert_eq!(out[FILTER_CUTOFF], 0.0);
@@ -1591,10 +1829,14 @@ mod tests {
             let item = k as f32 / (SOURCES - 1) as f32;
             assert_eq!(source_of(item) as usize, k, "source {k}");
         }
-        assert_eq!(destination_of(0.0), 1);
-        assert_eq!(destination_of(1.0), DESTINATIONS);
-        assert_eq!(destination_of(13.0 / 21.0), AMP_SUSTAIN);
-        assert_eq!(destination_of(6.0 / 21.0), FILTER_CUTOFF);
+        assert_eq!(destination_of(0.0), DEST_PARAMS[0]);
+        assert_eq!(destination_of(1.0), DEST_PARAMS[DESTINATIONS - 1]);
+        // Two known destinations, written through the menu's own item positions.
+        let dest_item = |param: usize| -> f32 {
+            DEST_PARAMS.iter().position(|&p| p == param).unwrap() as f32 / (DESTINATIONS - 1) as f32
+        };
+        assert_eq!(destination_of(dest_item(AMP_SUSTAIN)), AMP_SUSTAIN);
+        assert_eq!(destination_of(dest_item(FILTER_CUTOFF)), FILTER_CUTOFF);
     }
 
     #[test]
@@ -1615,8 +1857,11 @@ mod tests {
     fn a_matrix_param_writes_its_route() {
         // Row one, written through the menus: the key as the source, the cutoff as the destination, full amount.
         let mut synth = VitalSynth::new(SAMPLE_RATE);
-        synth.set_parameter(MATRIX_SOURCE[0], 1.0);
-        synth.set_parameter(MATRIX_DEST[0], 6.0 / 21.0);
+        synth.set_parameter(MATRIX_SOURCE[0], ModSource::Key as usize as f32 / (SOURCES - 1) as f32);
+        synth.set_parameter(
+            MATRIX_DEST[0],
+            DEST_PARAMS.iter().position(|&p| p == FILTER_CUTOFF).unwrap() as f32 / (DESTINATIONS - 1) as f32,
+        );
         synth.set_parameter(MATRIX_AMOUNT[0], 1.0);
         assert_eq!(
             synth.routes()[0],

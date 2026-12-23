@@ -53,7 +53,7 @@ const OVERVIEW: [(u16, &str, &str, usize, &[&str]); 9] = [
     ),
     // 6, Fine Tune (a FL Studio Mobile addition, #90), and the vibrato, Quality and Transpose (FL Studio Mobile additions, #102).
     (52, "SoundFont Player", "SoundFont Player", 12, &[]),
-    (1010, "Vital", "Vital", 67, &[]),
+    (1010, "Vital", "Vital", 100, &[]),
 ];
 
 fn spec(id: u16) -> &'static ModuleSpec {

@@ -42,21 +42,45 @@ const STACK_STYLES: &[&str] = &[
 /// The eleven spectral morphs ported so far, in `MorphKind`'s order.
 const MORPHS: &[&str] = &["Smear", "Low Pass", "High Pass", "Harmonic", "Skew", "Phase", "Inharmonic", "Shepard", "Vocode", "Form", "Random"];
 /// The matrix's sources, in `ModSource`'s order.
-const SOURCES: &[&str] = &["Amp Env", "Filter Env", "LFO", "Velocity", "Key"];
-/// What the matrix can drive: the twenty-two below Enable, in `vital_synth`'s order. A destination is one of them, so
-/// the matrix reaches everything that sounds and neither itself nor the morph.
+const SOURCES: &[&str] = &[
+    "None",
+    "Amp Env",
+    "Filter Env",
+    "Env 3",
+    "Env 4",
+    "LFO",
+    "LFO 2",
+    "LFO 3",
+    "LFO 4",
+    "Velocity",
+    "Key",
+    "Mod Wheel",
+];
+/// The LFO's beat divisions, in `lfo_beat_seconds`' order: off, then the notes a cycle takes.
+const LFO_BEAT_DIVISIONS: &[&str] = &["Off", "1/16", "1/8", "1/4", "1/2", "1/1", "2/1", "4/1"];
+/// What the matrix can drive, in `vital_synth`'s `DEST_PARAMS` order. A destination is one of them, so the matrix
+/// reaches every playable parameter and neither Enable nor itself.
 const DESTINATIONS: &[&str] = &[
+    // OSC 1.
     "Frame",
     "Unison",
     "Detune",
     "Distortion",
     "Distort Amt",
     "Osc Level",
+    "Morph",
+    "Morph Amt",
+    "Detune Power",
+    "Stack",
+    // The filter.
     "Cutoff",
     "Resonance",
     "Blend",
     "Style",
     "Filter Amt",
+    "Model",
+    "Keytrack",
+    // The amp and filter envelopes.
     "Amp Attack",
     "Amp Decay",
     "Sustain",
@@ -65,9 +89,51 @@ const DESTINATIONS: &[&str] = &[
     "Filter Decay",
     "Filter Sustain",
     "Filter Release",
+    // The first LFO.
     "LFO Rate",
     "LFO Amt",
     "LFO Fade",
+    // The voice.
+    "Portamento",
+    "Pitch Bend",
+    "Transpose",
+    "FM Amount",
+    "RM Amount",
+    "FM Ratio",
+    // OSC 2 and OSC 3.
+    "Frame 2",
+    "Unison 2",
+    "Detune 2",
+    "Distortion 2",
+    "Distort Amt 2",
+    "Osc Level 2",
+    "Morph 2",
+    "Morph Amt 2",
+    "Detune Power 2",
+    "Stack 2",
+    "Frame 3",
+    "Unison 3",
+    "Detune 3",
+    "Distortion 3",
+    "Distort Amt 3",
+    "Osc Level 3",
+    "Morph 3",
+    "Morph Amt 3",
+    "Detune Power 3",
+    "Stack 3",
+    // The third and fourth envelopes.
+    "Env 3 Attack",
+    "Env 3 Decay",
+    "Env 3 Sustain",
+    "Env 3 Release",
+    "Env 4 Attack",
+    "Env 4 Decay",
+    "Env 4 Sustain",
+    "Env 4 Release",
+    // The second, third and fourth LFOs' rates.
+    "LFO 2 Rate",
+    "LFO 3 Rate",
+    "LFO 4 Rate",
 ];
 
 /// Enable and the forty-six below, in `vital_synth`'s order.
@@ -142,6 +208,43 @@ pub static VITAL: &[crate::params::ParamSpec] = &[
     P::cont("Morph Amt 3", v::DEFAULTS[v::OSC3_MORPH_AMOUNT], PERCENT), // 64
     P::cont("Detune Power 3", v::DEFAULTS[v::OSC3_DETUNE_POWER], PERCENT), // 65
     P::menu("Stack 3", v::DEFAULTS[v::OSC3_STACK_STYLE], STACK_STYLES), // 66
+    // The matrix rows four to eight.
+    P::menu("Source 4", v::DEFAULTS[v::MATRIX_SOURCE[3]], SOURCES), // 67
+    P::menu("Dest 4", v::DEFAULTS[v::MATRIX_DEST[3]], DESTINATIONS), // 68
+    P::cont("Amount 4", v::DEFAULTS[v::MATRIX_AMOUNT[3]], BIPOLAR), // 69
+    P::menu("Source 5", v::DEFAULTS[v::MATRIX_SOURCE[4]], SOURCES), // 70
+    P::menu("Dest 5", v::DEFAULTS[v::MATRIX_DEST[4]], DESTINATIONS), // 71
+    P::cont("Amount 5", v::DEFAULTS[v::MATRIX_AMOUNT[4]], BIPOLAR), // 72
+    P::menu("Source 6", v::DEFAULTS[v::MATRIX_SOURCE[5]], SOURCES), // 73
+    P::menu("Dest 6", v::DEFAULTS[v::MATRIX_DEST[5]], DESTINATIONS), // 74
+    P::cont("Amount 6", v::DEFAULTS[v::MATRIX_AMOUNT[5]], BIPOLAR), // 75
+    P::menu("Source 7", v::DEFAULTS[v::MATRIX_SOURCE[6]], SOURCES), // 76
+    P::menu("Dest 7", v::DEFAULTS[v::MATRIX_DEST[6]], DESTINATIONS), // 77
+    P::cont("Amount 7", v::DEFAULTS[v::MATRIX_AMOUNT[6]], BIPOLAR), // 78
+    P::menu("Source 8", v::DEFAULTS[v::MATRIX_SOURCE[7]], SOURCES), // 79
+    P::menu("Dest 8", v::DEFAULTS[v::MATRIX_DEST[7]], DESTINATIONS), // 80
+    P::cont("Amount 8", v::DEFAULTS[v::MATRIX_AMOUNT[7]], BIPOLAR), // 81
+    // The third and fourth envelopes, free modulators.
+    P::cont("Env 3 Attack", v::DEFAULTS[v::ENV3_ATTACK], TIME), // 82
+    P::cont("Env 3 Decay", v::DEFAULTS[v::ENV3_DECAY], TIME),   // 83
+    P::cont("Env 3 Sustain", v::DEFAULTS[v::ENV3_SUSTAIN], PERCENT), // 84
+    P::cont("Env 3 Release", v::DEFAULTS[v::ENV3_RELEASE], TIME), // 85
+    P::cont("Env 4 Attack", v::DEFAULTS[v::ENV4_ATTACK], TIME), // 86
+    P::cont("Env 4 Decay", v::DEFAULTS[v::ENV4_DECAY], TIME),   // 87
+    P::cont("Env 4 Sustain", v::DEFAULTS[v::ENV4_SUSTAIN], PERCENT), // 88
+    P::cont("Env 4 Release", v::DEFAULTS[v::ENV4_RELEASE], TIME), // 89
+    // The second, third and fourth LFOs.
+    P::menu("LFO 2 Wave", v::DEFAULTS[v::LFO2_WAVE], LFO_WAVES), // 90
+    P::cont("LFO 2 Rate", v::DEFAULTS[v::LFO2_RATE], RATE),      // 91
+    P::menu("LFO 2 Beats", v::DEFAULTS[v::LFO2_BEATS], LFO_BEAT_DIVISIONS), // 92
+    P::menu("LFO 3 Wave", v::DEFAULTS[v::LFO3_WAVE], LFO_WAVES), // 93
+    P::cont("LFO 3 Rate", v::DEFAULTS[v::LFO3_RATE], RATE),      // 94
+    P::menu("LFO 3 Beats", v::DEFAULTS[v::LFO3_BEATS], LFO_BEAT_DIVISIONS), // 95
+    P::menu("LFO 4 Wave", v::DEFAULTS[v::LFO4_WAVE], LFO_WAVES), // 96
+    P::cont("LFO 4 Rate", v::DEFAULTS[v::LFO4_RATE], RATE),      // 97
+    P::menu("LFO 4 Beats", v::DEFAULTS[v::LFO4_BEATS], LFO_BEAT_DIVISIONS), // 98
+    // The first LFO's beat division.
+    P::menu("LFO Beats", v::DEFAULTS[v::LFO_BEATS], LFO_BEAT_DIVISIONS), // 99
 ];
 
 /// The module itself: an instrument, six pages of parameters under a tab strip.
@@ -203,7 +306,13 @@ mod tests {
         match name {
             "Amp Env" => "AmpEnvelope",
             "Filter Env" => "FilterEnvelope",
+            "Env 3" => "Env3",
+            "Env 4" => "Env4",
             "LFO" => "Lfo",
+            "LFO 2" => "Lfo2",
+            "LFO 3" => "Lfo3",
+            "LFO 4" => "Lfo4",
+            "Mod Wheel" => "ModWheel",
             other => other,
         }
         .to_string()

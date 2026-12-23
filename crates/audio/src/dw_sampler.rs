@@ -1,7 +1,7 @@
 //! DW Sampler (ID 1): a key- and velocity-zoned sample player.
-//! [`VOICES`] voices, each with linear-interpolated playback, a linear amp envelope, a filter with its own envelope, a
-//! frequency envelope and an LFO. The zones and their decoded samples arrive at construction on the app thread;
-//! nothing here allocates after [`DwSampler::new`].
+//! [`VOICES`] voices, each with cubic-interpolated (Catmull-Rom) playback, a linear amp envelope, a filter with its
+//! own envelope, a frequency envelope and an LFO. The zones and their decoded samples arrive at construction on the
+//! app thread; nothing here allocates after [`DwSampler::new`].
 
 use std::f32::consts::{PI, TAU};
 use std::ops::Range;
@@ -750,7 +750,14 @@ impl Instrument for DwSampler {
             let sample = &zone.sample;
             let disk = rings.as_deref().filter(|_| matches!(sample, Pcm::Disk(_)));
             if let Some(rings) = disk {
-                rings.advance(index, voice.pos as usize);
+                // One frame of interpolation lookback: the cubic reader's neighbours reach a frame behind the
+                // position forward, and two past it backward (a reversed ring's paths run the other way).
+                let at = if voice.reverse {
+                    voice.pos as usize + 1
+                } else {
+                    (voice.pos as usize).saturating_sub(1)
+                };
+                rings.advance(index, at);
             }
             let mut short = false;
             let rate_ratio = f64::from(sample.sample_rate()) / f64::from(rate);
@@ -872,12 +879,14 @@ impl Instrument for DwSampler {
                     {
                         voice.pos = start + (voice.pos - start) % (end - start);
                         // A wrap reads the loop from its start: its head, then a new segment, unless it is all in
-                        // memory.
+                        // memory. The segment starts a frame early so the cubic reader's left neighbour at the seam
+                        // is the frame before the loop, as it reads in memory.
                         let (from, to) = (start as usize, end.ceil() as usize);
+                        let origin = from.saturating_sub(1);
                         if let Some(rings) = disk
-                            && !rings.in_memory(voice.zone, from, to)
+                            && !rings.in_memory(voice.zone, origin, to)
                         {
-                            rings.start(index, voice.zone, from, false);
+                            rings.start(index, voice.zone, origin, false);
                         }
                     }
                 }
@@ -927,7 +936,7 @@ impl Instrument for DwSampler {
     }
 }
 
-/// [`read`] for a streamed sample, voice `voice`'s of `rings`: `None` when a frame is not there yet.
+/// [`read`] for a streamed sample, voice `voice`'s of `rings`: `None` when a frame is not there yet. Cubic, as `read`.
 fn read_disk(
     rings: &Rings,
     voice: usize,
@@ -936,29 +945,56 @@ fn read_disk(
 ) -> Option<(f32, f32)> {
     let i = pos as usize;
     let t = (pos - i as f64) as f32;
-    let next = match looped {
-        Some((start, end)) if (i + 1) as f64 >= end => start as usize,
-        _ => i + 1,
+    // The neighbour index after a loop seam: past the end come the start's frames, as the position wraps.
+    let idx = |k: usize| match looped {
+        Some((start, end)) if k >= end as usize => {
+            start as usize + (k - start as usize) % (end as usize - start as usize)
+        }
+        _ => k,
     };
-    let (a, b) = (rings.frame(voice, i)?, rings.frame(voice, next)?);
-    Some((a.0 + t * (b.0 - a.0), a.1 + t * (b.1 - a.1)))
+    let i0 = if i > 0 { idx(i - 1) } else { 0 };
+    let (p0, p1, p2, p3) = (
+        rings.frame(voice, i0)?,
+        rings.frame(voice, idx(i))?,
+        rings.frame(voice, idx(i + 1))?,
+        rings.frame(voice, idx(i + 2))?,
+    );
+    let cubic = |p0: f32, p1: f32, p2: f32, p3: f32| {
+        let c1 = 0.5 * (p2 - p0);
+        let c2 = p0 - 2.5 * p1 + 2.0 * p2 - 0.5 * p3;
+        let c3 = 0.5 * (p3 - p0) + 1.5 * (p1 - p2);
+        ((c3 * t + c2) * t + c1) * t + p1
+    };
+    Some((cubic(p0.0, p1.0, p2.0, p3.0), cubic(p0.1, p1.1, p2.1, p3.1)))
 }
 
-/// The sample at `pos` by linear interpolation; inside a loop the frame after the last is the loop start. Mono
-/// returns the same value twice.
+/// The sample at `pos` by cubic Hermite (Catmull-Rom) interpolation, as [`SampleData::read`]: a loop's frames past
+/// its end come from its start, a sample's own ends read silence past them. Mono returns the same value twice.
 fn read(sample: &SampleData, pos: f64, looped: Option<(f64, f64)>) -> (f32, f32) {
     let i = pos as usize;
     let t = (pos - i as f64) as f32;
-    let next = match looped {
-        Some((start, end)) if (i + 1) as f64 >= end => start as usize,
-        _ => i + 1,
+    let cubic = |x: &[f32]| {
+        let at = |k: usize| match looped {
+            Some((start, end)) if k >= end as usize => {
+                x.get(start as usize + (k - start as usize) % (end as usize - start as usize))
+                    .copied()
+                    .unwrap_or(0.0)
+            }
+            _ => x.get(k).copied().unwrap_or(0.0),
+        };
+        let (p0, p1, p2, p3) = (
+            if i > 0 { at(i - 1) } else { at(0) },
+            at(i),
+            at(i + 1),
+            at(i + 2),
+        );
+        let c1 = 0.5 * (p2 - p0);
+        let c2 = p0 - 2.5 * p1 + 2.0 * p2 - 0.5 * p3;
+        let c3 = 0.5 * (p3 - p0) + 1.5 * (p1 - p2);
+        ((c3 * t + c2) * t + c1) * t + p1
     };
-    let lerp = |x: &[f32]| {
-        let a = x.get(i).copied().unwrap_or(0.0);
-        a + t * (x.get(next).copied().unwrap_or(0.0) - a)
-    };
-    let left = lerp(&sample.left);
-    (left, sample.right.as_deref().map_or(left, lerp))
+    let left = cubic(&sample.left);
+    (left, sample.right.as_deref().map_or(left, cubic))
 }
 
 #[cfg(test)]

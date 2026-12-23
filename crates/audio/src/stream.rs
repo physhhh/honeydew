@@ -912,9 +912,10 @@ impl Rings {
             if self.live.load(Ordering::Relaxed) || path < need {
                 return None;
             }
-            // An offline render: fill this ring now, from a frame before this one (an interpolation's other frame).
+            // An offline render: fill this ring now, from the packet before this one. The three frames of lookback
+            // keep the DW Sampler's cubic reader's neighbours held (the SoundFont player's linear reader needs one).
             ring.need.store(
-                pack(seg.epoch, path.saturating_sub(1).max(need)),
+                pack(seg.epoch, path.saturating_sub(3).max(need)),
                 Ordering::Release,
             );
             let mut fillers = self.fillers.lock().unwrap_or_else(PoisonError::into_inner);
