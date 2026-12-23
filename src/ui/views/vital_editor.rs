@@ -1,7 +1,7 @@
 //! The full-screen Vital editor: the ported synth's own window, laid out after `synth_interface.svg` — a top bar, a
-//! left macro strip, the oscillator and filter panels, the envelope and LFO panels with their preview curves, the
-//! voice row and a playable keyboard. Every control reads and writes the module's 47 parameters and the keyboard
-//! plays the instrument, so it is the rack card's panel blown up to a whole screen.
+//! left macro strip, one section per page (OSC 1/2/3, FILTER, ENV, LFO, VOICE, MATRIX) and a playable keyboard that
+//! stays at the bottom of every page. Every control reads and writes the module's 67 parameters and the keyboard
+//! plays the instrument, so it is the rack card's panel blown up to a whole screen, one page at a time.
 
 use eframe::egui::{self, Area, Color32, Id, LayerId, Order, Pos2, Rect, Sense, Stroke, Vec2, pos2, vec2};
 
@@ -30,7 +30,7 @@ const MACRO_LABELS: [&str; 4] = ["MACRO 1", "MACRO 2", "MACRO 3", "MACRO 4"];
 
 #[derive(Default)]
 pub struct State {
-    /// The top bar's page: 0 VOICE, 1 EFFECTS, 2 MATRIX, 3 ADVANCED.
+    /// The top bar's page: 0 OSC 1, 1 OSC 2, 2 OSC 3, 3 FILTER, 4 ENV, 5 LFO, 6 VOICE, 7 MATRIX.
     tab: usize,
     held: Vec<u8>,
 }
@@ -76,7 +76,7 @@ pub fn show(
             ui.painter().rect_filled(rect, 6.0, BG);
             ui.painter().rect_stroke(rect, 6.0, stroke(1.0, Color32::from_rgb(0x45, 0x4a, 0x51)), egui::StrokeKind::Inside);
 
-            // Top bar and the columns below it.
+            // Top bar and the page below it.
             let bar = Rect::from_min_max(rect.min, pos2(rect.right(), rect.top() + 0.055 * rect.height()));
             ui.painter().rect_filled(bar, 0.0, TOP);
             draw_top(ui, bar, state);
@@ -86,14 +86,10 @@ pub fn show(
             let strip = Rect::from_min_max(body.min, pos2(body.left() + strip_w, body.bottom()));
             ui.painter().rect_filled(strip, 0.0, WELL);
 
-            let split = strip.right() + 0.59 * (rect.right() - strip.right());
-            let main = Rect::from_min_max(pos2(strip.right(), body.top()), pos2(split, body.bottom()));
-            let right = Rect::from_min_max(pos2(split, body.top()), body.max);
-            let mh = main.height();
-            let osc1 = Rect::from_min_max(main.min, pos2(main.right(), main.top() + 0.22 * mh));
-            let osc2 = Rect::from_min_max(pos2(main.left(), main.top() + 0.23 * mh), pos2(main.right(), main.top() + 0.45 * mh));
-            let osc3 = Rect::from_min_max(pos2(main.left(), main.top() + 0.46 * mh), pos2(main.right(), main.top() + 0.68 * mh));
-            let filter = Rect::from_min_max(pos2(main.left(), main.top() + 0.69 * mh), main.max);
+            // One section fills the page; the keyboard stays at the bottom on every page.
+            let kb_h = 0.06 * rect.height();
+            let page = Rect::from_min_max(pos2(strip.right(), body.top()), pos2(body.right(), body.bottom() - kb_h));
+            let kb = Rect::from_min_max(pos2(strip.right(), page.bottom()), pos2(body.right(), body.bottom()));
 
             // The module's params, edited in place; the edits are sent to the audio thread after the borrow ends.
             let mut changed: Vec<(usize, f32)> = Vec::new();
@@ -109,17 +105,14 @@ pub fn show(
                 let params = &mut module_ref.params;
                 draw_macros(ui, strip, params, &mut changed);
                 match state.tab {
-                    2 => draw_matrix_full(ui, main, params, &mut changed),
-                    0 => {
-                        draw_osc(ui, osc1, 0, params, &mut changed);
-                        draw_osc(ui, osc2, 1, params, &mut changed);
-                        draw_osc(ui, osc3, 2, params, &mut changed);
-                        draw_filter(ui, filter, params, &mut changed);
-                        draw_env(ui, right, params, &mut changed);
-                        draw_lfo(ui, right, params, &mut changed);
-                        draw_voice(ui, right, params, &mut changed);
-                    }
-                    _ => draw_placeholder(ui, main, state.tab),
+                    0 => draw_osc(ui, page, 0, params, &mut changed),
+                    1 => draw_osc(ui, page, 1, params, &mut changed),
+                    2 => draw_osc(ui, page, 2, params, &mut changed),
+                    3 => draw_filter(ui, page, params, &mut changed),
+                    4 => draw_env(ui, page, params, &mut changed),
+                    5 => draw_lfo(ui, page, params, &mut changed),
+                    6 => draw_voice(ui, page, params, &mut changed),
+                    _ => draw_matrix_full(ui, page, params, &mut changed),
                 }
             }
             for (index, value) in changed {
@@ -131,10 +124,7 @@ pub fn show(
                 });
             }
 
-            if state.tab == 0 {
-                let kb = Rect::from_min_max(pos2(strip.right(), right.bottom() - 0.06 * rect.height()), pos2(rect.right(), right.bottom()));
-                draw_keyboard(ui, kb, state, channel, app);
-            }
+            draw_keyboard(ui, kb, state, channel, app);
 
             let disc = Rect::from_center_size(
                 pos2(rect.right() - 0.03 * rect.width(), rect.top() + 0.03 * rect.height()),
@@ -166,7 +156,7 @@ fn fit(screen: Rect) -> Rect {
     Rect::from_center_size(screen.center(), vec2(w, h))
 }
 
-/// The top bar: the VITAL mark, the page tabs and the preset name.
+/// The top bar: the VITAL mark and the page tabs.
 fn draw_top(ui: &egui::Ui, bar: Rect, state: &mut State) {
     let p = ui.painter();
     let h = bar.height();
@@ -174,7 +164,7 @@ fn draw_top(ui: &egui::Ui, bar: Rect, state: &mut State) {
     let logo = Rect::from_center_size(pos2(bar.left() + 0.04 * bar.width(), cx), vec2(0.05 * bar.width(), 0.7 * h));
     p.rect_filled(logo, 4.0, VIOLET);
     p.text(logo.center(), egui::Align2::CENTER_CENTER, "VITAL", egui::FontId::proportional(0.35 * h), Color32::BLACK);
-    let tabs = ["VOICE", "EFFECTS", "MATRIX", "ADVANCED"];
+    let tabs = ["OSC 1", "OSC 2", "OSC 3", "FILTER", "ENV", "LFO", "VOICE", "MATRIX"];
     let mut x = logo.right() + 0.04 * bar.width();
     for (i, name) in tabs.iter().enumerate() {
         let font = egui::FontId::proportional(0.34 * h);
@@ -193,10 +183,6 @@ fn draw_top(ui: &egui::Ui, bar: Rect, state: &mut State) {
         }
         x += w + 0.03 * bar.width();
     }
-    let preset = Rect::from_center_size(pos2(bar.center().x, cx), vec2(0.3 * bar.width(), 0.7 * h));
-    p.rect_filled(preset, 4.0, WELL);
-    p.rect_stroke(preset, 4.0, stroke(1.0, Color32::from_rgb(0x39, 0x3e, 0x44)), egui::StrokeKind::Inside);
-    p.text(preset.center(), egui::Align2::CENTER_CENTER, "Init Preset", egui::FontId::proportional(0.34 * h), TEXT);
 }
 
 /// The four macro knobs and the pitch/mod wheels: drawn as the SVG shows them. They have no engine counterpart yet, so
@@ -226,7 +212,7 @@ fn draw_osc(ui: &egui::Ui, rect: Rect, osc: usize, params: &mut Vec<f32>, change
     p.rect_filled(rect, 8.0, PANEL);
     p.rect_stroke(rect, 8.0, stroke(1.0, Color32::from_rgb(0x41, 0x46, 0x4c)), egui::StrokeKind::Inside);
     let title = ["OSC 1", "OSC 2", "OSC 3"][osc];
-    p.text(pos2(rect.left() + 0.02 * rect.width(), rect.top() + 0.05 * rect.height()), egui::Align2::LEFT_CENTER, title, egui::FontId::proportional(0.16 * rect.height()), TEXT);
+    p.text(pos2(rect.left() + 0.02 * rect.width(), rect.top() + 0.05 * rect.height()), egui::Align2::LEFT_CENTER, title, egui::FontId::proportional(0.06 * rect.height()), TEXT);
 
     let wave = Rect::from_min_max(
         pos2(rect.left() + 0.06 * rect.width(), rect.top() + 0.2 * rect.height()),
@@ -256,17 +242,16 @@ fn draw_osc(ui: &egui::Ui, rect: Rect, osc: usize, params: &mut Vec<f32>, change
     }
 }
 
-/// The filter panel: a response curve and the model, style, cutoff, resonance, mix, key-track row.
+/// The filter page: a response curve and the model, style, cutoff, resonance, mix and key-track knobs.
 fn draw_filter(ui: &egui::Ui, rect: Rect, params: &mut Vec<f32>, changed: &mut Vec<(usize, f32)>) {
     let p = ui.painter();
-    let panel = rect;
-    p.rect_filled(panel, 8.0, PANEL);
-    p.rect_stroke(panel, 8.0, stroke(1.0, Color32::from_rgb(0x41, 0x46, 0x4c)), egui::StrokeKind::Inside);
-    p.text(pos2(panel.left() + 0.02 * panel.width(), panel.top() + 0.07 * panel.height()), egui::Align2::LEFT_CENTER, "FILTER", egui::FontId::proportional(0.16 * panel.height()), TEXT);
+    p.rect_filled(rect, 8.0, PANEL);
+    p.rect_stroke(rect, 8.0, stroke(1.0, Color32::from_rgb(0x41, 0x46, 0x4c)), egui::StrokeKind::Inside);
+    p.text(pos2(rect.left() + 0.02 * rect.width(), rect.top() + 0.05 * rect.height()), egui::Align2::LEFT_CENTER, "FILTER", egui::FontId::proportional(0.06 * rect.height()), TEXT);
 
     let curve = Rect::from_min_max(
-        pos2(panel.left() + 0.04 * panel.width(), panel.top() + 0.2 * panel.height()),
-        pos2(panel.left() + 0.62 * panel.width(), panel.bottom() - 0.1 * panel.height()),
+        pos2(rect.left() + 0.04 * rect.width(), rect.top() + 0.14 * rect.height()),
+        pos2(rect.left() + 0.56 * rect.width(), rect.bottom() - 0.1 * rect.height()),
     );
     p.rect_filled(curve, 6.0, SCREEN);
     p.add(egui::Shape::line(filter_points(curve, params[v::FILTER_CUTOFF], params[v::FILTER_RESONANCE]), stroke(2.0, Color32::from_rgb(0x56, 0x7a, 0x82))));
@@ -275,58 +260,60 @@ fn draw_filter(ui: &egui::Ui, rect: Rect, params: &mut Vec<f32>, changed: &mut V
         &[(v::FILTER_MODEL, "Model"), (v::FILTER_STYLE, "Style"), (v::FILTER_ENV_AMOUNT, "Env Amt")][..],
         &[(v::FILTER_CUTOFF, "Cut"), (v::FILTER_RESONANCE, "Res"), (v::FILTER_BLEND, "Mix"), (v::KEYTRACK, "Key Trk")][..],
     ];
-    let mut y = panel.top() + 0.18 * panel.height();
-    let row_h = 0.36 * panel.height();
-    for row in rows {
+    let x0 = rect.left() + 0.6 * rect.width();
+    let w = rect.right() - 0.03 * rect.width() - x0;
+    for (row_i, row) in rows.iter().enumerate() {
+        let y = rect.top() + (0.14 + row_i as f32 * 0.37) * rect.height();
+        let row_h = 0.33 * rect.height();
         let n = row.len() as f32;
-        let x0 = panel.left() + 0.66 * panel.width();
-        let w = (panel.right() - x0 - 0.04 * panel.width()) / n;
         for (j, (index, label)) in row.iter().enumerate() {
-            let r = Rect::from_min_max(pos2(x0 + j as f32 * w, y), pos2(x0 + (j as f32 + 1.0) * w, y + row_h));
+            let r = Rect::from_min_max(pos2(x0 + j as f32 * w / n, y), pos2(x0 + (j as f32 + 1.0) * w / n, y + row_h));
             set_knob(ui, r, params, *index, label, "filter", changed);
         }
-        y += row_h;
     }
 }
 
-/// The envelope panel: the amp envelope curve and its ADSR, then the filter envelope's.
-fn draw_env(ui: &egui::Ui, right: Rect, params: &mut Vec<f32>, changed: &mut Vec<(usize, f32)>) {
+/// The envelope page: the amp envelope curve and its ADSR row, then the filter envelope's.
+fn draw_env(ui: &egui::Ui, rect: Rect, params: &mut Vec<f32>, changed: &mut Vec<(usize, f32)>) {
     let p = ui.painter();
-    let panel = Rect::from_min_max(right.min, pos2(right.right(), right.top() + 0.24 * right.height()));
-    p.rect_filled(panel, 8.0, PANEL);
-    p.rect_stroke(panel, 8.0, stroke(1.0, Color32::from_rgb(0x41, 0x46, 0x4c)), egui::StrokeKind::Inside);
-    p.text(pos2(panel.left() + 0.02 * panel.width(), panel.top() + 0.06 * panel.height()), egui::Align2::LEFT_CENTER, "ENV", egui::FontId::proportional(0.16 * panel.height()), TEXT);
+    p.rect_filled(rect, 8.0, PANEL);
+    p.rect_stroke(rect, 8.0, stroke(1.0, Color32::from_rgb(0x41, 0x46, 0x4c)), egui::StrokeKind::Inside);
+    p.text(pos2(rect.left() + 0.02 * rect.width(), rect.top() + 0.05 * rect.height()), egui::Align2::LEFT_CENTER, "ENV", egui::FontId::proportional(0.06 * rect.height()), TEXT);
 
     let curve = Rect::from_min_max(
-        pos2(panel.left() + 0.04 * panel.width(), panel.top() + 0.14 * panel.height()),
-        pos2(panel.left() + 0.6 * panel.width(), panel.top() + 0.55 * panel.height()),
+        pos2(rect.left() + 0.04 * rect.width(), rect.top() + 0.14 * rect.height()),
+        pos2(rect.left() + 0.56 * rect.width(), rect.bottom() - 0.1 * rect.height()),
     );
     p.rect_filled(curve, 6.0, SCREEN);
     p.add(egui::Shape::line(env_points(curve, params[v::AMP_ATTACK], params[v::AMP_DECAY], params[v::AMP_SUSTAIN], params[v::AMP_RELEASE]), stroke(2.0, TEAL)));
 
-    let r1 = Rect::from_min_max(pos2(panel.left() + 0.64 * panel.width(), panel.top() + 0.1 * panel.height()), pos2(panel.right() - 0.03 * panel.width(), panel.top() + 0.5 * panel.height()));
-    for (j, (index, label)) in [(v::AMP_ATTACK, "A"), (v::AMP_DECAY, "D"), (v::AMP_SUSTAIN, "S"), (v::AMP_RELEASE, "R")].iter().enumerate() {
-        let cell = Rect::from_min_max(pos2(r1.left() + j as f32 * r1.width() / 4.0, r1.top()), pos2(r1.left() + (j as f32 + 1.0) * r1.width() / 4.0, r1.bottom()));
-        set_knob(ui, cell, params, *index, label, "env", changed);
-    }
-    let r2 = Rect::from_min_max(pos2(panel.left() + 0.64 * panel.width(), panel.top() + 0.52 * panel.height()), pos2(panel.right() - 0.03 * panel.width(), panel.top() + 0.92 * panel.height()));
-    for (j, (index, label)) in [(v::FILTER_ATTACK, "A"), (v::FILTER_DECAY, "D"), (v::FILTER_SUSTAIN, "S"), (v::FILTER_RELEASE, "R")].iter().enumerate() {
-        let cell = Rect::from_min_max(pos2(r2.left() + j as f32 * r2.width() / 4.0, r2.top()), pos2(r2.left() + (j as f32 + 1.0) * r2.width() / 4.0, r2.bottom()));
-        set_knob(ui, cell, params, *index, label, "env", changed);
+    let x0 = rect.left() + 0.6 * rect.width();
+    let w = rect.right() - 0.03 * rect.width() - x0;
+    let rows: [(&str, &[(usize, &str)]); 2] = [
+        ("AMP", &[(v::AMP_ATTACK, "A"), (v::AMP_DECAY, "D"), (v::AMP_SUSTAIN, "S"), (v::AMP_RELEASE, "R")]),
+        ("FLT", &[(v::FILTER_ATTACK, "A"), (v::FILTER_DECAY, "D"), (v::FILTER_SUSTAIN, "S"), (v::FILTER_RELEASE, "R")]),
+    ];
+    for (row_i, (name, knobs)) in rows.iter().enumerate() {
+        let y = rect.top() + (0.14 + row_i as f32 * 0.37) * rect.height();
+        let row_h = 0.33 * rect.height();
+        p.text(pos2(x0, y + 0.05 * row_h), egui::Align2::LEFT_CENTER, *name, egui::FontId::proportional(0.04 * rect.height()), DIM);
+        for (j, (index, label)) in knobs.iter().enumerate() {
+            let r = Rect::from_min_max(pos2(x0 + j as f32 * w / 4.0, y + 0.16 * row_h), pos2(x0 + (j as f32 + 1.0) * w / 4.0, y + row_h));
+            set_knob(ui, r, params, *index, label, "env", changed);
+        }
     }
 }
 
-/// The LFO panel: a waveform preview and its rate/amount/fade/wave, sync and audio-rate rows.
-fn draw_lfo(ui: &egui::Ui, right: Rect, params: &mut Vec<f32>, changed: &mut Vec<(usize, f32)>) {
+/// The LFO page: a waveform preview and its rate/amount/fade/wave, sync and audio-rate rows.
+fn draw_lfo(ui: &egui::Ui, rect: Rect, params: &mut Vec<f32>, changed: &mut Vec<(usize, f32)>) {
     let p = ui.painter();
-    let panel = Rect::from_min_max(pos2(right.left(), right.top() + 0.26 * right.height()), pos2(right.right(), right.top() + 0.50 * right.height()));
-    p.rect_filled(panel, 8.0, PANEL);
-    p.rect_stroke(panel, 8.0, stroke(1.0, Color32::from_rgb(0x41, 0x46, 0x4c)), egui::StrokeKind::Inside);
-    p.text(pos2(panel.left() + 0.02 * panel.width(), panel.top() + 0.06 * panel.height()), egui::Align2::LEFT_CENTER, "LFO", egui::FontId::proportional(0.16 * panel.height()), TEXT);
+    p.rect_filled(rect, 8.0, PANEL);
+    p.rect_stroke(rect, 8.0, stroke(1.0, Color32::from_rgb(0x41, 0x46, 0x4c)), egui::StrokeKind::Inside);
+    p.text(pos2(rect.left() + 0.02 * rect.width(), rect.top() + 0.05 * rect.height()), egui::Align2::LEFT_CENTER, "LFO", egui::FontId::proportional(0.06 * rect.height()), TEXT);
 
     let wave = Rect::from_min_max(
-        pos2(panel.left() + 0.04 * panel.width(), panel.top() + 0.16 * panel.height()),
-        pos2(panel.left() + 0.6 * panel.width(), panel.top() + 0.6 * panel.height()),
+        pos2(rect.left() + 0.04 * rect.width(), rect.top() + 0.14 * rect.height()),
+        pos2(rect.left() + 0.56 * rect.width(), rect.bottom() - 0.1 * rect.height()),
     );
     p.rect_filled(wave, 6.0, SCREEN);
     p.add(egui::Shape::line(lfo_points(wave, params[v::LFO_WAVE]), stroke(2.0, TEAL)));
@@ -335,42 +322,39 @@ fn draw_lfo(ui: &egui::Ui, right: Rect, params: &mut Vec<f32>, changed: &mut Vec
         &[(v::LFO_RATE, "Freq"), (v::LFO_AMOUNT, "Amt"), (v::LFO_FADE, "Fade"), (v::LFO_WAVE, "Wave")][..],
         &[(v::LFO_SYNC, "Mode"), (v::LFO_AUDIO_RATE, "Audio")][..],
     ];
-    let mut y = panel.top() + 0.12 * panel.height();
-    let row_h = 0.4 * panel.height();
-    for row in rows {
+    let x0 = rect.left() + 0.6 * rect.width();
+    let w = rect.right() - 0.03 * rect.width() - x0;
+    for (row_i, row) in rows.iter().enumerate() {
+        let y = rect.top() + (0.14 + row_i as f32 * 0.37) * rect.height();
+        let row_h = 0.33 * rect.height();
         let n = row.len() as f32;
-        let x0 = panel.left() + 0.64 * panel.width();
-        let w = (panel.right() - x0 - 0.03 * panel.width()) / n;
         for (j, (index, label)) in row.iter().enumerate() {
-            let r = Rect::from_min_max(pos2(x0 + j as f32 * w, y), pos2(x0 + (j as f32 + 1.0) * w, y + row_h));
+            let r = Rect::from_min_max(pos2(x0 + j as f32 * w / n, y), pos2(x0 + (j as f32 + 1.0) * w / n, y + row_h));
             set_knob(ui, r, params, *index, label, "lfo", changed);
         }
-        y += row_h;
     }
 }
 
-/// The voice row: bend, glide, transpose and the FM/RM amounts.
-fn draw_voice(ui: &egui::Ui, right: Rect, params: &mut Vec<f32>, changed: &mut Vec<(usize, f32)>) {
+/// The voice page: bend, glide, transpose and the FM/RM amounts.
+fn draw_voice(ui: &egui::Ui, rect: Rect, params: &mut Vec<f32>, changed: &mut Vec<(usize, f32)>) {
     let p = ui.painter();
-    let panel = Rect::from_min_max(pos2(right.left(), right.top() + 0.52 * right.height()), pos2(right.right(), right.top() + 0.66 * right.height()));
-    p.rect_filled(panel, 8.0, PANEL);
-    p.rect_stroke(panel, 8.0, stroke(1.0, Color32::from_rgb(0x41, 0x46, 0x4c)), egui::StrokeKind::Inside);
-    p.text(pos2(panel.left() + 0.02 * panel.width(), panel.top() + 0.06 * panel.height()), egui::Align2::LEFT_CENTER, "VOICE", egui::FontId::proportional(0.16 * panel.height()), TEXT);
+    p.rect_filled(rect, 8.0, PANEL);
+    p.rect_stroke(rect, 8.0, stroke(1.0, Color32::from_rgb(0x41, 0x46, 0x4c)), egui::StrokeKind::Inside);
+    p.text(pos2(rect.left() + 0.02 * rect.width(), rect.top() + 0.05 * rect.height()), egui::Align2::LEFT_CENTER, "VOICE", egui::FontId::proportional(0.06 * rect.height()), TEXT);
     let rows = [
         &[(v::PITCH_BEND, "Bend"), (v::PORTAMENTO, "Glide"), (v::TRANSPOSE, "Transpose")][..],
         &[(v::FM_AMOUNT, "FM"), (v::RM_AMOUNT, "RM"), (v::FM_RATIO, "FM Ratio")][..],
     ];
-    let mut y = panel.top() + 0.2 * panel.height();
-    let row_h = 0.34 * panel.height();
-    for row in rows {
+    let x0 = rect.left() + 0.1 * rect.width();
+    let w = rect.right() - 0.1 * rect.width() - x0;
+    for (row_i, row) in rows.iter().enumerate() {
+        let y = rect.top() + (0.16 + row_i as f32 * 0.37) * rect.height();
+        let row_h = 0.3 * rect.height();
         let n = row.len() as f32;
-        let x0 = panel.left() + 0.04 * panel.width();
-        let w = (panel.right() - x0 - 0.04 * panel.width()) / n;
         for (j, (index, label)) in row.iter().enumerate() {
-            let r = Rect::from_min_max(pos2(x0 + j as f32 * w, y), pos2(x0 + (j as f32 + 1.0) * w, y + row_h));
+            let r = Rect::from_min_max(pos2(x0 + j as f32 * w / n, y), pos2(x0 + (j as f32 + 1.0) * w / n, y + row_h));
             set_knob(ui, r, params, *index, label, "voice", changed);
         }
-        y += row_h;
     }
 }
 
@@ -402,15 +386,6 @@ fn draw_matrix_full(ui: &egui::Ui, main: Rect, params: &mut Vec<f32>, changed: &
             set_knob(ui, r, params, *index, label, "matrix", changed);
         }
     }
-}
-
-/// A page the port has nothing for yet (EFFECTS, ADVANCED).
-fn draw_placeholder(ui: &egui::Ui, main: Rect, tab: usize) {
-    let p = ui.painter();
-    let name = ["VOICE", "EFFECTS", "MATRIX", "ADVANCED"][tab];
-    p.rect_filled(main, 8.0, PANEL);
-    p.rect_stroke(main, 8.0, stroke(1.0, Color32::from_rgb(0x41, 0x46, 0x4c)), egui::StrokeKind::Inside);
-    p.text(main.center(), egui::Align2::CENTER_CENTER, format!("{name} — nothing here yet"), egui::FontId::proportional(0.04 * main.height()), DIM);
 }
 
 /// Draws a knob in `rect` bound to `params[index]`, recording the new value while the pointer drags it. `salt` names
