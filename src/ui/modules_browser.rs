@@ -212,6 +212,7 @@ const SECTIONS: [(Option<&str>, &[Entry]); 7] = [
             M(13),
             M(flm_audio::half_time::HALF_TIME),
             M(flm_audio::ott::OTT),
+            M(flm_audio::disperser::DISPERSER),
             M(flm_audio::modulator::MODULATOR),
             M(4),
             M(14),

@@ -77,6 +77,10 @@ const SELECTORS: &[(u16, &[usize], u32, Law)] = &[
     (1010, &[35], 5, round::<5>),
     (1010, &[37], 10, round::<10>),
     (1010, &[43], 5, round::<5>),
+    // The second and third oscillators' menus, the same item sets as the first's.
+    (1010, &[50, 60], 6, round::<6>),
+    (1010, &[53, 63], 10, round::<10>),
+    (1010, &[56, 66], 10, round::<10>),
     (23, &[4, 37], 11, count::<11>),
     (23, &[10], 1, |v| usize::from(v > 0.5)),
     (23, &[39], 3, half_up::<3>),

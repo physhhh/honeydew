@@ -7,6 +7,7 @@ pub mod builtin_shapes;
 mod comb;
 pub mod de_esser;
 pub mod denoise;
+pub mod disperser;
 pub mod device;
 pub mod drums;
 pub mod dw_sampler;
@@ -115,6 +116,7 @@ pub fn effect_info(id: u16) -> Option<EffectInfo> {
         denoise::DENOISE => ("Denoise", denoise::PARAMS),
         half_time::HALF_TIME => ("Half Time", half_time::PARAMS),
         ott::OTT => ("OTT", ott::PARAMS),
+        disperser::DISPERSER => ("Disperser", disperser::PARAMS),
         _ => return None,
     };
     Some(EffectInfo {
@@ -561,6 +563,13 @@ impl AudioEffect {
             ott::OTT => {
                 let state = ott::OttState::new(&ott::DEFAULTS, sample_rate);
                 (ott::DEFAULTS.to_vec(), Processor::Ott(Box::new(state)))
+            }
+            disperser::DISPERSER => {
+                let state = disperser::DisperserState::new(&disperser::DEFAULTS, sample_rate);
+                (
+                    disperser::DEFAULTS.to_vec(),
+                    Processor::Disperser(Box::new(state)),
+                )
             }
             _ => return Err(EffectError::UnsupportedEffect(id)),
         };
@@ -1029,6 +1038,7 @@ enum Processor {
     Denoise(Box<denoise::DenoiseState>),
     HalfTime(Box<half_time::HalfTimeState>),
     Ott(Box<ott::OttState>),
+    Disperser(Box<disperser::DisperserState>),
     Monitor,
 }
 
@@ -1076,6 +1086,7 @@ impl Processor {
             Self::Denoise(state) => state.refresh(params, sample_rate),
             Self::HalfTime(state) => state.refresh(params, sample_rate),
             Self::Ott(state) => state.refresh(params, sample_rate),
+            Self::Disperser(state) => state.refresh(params, sample_rate),
             Self::Monitor => {}
         }
     }
@@ -1157,6 +1168,7 @@ impl Processor {
             Self::Denoise(state) => state.process_frame(l, r),
             Self::HalfTime(state) => state.process_frame(l, r),
             Self::Ott(state) => state.process_frame(l, r),
+            Self::Disperser(state) => state.process_frame(l, r),
             Self::Monitor => (l, r),
         }
     }
@@ -1219,6 +1231,7 @@ impl Processor {
             Self::Denoise(state) => state.reset(),
             Self::HalfTime(state) => state.reset(),
             Self::Ott(state) => state.reset(),
+            Self::Disperser(state) => state.reset(),
             Self::Monitor => {}
         }
     }

@@ -7,6 +7,7 @@
 mod channel;
 mod de_esser;
 mod denoise;
+mod disperser;
 mod display;
 mod dynamic_eq;
 mod effects;
@@ -32,6 +33,8 @@ pub use channel::{CHANNEL_PARAMS, COMMON_PARAMS, DRUM_SLOT_PARAMS};
 /// The De-esser and Denoise, FL Studio Mobile's own effects (`flm_audio::de_esser`, `flm_audio::denoise`).
 pub use de_esser::MODULE as DE_ESSER;
 pub use denoise::MODULE as DENOISE;
+/// The Disperser, FL Studio Mobile's own effect (`flm_audio::disperser`), a port of Sout Audio's IM_DISPERSER.
+pub use disperser::MODULE as DISPERSER;
 pub(crate) use display::clamp01;
 pub use display::{At, Display, Fmt, Sign, TextCx, menu_index, menu_value};
 /// The Dynamic EQ, FL Studio Mobile's own effect (`flm_audio::dynamic_eq`).
@@ -322,7 +325,7 @@ pub fn module_spec(id: u16) -> Option<&'static ModuleSpec> {
         .chain(instruments())
         .chain(&PLUGINS)
         .chain(&LEMON_MODULES)
-        .chain([&DYNAMIC_EQ, &MODULATOR, &DE_ESSER, &DENOISE, &HALF_TIME, &OTT])
+        .chain([&DYNAMIC_EQ, &MODULATOR, &DE_ESSER, &DENOISE, &HALF_TIME, &OTT, &DISPERSER])
         .find(|m| m.id == id)
 }
 

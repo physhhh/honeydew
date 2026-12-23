@@ -68,6 +68,7 @@ const SPEC: &[(&str, &[&str])] = &[
             "Flanger",
             "Half Time",
             "OTT",
+            "Disperser",
             "Modulator",
             "MultiFX",
             "Phaser",
@@ -180,7 +181,7 @@ fn every_current_effect_is_listed_once_and_legacy_ids_never() {
     let current: Vec<u16> = (params::modules().chain(&params::LEMON_MODULES))
         .chain([&params::DYNAMIC_EQ, &params::MODULATOR])
         .chain([&params::DE_ESSER, &params::DENOISE, &params::HALF_TIME])
-        .chain([&params::OTT])
+        .chain([&params::OTT, &params::DISPERSER])
         .filter(|m| !m.legacy)
         .map(|m| m.id)
         .collect();
@@ -959,7 +960,7 @@ fn top_level_lists_the_actions_then_the_instruments_then_the_effects_each_by_typ
             "Randomizer",
             "Scale",
             "Arpeggiator",
-            // FL Studio Mobile's own: 1002 … 1009, then the built-in plugin.
+            // FL Studio Mobile's own: 1002 … 1011, then the built-in plugin.
             "Lemon Reverb",
             "Lemon Limiter",
             "Dynamic EQ",
@@ -968,6 +969,7 @@ fn top_level_lists_the_actions_then_the_instruments_then_the_effects_each_by_typ
             "Denoise",
             "Half Time",
             "OTT",
+            "Disperser",
             "Lemon Balance",
             "Lemon Chorus",
             "Lemon Delay",

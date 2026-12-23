@@ -475,6 +475,7 @@ pub fn panel_for(type_id: u16) -> Option<&'static Panel> {
             (flm_audio::denoise::DENOISE, fx::denoise::panel()),
             (flm_audio::half_time::HALF_TIME, fx::half_time::panel()),
             (flm_audio::ott::OTT, fx::ott::panel()),
+            (flm_audio::disperser::DISPERSER, fx::disperser::panel()),
         ];
         fx.chain(inst).chain(lemon).collect()
     });

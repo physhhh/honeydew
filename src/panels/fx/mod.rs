@@ -52,6 +52,7 @@ mod wow_flutter;
 // Not in `modules!`: FL Studio Mobile's own effects, outside the registry's `modules()`.
 pub(super) mod de_esser;
 pub(super) mod denoise;
+pub(super) mod disperser;
 pub(super) mod dynamic_eq;
 pub(super) mod half_time;
 pub(super) mod lemon;

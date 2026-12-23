@@ -120,6 +120,28 @@ pub static VITAL: &[crate::params::ParamSpec] = &[
     P::cont("Keytrack", v::DEFAULTS[v::KEYTRACK], PERCENT),           // 44
     P::cont("FM Ratio", v::DEFAULTS[v::FM_RATIO], FM_RATIO),          // 45
     P::toggle("LFO Audio", v::DEFAULTS[v::LFO_AUDIO_RATE]),           // 46
+    // The second oscillator, the same ten as the first.
+    P::cont("Frame 2", v::DEFAULTS[v::OSC2_FRAME], PERCENT),          // 47
+    P::cont("Unison 2", v::DEFAULTS[v::OSC2_UNISON], PERCENT),        // 48
+    P::cont("Detune 2", v::DEFAULTS[v::OSC2_DETUNE], CENTS),          // 49
+    P::menu("Distortion 2", v::DEFAULTS[v::OSC2_DISTORTION], DISTORTIONS), // 50
+    P::cont("Distort Amt 2", v::DEFAULTS[v::OSC2_DISTORTION_AMOUNT], PERCENT), // 51
+    P::cont("Osc Level 2", v::DEFAULTS[v::OSC2_LEVEL], PERCENT),      // 52
+    P::menu("Morph 2", v::DEFAULTS[v::OSC2_MORPH], MORPHS),           // 53
+    P::cont("Morph Amt 2", v::DEFAULTS[v::OSC2_MORPH_AMOUNT], PERCENT), // 54
+    P::cont("Detune Power 2", v::DEFAULTS[v::OSC2_DETUNE_POWER], PERCENT), // 55
+    P::menu("Stack 2", v::DEFAULTS[v::OSC2_STACK_STYLE], STACK_STYLES), // 56
+    // The third oscillator.
+    P::cont("Frame 3", v::DEFAULTS[v::OSC3_FRAME], PERCENT),          // 57
+    P::cont("Unison 3", v::DEFAULTS[v::OSC3_UNISON], PERCENT),        // 58
+    P::cont("Detune 3", v::DEFAULTS[v::OSC3_DETUNE], CENTS),          // 59
+    P::menu("Distortion 3", v::DEFAULTS[v::OSC3_DISTORTION], DISTORTIONS), // 60
+    P::cont("Distort Amt 3", v::DEFAULTS[v::OSC3_DISTORTION_AMOUNT], PERCENT), // 61
+    P::cont("Osc Level 3", v::DEFAULTS[v::OSC3_LEVEL], PERCENT),      // 62
+    P::menu("Morph 3", v::DEFAULTS[v::OSC3_MORPH], MORPHS),           // 63
+    P::cont("Morph Amt 3", v::DEFAULTS[v::OSC3_MORPH_AMOUNT], PERCENT), // 64
+    P::cont("Detune Power 3", v::DEFAULTS[v::OSC3_DETUNE_POWER], PERCENT), // 65
+    P::menu("Stack 3", v::DEFAULTS[v::OSC3_STACK_STYLE], STACK_STYLES), // 66
 ];
 
 /// The module itself: an instrument, six pages of parameters under a tab strip.
@@ -128,7 +150,7 @@ pub static VITAL_SPEC: ModuleSpec = ModuleSpec::instrument(
     "Vital",
     "Vital",
     VITAL,
-    &["OSC", "FILTER", "ENV", "LFO", "MORPH", "MATRIX", "VOICE"],
+    &[],
 );
 
 #[cfg(test)]
