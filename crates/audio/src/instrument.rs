@@ -28,7 +28,15 @@ pub trait Instrument: Send {
     fn process(&mut self, left: &mut [f32], right: &mut [f32], context: ProcessContext);
     /// The song tempo, for tempo-synced params. The engine calls it once after construction.
     fn set_tempo_bpm(&mut self, _bpm: f32) {}
-    /// Channel param `index` is now `value`, the param's normalized v in 0..=1: 4 Pitch Bend,
+    /// The params the instrument's own modulation (a matrix, an LFO) moved as the last block left them: `(param,
+    /// value)`, the value NaN where nothing moves it. The engine publishes these for the UI's animated knobs. The
+    /// default has none. Runs on the audio thread: no allocation, no locks.
+    fn modulated(&self) -> &[(usize, f32)] {
+        &[]
+    }
+    /// Replaces oscillator `osc`'s current wavetable frame with the drawn waveform `samples` (the Vital editor's draw
+    /// tool). The default ignores it.
+    fn set_waveform(&mut self, _osc: usize, _samples: &[f32]) {}    /// Channel param `index` is now `value`, the param's normalized v in 0..=1: 4 Pitch Bend,
     /// 5 Aftertouch, 7 + n MIDI CC #n. The instrument applies the laws: Pitch Bend reaches modules as w = 4v − 2.
     /// The engine calls it for every channel param ≥ 4, at build, on seek and on each
     /// change, except the ones it handles itself: CC #7 (Level), CC #8 and #10 (Pan) and CC #64 (the sustain

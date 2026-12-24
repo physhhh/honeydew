@@ -1802,6 +1802,30 @@ fn send_lanes_are_named_after_their_target_channel() {
 }
 
 #[test]
+fn a_note_whose_head_the_window_covers_plays_its_tail_from_the_window_start() {
+    // A 4-beat loop, a 1-beat note at beat 1. A clip that starts 1.5 beats into the loop (its head covered) plays the
+    // note's tail — half a beat — from its own start, not wrapped to the loop's end and not dropped.
+    let mut c = Lane::new(LaneKind::Notes).add_clip(0, 4.0).clone();
+    (c.visible_len_beats, c.offset_beats) = (2.5, 1.5);
+    c.events = vec![Event::Note {
+        pos: 128,
+        len_beats: 1.0,
+        key: 60,
+        velocity: 127,
+        pan: 127,
+        slide: false,
+    }];
+    let plays: Vec<(u64, Event)> = c.events_in_song_range(0, u64::MAX).collect();
+    let note = |e: &Event| match *e {
+        Event::Note { len_beats, .. } => len_beats,
+        _ => unreachable!(),
+    };
+    assert_eq!(plays.len(), 1, "the covered note should play once: {plays:?}");
+    assert_eq!(plays[0].0, 0, "it plays from the window start");
+    assert!((note(&plays[0].1) - 0.5).abs() < 1e-9, "its tail: {} beats", note(&plays[0].1));
+}
+
+#[test]
 fn a_point_on_the_loop_end_plays_just_before_the_next_passs_content_0() {
     // fit_loop keeps a point on the loop end; it plays with the next pass's content 0, before it, so the lower
     // position lands last at the tie (as `flm_audio::automation` dispatches one), at any offset, in time order.
@@ -1824,7 +1848,7 @@ fn a_point_on_the_loop_end_plays_just_before_the_next_passs_content_0() {
         (c.visible_len_beats, c.offset_beats) = (4.0, offset);
         c.events = vec![point(0, 0.2), point(128, 0.5), point(256, 0.9)];
         let plays: Vec<(u64, f32)> = (c.events_in_song_range(0, 512))
-            .map(|(tick, e)| match *e {
+            .map(|(tick, e)| match e {
                 Event::Automation { value, .. } => (tick, value),
                 _ => unreachable!(),
             })

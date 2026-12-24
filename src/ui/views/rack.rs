@@ -6,6 +6,7 @@ use eframe::egui::{self, UiBuilder};
 
 use super::{AppCtx, Nav, Overlay};
 use crate::audio_engine::slicer::write_auto_clip;
+use flm_audio::device::AudioCommand;
 use crate::flm::chunk::ContentPath;
 use crate::flm::sf2d::Sf2d;
 use crate::panels::inst::soundfont_player;
@@ -202,7 +203,37 @@ pub fn show(
     }
     let rate = app.audio.sample_rate().map_or(0.0, |r| r as f32);
     crate::panels::set_text_env(ui.ctx(), app.song.tempo_bpm, rate);
+    // A modulated knob animates only while its channel sounds (a key is held), as the engine's LFO and envelopes do.
+    let sounding = app
+        .snapshot
+        .filter(|s| !s.stream_failed)
+        .and_then(|s| s.sounding.get(channel).copied())
+        .is_some_and(|held| held != 0);
+    crate::panels::set_sounding(ui.ctx(), sounding);
+    // The engine's live modulated values for this channel, so a modulated knob draws them in exact sync with the
+    // audio instead of the panel's free-running preview.
+    let modulated: Vec<(i32, i32, f32)> = app
+        .snapshot
+        .filter(|s| !s.stream_failed)
+        .map(|s| {
+            s.modulated
+                .iter()
+                .filter(|m| m.key.channel == channel)
+                .map(|m| (m.key.instance_id, m.index, m.value))
+                .collect()
+        })
+        .unwrap_or_default();
+    crate::panels::set_modulated(ui.ctx(), &modulated);
     let actions = state.panel.show(&mut ui, &app.cx, rect, channel, ch);
+    // The Vital draw tool: a waveform the user drew this frame goes to the audio, which turns it into a wavetable frame.
+    for (instance_id, osc, samples) in crate::panels::take_waveforms(ui.ctx()) {
+        app.audio.send(AudioCommand::SetWave {
+            channel,
+            instance_id,
+            osc,
+            samples: samples.into_boxed_slice(),
+        });
+    }
     state.touch = actions.touch.map(|t| (channel, t)).or(state.touch);
     state.ask_delete = actions
         .ask_delete

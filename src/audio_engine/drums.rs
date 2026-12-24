@@ -231,7 +231,7 @@ pub(super) fn played(
                     value,
                     repeat,
                     ..
-                } = *event
+                } = event
                 else {
                     continue;
                 };

@@ -159,11 +159,11 @@ impl SongAudioBridge {
                     let playback = playback_clip(clip, fine(lane))?;
                     for (tick, event) in playback.events_in_song_range(from, end_tick) {
                         if let Event::Automation { value, .. } = event {
-                            valid_value(*value)?;
+                            valid_value(value)?;
                             order += 1;
-                            let current = latest.entry(target).or_insert((tick, order, *value));
+                            let current = latest.entry(target).or_insert((tick, order, value));
                             if (tick, order) >= (current.0, current.1) {
-                                *current = (tick, order, *value);
+                                *current = (tick, order, value);
                             }
                         }
                     }
@@ -228,7 +228,7 @@ impl SongAudioBridge {
                     for (tick, event) in playback.events_in_song_range(start_tick, end_tick as u64)
                     {
                         if let Event::Automation { value, .. } = event {
-                            valid_value(*value)?;
+                            valid_value(value)?;
                             let frame = ((tick as f64 / f64::from(PPQ) - context.start_beat)
                                 * 60.0
                                 * sample_rate
@@ -240,7 +240,7 @@ impl SongAudioBridge {
                                     AutomationChange {
                                         frame: frame as usize,
                                         target,
-                                        value: *value,
+                                        value,
                                     },
                                 ));
                             }
@@ -317,7 +317,7 @@ impl SongAudioBridge {
                         slide: false,
                         ..
                     } = event
-                        && *len_beats > 0.0
+                        && len_beats > 0.0
                         && len_beats.is_finite()
                     {
                         let on = tick as f64 / f64::from(PPQ);
@@ -330,12 +330,12 @@ impl SongAudioBridge {
                         if (start_beat..end_beat).contains(&on) {
                             // The byte itself: instruments get a/255. A 0 still plays.
                             events.push(
-                                InputNoteEvent::on(on, i16::from(*key), (*velocity).max(1))
-                                    .with_pan(f32::from(*pan) / 255.0),
+                                InputNoteEvent::on(on, i16::from(key), velocity.max(1))
+                                    .with_pan(f32::from(pan) / 255.0),
                             );
                         }
                         if (start_beat..end_beat).contains(&off) {
-                            events.push(InputNoteEvent::off(off, i16::from(*key)));
+                            events.push(InputNoteEvent::off(off, i16::from(key)));
                         }
                     }
                 }

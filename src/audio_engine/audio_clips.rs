@@ -306,7 +306,7 @@ pub(super) fn actions(
         for (index, env_param) in ENVELOPES.into_iter().enumerate() {
             let steps = envelope(clip, env_param)?;
             for (tick, event) in steps.events_in_song_range(0, u64::MAX) {
-                if let Event::Automation { value, .. } = *event {
+                if let Event::Automation { value, .. } = event {
                     let action = Action::ClipParam { pad, index, value };
                     push(tick as f64 / ppq, action)?;
                 }

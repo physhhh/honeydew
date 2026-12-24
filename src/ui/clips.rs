@@ -2641,7 +2641,7 @@ fn notes(
     // within one already drawn: a dense clip zoomed out draws a few rects a row, not every note.
     let mut drawn = vec![f32::NEG_INFINITY; usize::from(hi - lo) + 1];
     for (tick, event) in clip.plays_to_draw(from as u64, to.max(from) as u64, px_ticks) {
-        let Some((len, key, velocity)) = note(event) else {
+        let Some((len, key, velocity)) = note(&event) else {
             continue;
         };
         let tick = tick as f64;
@@ -3038,11 +3038,11 @@ pub fn unlink_loop(clip: &mut Clip) -> bool {
     let start = u64::from(clip.start_tick);
     let plays = || clip.events_in_song_range(start, end_tick(clip).ceil() as u64);
     let events = plays()
-        .map(|(tick, e)| at_pos(*e, (tick - start) as u32))
+        .map(|(tick, e)| at_pos(e, (tick - start) as u32))
         .collect();
     // An automation point's segment shape goes with each of its plays.
     let mut shapes: Vec<_> = (plays())
-        .filter_map(|(tick, e)| match *e {
+        .filter_map(|(tick, e)| match e {
             Event::Automation { pos, control, .. } if control => Some((
                 (tick - start) as u32,
                 crate::song::points::shape_at(clip, pos),
@@ -3132,7 +3132,7 @@ pub fn combine(song: &mut Song, clips: &[ClipRef]) -> Vec<ClipRef> {
             end = end.max(end_tick(clip));
             let plays =
                 clip.events_in_song_range(u64::from(clip.start_tick), end_tick(clip).ceil() as u64);
-            events.extend(plays.map(|(tick, e)| at_pos(*e, (tick - u64::from(start)) as u32)));
+            events.extend(plays.map(|(tick, e)| at_pos(e, (tick - u64::from(start)) as u32)));
         }
         events.sort_by_key(Event::pos);
         lane_ref
@@ -3707,7 +3707,7 @@ mod tests {
     fn plays(clips: &[Clip]) -> Vec<(u64, u8)> {
         let mut plays: Vec<_> = clips
             .iter()
-            .flat_map(|c| c.events_in_song_range(0, 100_000).map(|(t, e)| (t, key(e))))
+            .flat_map(|c| c.events_in_song_range(0, 100_000).map(|(t, e)| (t, key(&e))))
             .collect();
         plays.sort();
         plays

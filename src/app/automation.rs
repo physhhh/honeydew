@@ -115,7 +115,7 @@ fn last_play(clip: &Clip, tick: u64) -> Option<(u64, f32)> {
     let to = reach(clip, tick);
     let from = to.saturating_sub(clip.loop_ticks()?.ceil() as u64 + 1);
     let plays = clip.events_in_song_range(from.max(clip.start_tick.into()), to);
-    let values = plays.filter_map(|(at, e)| match *e {
+    let values = plays.filter_map(|(at, e)| match e {
         Event::Automation { value, .. } => Some((at, value)),
         _ => None,
     });

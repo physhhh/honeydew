@@ -1090,6 +1090,12 @@ pub(crate) mod testing {
                 index,
                 value,
             } => format!("LiveParam {channel} {index} {value:.3}"),
+            AudioCommand::SetWave {
+                channel,
+                instance_id,
+                osc,
+                samples,
+            } => format!("SetWave {channel} {instance_id} {osc} ({})", samples.len()),
         }
     }
 

@@ -164,6 +164,9 @@ pub trait AudioRenderer: Send + 'static {
     fn modulated(&self) -> &[Modulated] {
         &[]
     }
+    /// Replaces instrument `instance_id`'s oscillator `osc` wavetable frame with the drawn `samples` (the Vital
+    /// editor's draw tool). The default ignores it.
+    fn set_waveform(&mut self, _channel: usize, _instance_id: i32, _osc: usize, _samples: &[f32]) {}
     /// The tempo is now `bpm` from the next rendered frame, the song position kept in beats (a tempo drag): what plays
     /// goes on. The default ignores it.
     fn set_tempo(&mut self, _bpm: f32) {}
@@ -182,6 +185,13 @@ pub enum AudioCommand<R> {
         instance_id: i32,
         index: i32,
         value: f32,
+    },
+    /// [`AudioRenderer::set_waveform`]: the Vital editor's draw tool, the drawn points in `samples`.
+    SetWave {
+        channel: usize,
+        instance_id: i32,
+        osc: usize,
+        samples: Box<[f32]>,
     },
     Play,
     Stop,
@@ -1302,6 +1312,12 @@ impl<R: AudioRenderer> CallbackState<R> {
                         index,
                         value,
                     } => self.renderer.set_param(channel, instance_id, index, value),
+                    AudioCommand::SetWave {
+                        channel,
+                        instance_id,
+                        osc,
+                        samples,
+                    } => self.renderer.set_waveform(channel, instance_id, osc, &samples),
                     AudioCommand::Play => self.renderer.play(),
                     AudioCommand::Stop => self.renderer.stop(),
                     AudioCommand::Seek(tick) => self.renderer.seek(tick),

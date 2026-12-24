@@ -145,7 +145,7 @@ fn played(song: &Song, channel: usize, end_beat: f64) -> Vec<Played> {
             let cut = f64::from(clip.start_tick) + clip.visible_ticks();
             let to = (end_beat * f64::from(PPQ)).ceil() as u64;
             let events = clip.events_in_song_range(0, to);
-            notes.extend(events.filter_map(|(tick, event)| Played::of(tick, event, cut)));
+            notes.extend(events.filter_map(|(tick, event)| Played::of(tick, &event, cut)));
         }
     }
     notes.sort_by_key(|note| note.start);

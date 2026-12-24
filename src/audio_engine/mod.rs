@@ -30,7 +30,7 @@ use crate::settings::Settings;
 use crate::song::{PPQ, Song, TEMPO_PARAM, automated_tempo, tempo_value};
 use flm_audio::analysis;
 use flm_audio::automation::AutomationTarget;
-use flm_audio::device::{AudioRenderer, ModuleKey, PingReport};
+use flm_audio::device::{AudioRenderer, Modulated, ModuleKey, PingReport};
 use flm_audio::instrument::{Instrument, InstrumentModule};
 use flm_audio::metronome::{self, Metronome};
 use flm_audio::mixer::{MixError, Mixer, OwnedStereoBuffer};
@@ -233,9 +233,36 @@ pub struct SongAudioEngine {
     preview: Option<preview::Preview>,
     /// The Modulators' targets ([`modulation`]).
     modulation: modulation::Modulations,
+    /// The instruments' own modulated params (a Vital matrix's targets), rebuilt each render block.
+    instrument_modulated: Vec<Modulated>,
+    /// [`Self::modulated`]'s answer: the Modulators' targets then the instruments', rebuilt each render block.
+    shown_all: Vec<Modulated>,
 }
 
 impl SongAudioEngine {
+    /// Rebuilds the published modulated-param list: the Modulators' targets, then each instrument's own (a Vital
+    /// matrix's targets), the values NaN where a block has not yet rendered them.
+    fn refresh_modulated(&mut self) {
+        self.instrument_modulated.clear();
+        for (channel, instruments) in self.instruments.iter().enumerate() {
+            for (instance_id, module) in instruments {
+                for &(index, value) in module.instrument.modulated() {
+                    self.instrument_modulated.push(Modulated {
+                        key: ModuleKey {
+                            channel,
+                            instance_id: *instance_id,
+                        },
+                        index: index as i32,
+                        value,
+                    });
+                }
+            }
+        }
+        self.shown_all.clear();
+        self.shown_all.extend_from_slice(&self.modulation.shown);
+        self.shown_all.extend_from_slice(&self.instrument_modulated);
+    }
+
     /// The engine for `song` with no samples: every sample is missing (silent).
     pub fn new(song: &Song, sample_rate: f32) -> Result<Self, EngineError> {
         Self::with_samples(song, sample_rate, &SampleCache::default())
@@ -536,10 +563,14 @@ impl SongAudioEngine {
             silence: Vec::new(),
             preview: None,
             modulation,
+            instrument_modulated: Vec::new(),
+            shown_all: Vec::new(),
         };
         engine.sync_mixer_controls();
         engine.apply_settings();
         engine.restore_params(0, false);
+        // The routes are set now, so the modulated-param list is complete before the meter bank reads it.
+        engine.refresh_modulated();
         engine.set_loop(
             song.play_loop
                 .map(|(start, end)| (start.into(), end.into())),
@@ -847,6 +878,9 @@ impl SongAudioEngine {
         if !self.process_racks(context, frames) {
             return;
         }
+        // The instruments have just rendered: their modulated params (a Vital matrix's targets) are fresh, so the UI's
+        // animated knobs read the same values the audio just used.
+        self.refresh_modulated();
         for (meter, buffer) in self.channel_meters.iter_mut().zip(&self.buffers) {
             meter.peak_left = buffer
                 .left
@@ -1327,9 +1361,17 @@ impl AudioRenderer for SongAudioEngine {
         self.sounding.get(channel).copied().unwrap_or(0)
     }
 
-    /// The Modulators' targets ([`modulation`]).
+    /// The Modulators' targets ([`modulation`]) then the instruments' own ([`instrument_modulated`]).
     fn modulated(&self) -> &[flm_audio::device::Modulated] {
-        &self.modulation.shown
+        &self.shown_all
+    }
+
+    fn set_waveform(&mut self, channel: usize, instance_id: i32, osc: usize, samples: &[f32]) {
+        if let Some(instruments) = self.instruments.get_mut(channel) {
+            if let Some((_, module)) = instruments.iter_mut().find(|(id, _)| *id == instance_id) {
+                module.instrument.set_waveform(osc, samples);
+            }
+        }
     }
 }
 

@@ -256,19 +256,21 @@ impl Clip {
         start: u64,
         end: u64,
         min_pass: f64,
-    ) -> impl Iterator<Item = (u64, &Event)> {
+    ) -> impl Iterator<Item = (u64, Event)> {
         let plays = (self.events.len() as f64 / MAX_PLAYS_A_PIXEL).max(1.0);
         let wide = self.loop_ticks().is_some_and(|lp| lp >= min_pass * plays);
         self.events_in_song_range(start, if wide { end } else { start })
     }
 
     /// Every play of every event at song ticks in `[start, end)`, over all loop repetitions, as
-    /// `(song tick, event)`. In time order when `events` is sorted by `pos`.
+    /// `(song tick, event)`. In time order when `events` is sorted by `pos`. A note whose head lies before the
+    /// window start but whose tail reaches into it plays from the window start, truncated — the content anchored,
+    /// as the original: the head is covered, the note is not.
     pub fn events_in_song_range(
         &self,
         start: u64,
         end: u64,
-    ) -> impl Iterator<Item = (u64, &Event)> {
+    ) -> impl Iterator<Item = (u64, Event)> {
         let (lp, visible) = (self.loop_ticks().unwrap_or(0.0), self.visible_ticks());
         let clip_start = u64::from(self.start_tick);
         // The repetitions k whose span [k·loop, (k+1)·loop) meets the visible part of [start, end), and one more
@@ -293,6 +295,43 @@ impl Clip {
         let events = &self.events[..];
         let narrow = events.last().is_none_or(|e| f64::from(e.pos()) < off + lp);
         let at = move |pos: f64| events.partition_point(|e| f64::from(e.pos()) < pos);
+        // A note whose head lies before the window start but whose tail reaches in: the head is covered, not the
+        // note — it plays its tail from the window start, truncated, as the original does. The window start is the
+        // offset itself (not its rem_euclid image, so an offset of 0 covers nothing).
+        let start_off = self.offset_beats * f64::from(PPQ);
+        let straddles = move |e: &Event| {
+            let len = match *e {
+                Event::Note { len_beats, .. } | Event::Drum { len_beats, .. } => {
+                    (len_beats * f64::from(PPQ)).max(1.0)
+                }
+                _ => 0.0,
+            };
+            f64::from(e.pos()) < start_off && f64::from(e.pos()) + len > start_off
+        };
+        /// `e`'s play from the window start: its tail, the covered head cut off.
+        fn tail_of(e: &Event, off: f64) -> Event {
+            let cut = (off - f64::from(e.pos())) / f64::from(PPQ);
+            match *e {
+                Event::Note { pos, key, velocity, pan, slide, len_beats } => Event::Note {
+                    pos,
+                    key,
+                    velocity,
+                    pan,
+                    slide,
+                    len_beats: (len_beats - cut).max(0.0),
+                },
+                Event::Drum { pos, pad, velocity, pan, value, repeat, len_beats } => Event::Drum {
+                    pos,
+                    pad,
+                    velocity,
+                    pan,
+                    value,
+                    repeat,
+                    len_beats: (len_beats - cut).max(0.0),
+                },
+                other => other,
+            }
+        }
         reps.flat_map(move |k| {
             // A position p at or after the offset plays at p − off in its pass, one before it at p − off + loop.
             let (lo, hi) = (from - k as f64 * lp - 1.0, to - k as f64 * lp + 1.0);
@@ -300,7 +339,10 @@ impl Clip {
                 true => {
                     let late = at(off.max(lo + off));
                     let early = at(lo + off - lp);
-                    let (late_end, early_end) = (at(hi + off), at((hi + off - lp).min(off)));
+                    // The early slice spans every event before the offset: a straddling note (its head covered)
+                    // plays its tail from the window start in every pass, wherever it sits; the range filters drop
+                    // the rest.
+                    let (late_end, early_end) = (at(hi + off), at(off));
                     (
                         &events[late..late_end.max(late)],
                         &events[early..early_end.max(early)],
@@ -312,9 +354,13 @@ impl Clip {
             let late = late.iter().filter(move |e| f64::from(e.pos()) >= off);
             let early = early.iter().filter(move |e| f64::from(e.pos()) < off);
             late.chain(early).filter_map(move |e| {
-                let t = self.rel_tick(e.pos())? + k as f64 * lp;
+                let t = if straddles(e) {
+                    k as f64 * lp
+                } else {
+                    self.rel_tick(e.pos())? + k as f64 * lp
+                };
                 let tick = clip_start + t.round() as u64;
-                (t < visible && (start..end).contains(&tick)).then_some((tick, e))
+                (t < visible && (start..end).contains(&tick)).then_some((tick, if straddles(e) { tail_of(e, start_off) } else { *e }))
             })
         })
     }

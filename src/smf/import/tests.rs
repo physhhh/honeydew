@@ -688,7 +688,7 @@ fn the_last_events_of_a_grown_clip_play() {
     let last = |lane: &Lane| {
         let clip = &lane.clips[0];
         let plays: Vec<_> = clip.events_in_song_range(0, u64::MAX).collect();
-        plays.last().map(|&(tick, e)| (tick, *e))
+        plays.last().map(|&(tick, e)| (tick, e))
     };
     let point = |value| Event::Automation {
         pos: 1024,

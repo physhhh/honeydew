@@ -8,6 +8,7 @@ mod comb;
 pub mod de_esser;
 pub mod denoise;
 pub mod disperser;
+pub mod chroma;
 pub mod device;
 pub mod drums;
 pub mod dw_sampler;
@@ -117,6 +118,7 @@ pub fn effect_info(id: u16) -> Option<EffectInfo> {
         half_time::HALF_TIME => ("Half Time", half_time::PARAMS),
         ott::OTT => ("OTT", ott::PARAMS),
         disperser::DISPERSER => ("Disperser", disperser::PARAMS),
+        chroma::CHROMA => ("Chroma", chroma::PARAMS),
         _ => return None,
     };
     Some(EffectInfo {
@@ -569,6 +571,13 @@ impl AudioEffect {
                 (
                     disperser::DEFAULTS.to_vec(),
                     Processor::Disperser(Box::new(state)),
+                )
+            }
+            chroma::CHROMA => {
+                let state = chroma::ChromaState::new(sample_rate);
+                (
+                    chroma::DEFAULTS.to_vec(),
+                    Processor::Chroma(Box::new(state)),
                 )
             }
             _ => return Err(EffectError::UnsupportedEffect(id)),
@@ -1039,6 +1048,7 @@ enum Processor {
     HalfTime(Box<half_time::HalfTimeState>),
     Ott(Box<ott::OttState>),
     Disperser(Box<disperser::DisperserState>),
+    Chroma(Box<chroma::ChromaState>),
     Monitor,
 }
 
@@ -1087,6 +1097,7 @@ impl Processor {
             Self::HalfTime(state) => state.refresh(params, sample_rate),
             Self::Ott(state) => state.refresh(params, sample_rate),
             Self::Disperser(state) => state.refresh(params, sample_rate),
+            Self::Chroma(state) => state.refresh(params, sample_rate),
             Self::Monitor => {}
         }
     }
@@ -1169,6 +1180,7 @@ impl Processor {
             Self::HalfTime(state) => state.process_frame(l, r),
             Self::Ott(state) => state.process_frame(l, r),
             Self::Disperser(state) => state.process_frame(l, r),
+            Self::Chroma(state) => state.process_frame(l, r),
             Self::Monitor => (l, r),
         }
     }
@@ -1232,6 +1244,7 @@ impl Processor {
             Self::HalfTime(state) => state.reset(),
             Self::Ott(state) => state.reset(),
             Self::Disperser(state) => state.reset(),
+            Self::Chroma(state) => state.reset(),
             Self::Monitor => {}
         }
     }

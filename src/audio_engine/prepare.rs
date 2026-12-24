@@ -586,7 +586,7 @@ pub(super) fn lane_points(lane: &Lane, end_beat: f64) -> Result<Vec<(u64, f32)>,
         let playback = automation_clip(clip, false)?;
         for (tick, event) in playback.events_in_song_range(0, end_tick) {
             if let Event::Automation { value, .. } = event {
-                points.push((tick, *value));
+                points.push((tick, value));
             }
         }
     }

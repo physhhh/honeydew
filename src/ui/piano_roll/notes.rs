@@ -978,7 +978,7 @@ pub fn ghost_notes(
                     }
                     for (tick, e) in c.plays_to_draw(a.floor() as u64, b.ceil() as u64, px) {
                         if let (Some((at, len, key)), &Event::Note { velocity, pan, .. }) =
-                            (note(e), e)
+                            (note(&e), &e)
                         {
                             ghosts.push(Ghost {
                                 pos: (tick as f64 - start + offset).rem_euclid(lp),

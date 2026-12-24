@@ -53,6 +53,7 @@ mod wow_flutter;
 pub(super) mod de_esser;
 pub(super) mod denoise;
 pub(super) mod disperser;
+pub(super) mod chroma;
 pub(super) mod dynamic_eq;
 pub(super) mod half_time;
 pub(super) mod lemon;

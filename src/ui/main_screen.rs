@@ -3490,7 +3490,7 @@ mod tests {
     fn plays(song: &Song, channel: usize) -> Vec<(u64, u8)> {
         let mut plays: Vec<_> = (song.channels[channel].lanes[0].clips.iter())
             .flat_map(|c| {
-                c.events_in_song_range(0, 100_000).map(|(t, e)| match *e {
+                c.events_in_song_range(0, 100_000).map(|(t, e)| match e {
                     Event::Note { key, .. } => (t, key),
                     _ => (t, 0),
                 })

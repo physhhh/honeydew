@@ -1,10 +1,11 @@
-//! Vital (`flm_audio::vital_synth`), UIHeight 16.5 U: a tab strip over eight pages — OSC 1/2/3, FILTER, ENV, LFO,
-//! VOICE and MATRIX — one section a page, split the same way the full-screen editor is. Rows hold up to four
-//! controls of 3.5 U (menus where the parameter has one), the envelopes are four A/D/S/R rows, the LFOs five rows
-//! (the first LFO's depth, fade, mode and audio switch get a row of their own) and the matrix's eight routes sit
-//! two a line, each route a source menu, a destination menu and an amount knob.
+//! Vital (`flm_audio::vital_synth`), UIHeight 20.5 U: a tab strip over eight pages — OSC 1/2/3, FILTER, ENV, LFO,
+//! VOICE and MATRIX — one section a page. The curve grids are tall; the ENV and LFO pages pick their envelope or LFO
+//! with a switcher above the grid, the ENV curve's attack/decay/sustain/release handles drag, and the LFO wave drags
+//! (left/right the rate, up/down the first LFO's amount). Rows hold up to four controls of 3.5 U (menus where the
+//! parameter has one), and the matrix's eight routes sit two a line, each a source menu, a destination menu and an
+//! amount knob.
 
-use eframe::egui::{Color32, Id, Mesh, Pos2, Rect, Sense, Shape, Stroke, Ui, pos2};
+use eframe::egui::{Align2, Color32, Id, Mesh, Pos2, Rect, Sense, Shape, Stroke, Ui, pos2};
 
 use flm_audio::vital_synth::{
     AMP_ATTACK, AMP_DECAY, AMP_RELEASE, AMP_SUSTAIN, ENV3_ATTACK, ENV3_DECAY, ENV3_RELEASE, ENV3_SUSTAIN,
@@ -31,14 +32,52 @@ const GRAY: Color32 = Color32::from_rgb(0x56, 0x7a, 0x82);
 /// The teal the original fills its envelope and LFO curves with.
 const TEAL: Color32 = Color32::from_rgb(0x35, 0xd8, 0xc4);
 
-/// The tab strip's pages, the same eight the full-screen editor has.
+/// The tab strip's pages.
 const TABS: &str = "OSC 1 · OSC 2 · OSC 3 · FILTER · ENV · LFO · VOICE · MATRIX";
+
+/// The envelope switcher's setting key: its spinner's id.
+const ENV_SWITCH: u32 = 43;
+/// The LFO switcher's setting key: its spinner's id.
+const LFO_SWITCH: u32 = 65;
+
+/// The four envelopes the ENV page switches between, a name and its attack/decay/sustain/release params.
+const ENV_NAMES: [&str; 4] = ["Amp", "Flt", "Env 3", "Env 4"];
+const ENV_PARAMS: [[usize; 4]; 4] = [
+    [AMP_ATTACK, AMP_DECAY, AMP_SUSTAIN, AMP_RELEASE],
+    [FILTER_ATTACK, FILTER_DECAY, FILTER_SUSTAIN, FILTER_RELEASE],
+    [ENV3_ATTACK, ENV3_DECAY, ENV3_SUSTAIN, ENV3_RELEASE],
+    [ENV4_ATTACK, ENV4_DECAY, ENV4_SUSTAIN, ENV4_RELEASE],
+];
+
+/// The four LFOs the LFO page switches between, a name and its wave/rate/beats params.
+const LFO_NAMES: [&str; 4] = ["LFO 1", "LFO 2", "LFO 3", "LFO 4"];
+const LFO_TRIPLES: [[usize; 3]; 4] = [
+    [LFO_WAVE, LFO_RATE, LFO_BEATS],
+    [LFO2_WAVE, LFO2_RATE, LFO2_BEATS],
+    [LFO3_WAVE, LFO3_RATE, LFO3_BEATS],
+    [LFO4_WAVE, LFO4_RATE, LFO4_BEATS],
+];
 
 /// One oscillator page: the wave preview, then the frame/morph row, the distortion/unison row and the detune-power
 /// and stack row. `base` is the first of the eleven ids, `frame` the oscillator's frame parameter.
-fn osc_page(base: u32, tab: usize, frame: usize, morph: usize, morph_amt: usize, level: usize, distortion: usize, distortion_amt: usize, unison: usize, detune: usize, detune_power: usize, stack: usize, draw: crate::panels::Draw, amount_text: fn(&[f32], f32) -> String) -> Part {
+fn osc_page(
+    base: u32,
+    tab: usize,
+    frame: usize,
+    morph: usize,
+    morph_amt: usize,
+    level: usize,
+    distortion: usize,
+    distortion_amt: usize,
+    unison: usize,
+    detune: usize,
+    detune_power: usize,
+    stack: usize,
+    draw: crate::panels::Draw,
+    amount_text: fn(&[f32], f32) -> String,
+) -> Part {
     vstack([
-        display(base).h(Size::U(1.0)).draw(draw),
+        display(base).h(Size::U(2.5)).draw(draw),
         hstack([
             vknob(base + 1, "Frame").p(frame),
             menu_button(base + 2, "Morph").p(morph),
@@ -114,7 +153,7 @@ pub(in crate::panels) fn panel() -> Option<Panel> {
         ),
         // FILTER: the response curve, then the selectors and the tone row.
         vstack([
-            display(35).h(Size::U(1.0)).draw(filter_curve),
+            display(35).h(Size::U(2.5)).draw(filter_curve),
             hstack([
                 menu_button(36, "Model").p(FILTER_MODEL),
                 menu_button(37, "Style").p(FILTER_STYLE),
@@ -130,57 +169,134 @@ pub(in crate::panels) fn panel() -> Option<Panel> {
             .h(Size::U(2.62)),
         ])
         .show(Show::Tab(3)),
-        // ENV: the amp envelope's draggable curve, then the four envelopes, A/D/S/R a row.
+        // ENV: the switcher, the selected envelope's draggable curve, then all four A/D/S/R rows.
         vstack([
-            display(43).h(Size::U(1.0)).draw(env_grid),
-            env_row(44, "Amp", AMP_ATTACK, AMP_DECAY, AMP_SUSTAIN, AMP_RELEASE).h(Size::U(2.62)),
-            env_row(49, "Flt", FILTER_ATTACK, FILTER_DECAY, FILTER_SUSTAIN, FILTER_RELEASE).h(Size::U(2.62)),
-            env_row(54, "Env 3", ENV3_ATTACK, ENV3_DECAY, ENV3_SUSTAIN, ENV3_RELEASE).h(Size::U(2.62)),
-            env_row(59, "Env 4", ENV4_ATTACK, ENV4_DECAY, ENV4_SUSTAIN, ENV4_RELEASE).h(Size::U(2.62)),
+            hstack([spinner(ENV_SWITCH, "Env").items(&ENV_NAMES).w(Size::U(4.0))]).h(Size::U(0.9)),
+            display(44).h(Size::U(3.5)).draw(env_grid),
+            env_row(45, "Amp", AMP_ATTACK, AMP_DECAY, AMP_SUSTAIN, AMP_RELEASE).h(Size::U(2.62)),
+            env_row(50, "Flt", FILTER_ATTACK, FILTER_DECAY, FILTER_SUSTAIN, FILTER_RELEASE).h(Size::U(2.62)),
+            env_row(55, "Env 3", ENV3_ATTACK, ENV3_DECAY, ENV3_SUSTAIN, ENV3_RELEASE).h(Size::U(2.62)),
+            env_row(60, "Env 4", ENV4_ATTACK, ENV4_DECAY, ENV4_SUSTAIN, ENV4_RELEASE).h(Size::U(2.62)),
         ])
         .show(Show::Tab(4)),
-        // LFO: the first LFO's draggable wave, then its depth, fade, mode and audio-rate row and the three extra LFOs.
+        // LFO: the switcher, the selected LFO's draggable wave, then the five rows.
         vstack([
-            display(64).h(Size::U(1.0)).draw(lfo_grid),
-            lfo_row(65, "LFO 1", LFO_WAVE, LFO_RATE, LFO_BEATS).h(Size::U(2.62)),
+            hstack([spinner(LFO_SWITCH, "LFO").items(&LFO_NAMES).w(Size::U(4.0))]).h(Size::U(0.9)),
+            display(66).h(Size::U(3.0)).draw(lfo_grid),
+            lfo_row(67, "LFO 1", LFO_WAVE, LFO_RATE, LFO_BEATS).h(Size::U(2.62)),
             hstack([
-                vknob(69, "Amt").p(LFO_AMOUNT),
-                vknob(70, "Fade").p(LFO_FADE),
-                menu_button(71, "Mode").p(LFO_SYNC),
-                toggle(72, "Audio").p(LFO_AUDIO_RATE),
+                vknob(71, "Amt").p(LFO_AMOUNT),
+                vknob(72, "Fade").p(LFO_FADE),
+                menu_button(73, "Mode").p(LFO_SYNC),
+                toggle(74, "Audio").p(LFO_AUDIO_RATE),
             ])
             .h(Size::U(2.62)),
-            lfo_row(73, "LFO 2", LFO2_WAVE, LFO2_RATE, LFO2_BEATS).h(Size::U(2.62)),
-            lfo_row(77, "LFO 3", LFO3_WAVE, LFO3_RATE, LFO3_BEATS).h(Size::U(2.62)),
-            lfo_row(81, "LFO 4", LFO4_WAVE, LFO4_RATE, LFO4_BEATS).h(Size::U(2.62)),
+            lfo_row(75, "LFO 2", LFO2_WAVE, LFO2_RATE, LFO2_BEATS).h(Size::U(2.62)),
+            lfo_row(79, "LFO 3", LFO3_WAVE, LFO3_RATE, LFO3_BEATS).h(Size::U(2.62)),
+            lfo_row(83, "LFO 4", LFO4_WAVE, LFO4_RATE, LFO4_BEATS).h(Size::U(2.62)),
         ])
         .show(Show::Tab(5)),
         // VOICE: the keyboard row and the FM/RM amounts.
         vstack([
             hstack([
-                vknob(85, "Bend").p(PITCH_BEND),
-                vknob(86, "Portamento").p(PORTAMENTO),
-                vknob(87, "Transpose").p(TRANSPOSE),
+                vknob(87, "Bend").p(PITCH_BEND),
+                vknob(88, "Portamento").p(PORTAMENTO),
+                vknob(89, "Transpose").p(TRANSPOSE),
             ])
             .h(Size::U(2.62)),
             hstack([
-                vknob(88, "FM").p(FM_AMOUNT),
-                vknob(89, "RM").p(RM_AMOUNT),
-                vknob(90, "FM Ratio").p(FM_RATIO),
+                vknob(90, "FM").p(FM_AMOUNT),
+                vknob(91, "RM").p(RM_AMOUNT),
+                vknob(92, "FM Ratio").p(FM_RATIO),
             ])
             .h(Size::U(2.62)),
         ])
         .show(Show::Tab(6)),
         // MATRIX: the eight routes, two a line.
         vstack([
-            matrix_line(91, "1", 0, "5", 4).h(Size::U(2.62)),
-            matrix_line(99, "2", 1, "6", 5).h(Size::U(2.62)),
-            matrix_line(107, "3", 2, "7", 6).h(Size::U(2.62)),
-            matrix_line(115, "4", 3, "8", 7).h(Size::U(2.62)),
+            matrix_line(93, "1", 0, "5", 4).h(Size::U(2.62)),
+            matrix_line(101, "2", 1, "6", 5).h(Size::U(2.62)),
+            matrix_line(109, "3", 2, "7", 6).h(Size::U(2.62)),
+            matrix_line(117, "4", 3, "8", 7).h(Size::U(2.62)),
         ])
         .show(Show::Tab(7)),
     ]))
-    .hook(vital_hook))
+    .hook(vital_hook),
+    )
+}
+
+/// A knob that shows its modulation: [`vital_modulation`] adds the matrix's routes onto the drawn value, and a drag
+/// moves the param itself, so the needle never fights the LFO or envelope.
+fn vknob(id: u32, label: &'static str) -> Part {
+    knob(id, label).mod_fn(vital_modulation)
+}
+
+/// The modulation a matrix route adds to `index` at `time`: every route onto the param's amount times its source's
+/// current value — the LFOs sine at their rate (or beat division at the tempo), the envelopes a repeating
+/// attack–decay–sustain–release cycle, the others nothing. The audio hears the same shape from the engine.
+fn vital_modulation(params: &[f32], index: usize, time: f32, tempo: f64) -> f32 {
+    let mut total = 0.0;
+    for row in 0..MATRIX_ROWS {
+        if destination_of(params[MATRIX_DEST[row]]) != index {
+            continue;
+        }
+        let amount = params[MATRIX_AMOUNT[row]] * 2.0 - 1.0;
+        if amount.abs() < 1e-6 {
+            continue;
+        }
+        total += amount * source_preview(params, source_of(params[MATRIX_SOURCE[row]]), time, tempo);
+    }
+    total
+}
+
+/// A source's value at `time`, the same shape the engine's control-rate block reads.
+fn source_preview(params: &[f32], source: ModSource, time: f32, tempo: f64) -> f32 {
+    match source {
+        ModSource::Lfo => lfo_preview(params[LFO_RATE], params[LFO_BEATS], time, tempo),
+        ModSource::Lfo2 => lfo_preview(params[LFO2_RATE], params[LFO2_BEATS], time, tempo),
+        ModSource::Lfo3 => lfo_preview(params[LFO3_RATE], params[LFO3_BEATS], time, tempo),
+        ModSource::Lfo4 => lfo_preview(params[LFO4_RATE], params[LFO4_BEATS], time, tempo),
+        ModSource::AmpEnvelope => env_preview(params, AMP_ATTACK, time),
+        ModSource::FilterEnvelope => env_preview(params, FILTER_ATTACK, time),
+        ModSource::Env3 => env_preview(params, ENV3_ATTACK, time),
+        ModSource::Env4 => env_preview(params, ENV4_ATTACK, time),
+        _ => 0.0,
+    }
+}
+
+/// The LFO's value at `time`: a square wave at the rate knob, or at the beat division at the song tempo — the panel's
+/// preview squares the LFO the same way the engine's source does.
+fn lfo_preview(rate: f32, beats: f32, time: f32, tempo: f64) -> f32 {
+    let frequency = if beats > 1e-3 {
+        (tempo as f32 / 60.0) / lfo_beat_seconds(beats)
+    } else {
+        lfo_rate(rate)
+    };
+    (time * frequency * std::f32::consts::TAU).sin().signum()
+}
+
+/// The envelope's value at `time`, as a repeating attack–decay–sustain–release cycle (`attack` the first of its
+/// four params).
+fn env_preview(params: &[f32], attack: usize, time: f32) -> f32 {
+    let a = time_seconds(params[attack]);
+    let d = time_seconds(params[attack + 1]);
+    let s = params[attack + 2];
+    let r = time_seconds(params[attack + 3]);
+    let hold = 0.4;
+    let cycle = a + d + hold + r;
+    if cycle <= 1e-4 {
+        return 0.0;
+    }
+    let t = time % cycle;
+    if t < a {
+        t / a.max(1e-4)
+    } else if t < a + d {
+        1.0 + (s - 1.0) * ((t - a) / d.max(1e-4))
+    } else if t < a + d + hold {
+        s
+    } else {
+        s * (1.0 - (t - a - d - hold) / r.max(1e-4))
+    }
 }
 
 /// Fills the area under `points` down to `bottom` and strokes the polyline on top.
@@ -198,38 +314,49 @@ fn filled_curve(ui: &Ui, points: &[Pos2], bottom: f32, fill: Color32, ink: Color
     ui.painter().add(Shape::line(points.to_vec(), Stroke::new(px, ink)));
 }
 
-/// The oscillator's wave preview: the frame the knob points at, as the predefined table's shapes — the sine and
-/// saturated sine to frame 63, the triangle to 106, the square to 149, the pulse to 192 and the saw after that —
-/// with the morph amount folding a third harmonic in, so the preview moves like the engine sounds.
+/// The oscillator's wavetable preview, doubling as Vital's draw tool: the shape the frame knob points at, and the user
+/// drags on it to draw a new waveform. A drag reshapes the samples under the pointer (a short taper so a finger paints
+/// a smooth line); on release the drawn wave is left in [`PanelState::waveform`] for the rack to send to the audio.
 fn wave_draw(
     ui: &mut Ui,
     cx: &UiCtx,
+    id: Id,
     r: Rect,
     module: &mut ModuleInstance,
+    _state: &mut PanelState,
     frame_param: usize,
     morph_param: usize,
+    osc: usize,
 ) -> Vec<usize> {
+    let n = 256;
     let frame = module.params[frame_param];
-    let morph = module.params[morph_param];
-    let idx = (frame * 214.0).round() as usize;
+    // The drawn wave in −1…1, remembered while the frame is unchanged; it starts as the shape the frame shows.
+    let key = id.with("drawn wave");
+    let (stored_frame, mut wave): (f32, Vec<f32>) = ui
+        .data_mut(|d| d.get_persisted::<(f32, Vec<f32>)>(key))
+        .unwrap_or((f32::NAN, Vec::new()));
+    if stored_frame != frame || wave.len() != n {
+        wave = shape_samples(frame, module.params[morph_param], n);
+    }
+    let resp = ui.interact(r, id.with("wave draw"), Sense::click_and_drag());
+    if resp.dragged() && let Some(p) = resp.interact_pointer_pos() {
+        let t = ((p.x - r.left()) / r.width()).clamp(0.0, 1.0);
+        let amp = 1.0 - 2.0 * ((p.y - r.top()) / r.height()).clamp(0.0, 1.0);
+        let at = (t * (n - 1) as f32).round() as usize;
+        for k in at.saturating_sub(2)..=(at + 2).min(n - 1) {
+            let falloff = (1.0 - (k as f32 - at as f32).abs() / 3.0).max(0.0);
+            wave[k] += (amp - wave[k]) * falloff * 0.6;
+        }
+        ui.data_mut(|d| d.insert_persisted(key, (frame, wave.clone())));
+    }
+    if resp.drag_stopped() {
+        crate::panels::push_waveform(ui.ctx(), module.instance_id, osc, wave.clone());
+    }
     let h = r.height();
-    let y = |v: f32| r.top() + (0.5 - v.clamp(0.0, 1.0) * 0.45) * h;
-    let n = 64;
-    let mut points = Vec::with_capacity(n + 1);
-    for i in 0..=n {
-        let t = i as f32 / n as f32;
-        let v = if idx < 64 {
-            0.5 + 0.45 * (t * std::f32::consts::TAU).sin()
-        } else if idx < 107 {
-            1.0 - 2.0 * (t - 0.5).abs()
-        } else if idx < 150 {
-            if t < 0.5 { 1.0 } else { 0.0 }
-        } else if idx < 193 {
-            if t < 0.3 { 1.0 } else { 0.0 }
-        } else {
-            1.0 - t
-        };
-        let v = (v + 0.1 * morph * (3.0 * t * std::f32::consts::TAU).sin()).clamp(0.0, 1.0);
+    let y = |v: f32| r.top() + (0.5 - v.clamp(-1.0, 1.0) * 0.45) * h;
+    let mut points = Vec::with_capacity(n);
+    for (i, &v) in wave.iter().enumerate() {
+        let t = i as f32 / (n - 1) as f32;
         points.push(pos2(r.left() + t * r.width(), y(v)));
     }
     let px = 1.0 / cx.m.ppp();
@@ -237,26 +364,58 @@ fn wave_draw(
     Vec::new()
 }
 
-fn osc1_wave(ui: &mut Ui, cx: &UiCtx, _id: Id, r: Rect, module: &mut ModuleInstance, _state: &mut PanelState, _ink: Color32) -> Vec<usize> {
-    wave_draw(ui, cx, r, module, OSC_FRAME, OSC_MORPH_AMOUNT)
+/// The shape the frame knob shows, as `n` samples in −1…1, the same approximation the display drew.
+fn shape_samples(frame: f32, morph: f32, n: usize) -> Vec<f32> {
+    let idx = (frame * 214.0).round() as usize;
+    (0..n)
+        .map(|i| {
+            let t = i as f32 / (n - 1) as f32;
+            let v = if idx < 64 {
+                (t * std::f32::consts::TAU).sin()
+            } else if idx < 107 {
+                1.0 - 2.0 * (t - 0.5).abs()
+            } else if idx < 150 {
+                if t < 0.5 { 1.0 } else { -1.0 }
+            } else if idx < 193 {
+                if t < 0.3 { 1.0 } else { -1.0 }
+            } else {
+                1.0 - 2.0 * t
+            };
+            (v + 0.1 * morph * (3.0 * t * std::f32::consts::TAU).sin()).clamp(-1.0, 1.0)
+        })
+        .collect()
 }
 
-fn osc2_wave(ui: &mut Ui, cx: &UiCtx, _id: Id, r: Rect, module: &mut ModuleInstance, _state: &mut PanelState, _ink: Color32) -> Vec<usize> {
-    wave_draw(ui, cx, r, module, OSC2_FRAME, OSC2_MORPH_AMOUNT)
+fn osc1_wave(ui: &mut Ui, cx: &UiCtx, id: Id, r: Rect, module: &mut ModuleInstance, state: &mut PanelState, _ink: Color32) -> Vec<usize> {
+    wave_draw(ui, cx, id, r, module, state, OSC_FRAME, OSC_MORPH_AMOUNT, 0)
 }
 
-fn osc3_wave(ui: &mut Ui, cx: &UiCtx, _id: Id, r: Rect, module: &mut ModuleInstance, _state: &mut PanelState, _ink: Color32) -> Vec<usize> {
-    wave_draw(ui, cx, r, module, OSC3_FRAME, OSC3_MORPH_AMOUNT)
+fn osc2_wave(ui: &mut Ui, cx: &UiCtx, id: Id, r: Rect, module: &mut ModuleInstance, state: &mut PanelState, _ink: Color32) -> Vec<usize> {
+    wave_draw(ui, cx, id, r, module, state, OSC2_FRAME, OSC2_MORPH_AMOUNT, 1)
 }
 
-/// The amp envelope's curve with draggable breakpoints: the attack peak, the decay-to-sustain knee (its height is
-/// the sustain, its x the decay) and the release end. Dragging a breakpoint writes the envelope's parameters.
-fn env_grid(ui: &mut Ui, cx: &UiCtx, id: Id, r: Rect, module: &mut ModuleInstance, _state: &mut PanelState, _ink: Color32) -> Vec<usize> {
+fn osc3_wave(ui: &mut Ui, cx: &UiCtx, id: Id, r: Rect, module: &mut ModuleInstance, state: &mut PanelState, _ink: Color32) -> Vec<usize> {
+    wave_draw(ui, cx, id, r, module, state, OSC3_FRAME, OSC3_MORPH_AMOUNT, 2)
+}
+
+/// The envelope curve of the switcher's envelope: draggable attack, decay, sustain and release handles, the
+/// envelope's name in the corner.
+fn env_grid(
+    ui: &mut Ui,
+    cx: &UiCtx,
+    id: Id,
+    r: Rect,
+    module: &mut ModuleInstance,
+    state: &mut PanelState,
+    _ink: Color32,
+) -> Vec<usize> {
+    let sel = state.settings.get(&ENV_SWITCH).copied().unwrap_or(0.0).round() as usize;
+    let (name, params) = (ENV_NAMES[sel.min(ENV_NAMES.len() - 1)], ENV_PARAMS[sel.min(ENV_PARAMS.len() - 1)]);
     let (a, d, s, rel) = (
-        module.params[AMP_ATTACK],
-        module.params[AMP_DECAY],
-        module.params[AMP_SUSTAIN],
-        module.params[AMP_RELEASE],
+        module.params[params[0]],
+        module.params[params[1]],
+        module.params[params[2]],
+        module.params[params[3]],
     );
     let x = |t: f32| r.left() + t * r.width();
     let y = |v: f32| r.bottom() - v * r.height();
@@ -283,27 +442,28 @@ fn env_grid(ui: &mut Ui, cx: &UiCtx, id: Id, r: Rect, module: &mut ModuleInstanc
                 // The attack peak: its x is the attack time.
                 0 => {
                     let a = ((px_pos - 0.15) / 0.1).clamp(0.0, 1.0);
-                    module.params[AMP_ATTACK] = a;
-                    changed.push(AMP_ATTACK);
+                    module.params[params[0]] = a;
+                    changed.push(params[0]);
                 }
                 // The knee: its x is the decay time, its height the sustain.
                 1 => {
                     let d = ((px_pos - ax - 0.1) / 0.08).clamp(0.0, 1.0);
                     let s = py_pos.clamp(0.0, 1.0);
-                    module.params[AMP_DECAY] = d;
-                    module.params[AMP_SUSTAIN] = s;
-                    changed.push(AMP_DECAY);
-                    changed.push(AMP_SUSTAIN);
+                    module.params[params[1]] = d;
+                    module.params[params[2]] = s;
+                    changed.push(params[1]);
+                    changed.push(params[2]);
                 }
                 // The release end: its x is the release time.
                 _ => {
                     let rel = ((px_pos - sx - 0.1) / 0.12).clamp(0.0, 1.0);
-                    module.params[AMP_RELEASE] = rel;
-                    changed.push(AMP_RELEASE);
+                    module.params[params[3]] = rel;
+                    changed.push(params[3]);
                 }
             }
         }
     }
+    ui.painter().text(pos2(r.left() + 0.02 * r.width(), r.top() + 0.1 * r.height()), Align2::LEFT_CENTER, name, eframe::egui::FontId::proportional(0.22 * r.height()), GRAY);
     filled_curve(ui, &points, r.bottom(), TEAL.gamma_multiply(0.18), TEAL, px);
     for handle in handles {
         ui.painter().circle_filled(handle, 5.0 * px * 2.0, TEAL);
@@ -311,33 +471,47 @@ fn env_grid(ui: &mut Ui, cx: &UiCtx, id: Id, r: Rect, module: &mut ModuleInstanc
     changed
 }
 
-/// The first LFO's wave with a draggable surface: dragging left/right moves the rate, dragging up/down the amount.
-fn lfo_grid(ui: &mut Ui, cx: &UiCtx, id: Id, r: Rect, module: &mut ModuleInstance, _state: &mut PanelState, _ink: Color32) -> Vec<usize> {
-    let wave = (module.params[LFO_WAVE] * 5.0).round() as usize;
+/// One LFO wave, its shape taken from the wave menu.
+fn lfo_shape(wave: usize, t: f32) -> f32 {
+    match wave {
+        0 => 0.5 + 0.5 * (t * std::f32::consts::TAU).sin(), // Sine
+        1 => 1.0 - 2.0 * (t - 0.5).abs(),                   // Triangle
+        2 => {
+            if t < 0.5 {
+                1.0
+            } else {
+                0.0
+            }
+        } // Square
+        3 => t, // Saw
+        4 => 1.0 - t, // Ramp
+        _ => {
+            let k = (t * 8.0).floor() as u32;
+            ((k.wrapping_mul(2_654_435_761) >> 16) & 0xffff) as f32 / 65535.0
+        }
+    }
+}
+
+/// The switcher's LFO wave with a draggable surface: left/right moves the rate, up/down the first LFO's amount.
+fn lfo_grid(
+    ui: &mut Ui,
+    cx: &UiCtx,
+    id: Id,
+    r: Rect,
+    module: &mut ModuleInstance,
+    state: &mut PanelState,
+    _ink: Color32,
+) -> Vec<usize> {
+    let sel = state.settings.get(&LFO_SWITCH).copied().unwrap_or(0.0).round() as usize;
+    let (name, triple) = (LFO_NAMES[sel.min(LFO_NAMES.len() - 1)], LFO_TRIPLES[sel.min(LFO_TRIPLES.len() - 1)]);
+    let wave = (module.params[triple[0]] * 5.0).round() as usize;
     let h = r.height();
     let y = |v: f32| r.bottom() - v * h;
-    let n = 48;
+    let n = 64;
     let mut points = Vec::with_capacity(n + 1);
     for i in 0..=n {
         let t = i as f32 / n as f32;
-        let v = match wave {
-            0 => 0.5 + 0.5 * (t * std::f32::consts::TAU).sin(), // Sine
-            1 => 1.0 - 2.0 * (t - 0.5).abs(),                   // Triangle
-            2 => {
-                if t < 0.5 {
-                    1.0
-                } else {
-                    0.0
-                }
-            } // Square
-            3 => t,                          // Saw
-            4 => 1.0 - t,                    // Ramp
-            _ => {
-                let k = (t * 8.0).floor() as u32;
-                ((k.wrapping_mul(2_654_435_761) >> 16) & 0xffff) as f32 / 65535.0
-            }
-        };
-        points.push(pos2(r.left() + t * r.width(), y(v)));
+        points.push(pos2(r.left() + t * r.width(), y(lfo_shape(wave, t))));
     }
     let px = 1.0 / cx.m.ppp();
     let mut changed = Vec::new();
@@ -345,15 +519,16 @@ fn lfo_grid(ui: &mut Ui, cx: &UiCtx, id: Id, r: Rect, module: &mut ModuleInstanc
     if lfo_resp.dragged() {
         let delta = lfo_resp.drag_delta();
         if delta.x.abs() > delta.y.abs() {
-            let rate = (module.params[LFO_RATE] - delta.x / (6.0 * r.width())).clamp(0.0, 1.0);
-            module.params[LFO_RATE] = rate;
-            changed.push(LFO_RATE);
-        } else {
+            let rate = (module.params[triple[1]] - delta.x / (6.0 * r.width())).clamp(0.0, 1.0);
+            module.params[triple[1]] = rate;
+            changed.push(triple[1]);
+        } else if sel == 0 {
             let amount = (module.params[LFO_AMOUNT] + delta.y / (4.0 * r.height())).clamp(0.0, 1.0);
             module.params[LFO_AMOUNT] = amount;
             changed.push(LFO_AMOUNT);
         }
     }
+    ui.painter().text(pos2(r.left() + 0.02 * r.width(), r.top() + 0.1 * r.height()), Align2::LEFT_CENTER, name, eframe::egui::FontId::proportional(0.22 * r.height()), GRAY);
     filled_curve(ui, &points, r.bottom(), TEAL.gamma_multiply(0.18), TEAL, px);
     changed
 }
@@ -366,7 +541,7 @@ fn filter_curve(ui: &mut Ui, cx: &UiCtx, _id: Id, r: Rect, module: &mut ModuleIn
     let bottom = r.bottom();
     let cut_x = r.left() + (0.12 + 0.72 * cut) * r.width();
     let s = (style * 5.0).round() as usize;
-    let n = 40;
+    let n = 48;
     let mut points = Vec::with_capacity(n + 1);
     for i in 0..=n {
         let x = r.left() + (i as f32 / n as f32) * r.width();
@@ -407,14 +582,8 @@ fn filter_curve(ui: &mut Ui, cx: &UiCtx, _id: Id, r: Rect, module: &mut ModuleIn
     Vec::new()
 }
 
-/// A knob that shows its modulation: [`vital_modulation`] adds the matrix's routes onto the drawn value, and a drag
-/// moves the param itself, so the needle never fights the LFO or envelope.
-fn vknob(id: u32, label: &'static str) -> Part {
-    knob(id, label).mod_fn(vital_modulation)
-}
-
-/// When a morph mode menu moves, the amount knob takes the mode's resting spot — zero for the unipolar kinds, the
-/// centre for the bipolar ones, as Vital's knobs do — so a fresh mode never starts morphing.
+/// Switching a morph mode recentres its amount to the kind's resting spot: 0 for the unipolar kinds, the centre for
+/// the bipolar ones.
 fn vital_hook(module: &mut ModuleInstance, _state: &mut PanelState, edited: &[u32]) -> Vec<usize> {
     let mut changed = Vec::new();
     for (menu_id, kind_param, amount_param) in [(4u32, 23usize, 24usize), (15, 53, 54), (26, 63, 64)] {
@@ -450,77 +619,10 @@ fn morph_amt_3(params: &[f32], v: f32) -> String {
     morph_amt_text(params, OSC3_MORPH, v)
 }
 
-/// The modulation a matrix route adds to `index` at `time`: every route onto the param's amount times its source's
-/// current value — the LFOs sine at their rate (or beat division at the tempo), the envelopes a repeating
-/// attack–decay–sustain–release cycle, the others nothing. The audio hears the same shape from the engine.
-fn vital_modulation(params: &[f32], index: usize, time: f32, tempo: f64) -> f32 {
-    let mut total = 0.0;
-    for row in 0..MATRIX_ROWS {
-        if destination_of(params[MATRIX_DEST[row]]) != index {
-            continue;
-        }
-        let amount = params[MATRIX_AMOUNT[row]] * 2.0 - 1.0;
-        if amount.abs() < 1e-6 {
-            continue;
-        }
-        total += amount * source_preview(params, source_of(params[MATRIX_SOURCE[row]]), time, tempo);
-    }
-    total
-}
-
-/// A source's value at `time`, the same shape the engine's control-rate block reads.
-fn source_preview(params: &[f32], source: ModSource, time: f32, tempo: f64) -> f32 {
-    match source {
-        ModSource::Lfo => lfo_preview(params[LFO_RATE], params[LFO_BEATS], time, tempo),
-        ModSource::Lfo2 => lfo_preview(params[LFO2_RATE], params[LFO2_BEATS], time, tempo),
-        ModSource::Lfo3 => lfo_preview(params[LFO3_RATE], params[LFO3_BEATS], time, tempo),
-        ModSource::Lfo4 => lfo_preview(params[LFO4_RATE], params[LFO4_BEATS], time, tempo),
-        ModSource::AmpEnvelope => env_preview(params, AMP_ATTACK, time),
-        ModSource::FilterEnvelope => env_preview(params, FILTER_ATTACK, time),
-        ModSource::Env3 => env_preview(params, ENV3_ATTACK, time),
-        ModSource::Env4 => env_preview(params, ENV4_ATTACK, time),
-        _ => 0.0,
-    }
-}
-
-/// The LFO's value at `time`: a sine at the rate knob, or at the beat division at the song tempo.
-fn lfo_preview(rate: f32, beats: f32, time: f32, tempo: f64) -> f32 {
-    let frequency = if beats > 1e-3 {
-        (tempo as f32 / 60.0) / lfo_beat_seconds(beats)
-    } else {
-        lfo_rate(rate)
-    };
-    (time * frequency * std::f32::consts::TAU).sin()
-}
-
-/// The envelope's value at `time`, as a repeating attack–decay–sustain–release cycle (`attack` the first of its
-/// four params).
-fn env_preview(params: &[f32], attack: usize, time: f32) -> f32 {
-    let a = time_seconds(params[attack]);
-    let d = time_seconds(params[attack + 1]);
-    let s = params[attack + 2];
-    let r = time_seconds(params[attack + 3]);
-    let hold = 0.4;
-    let cycle = a + d + hold + r;
-    if cycle <= 1e-4 {
-        return 0.0;
-    }
-    let t = time % cycle;
-    if t < a {
-        t / a.max(1e-4)
-    } else if t < a + d {
-        1.0 + (s - 1.0) * ((t - a) / d.max(1e-4))
-    } else if t < a + d + hold {
-        s
-    } else {
-        s * (1.0 - (t - a - d - hold) / r.max(1e-4))
-    }
-}
-
 #[cfg(test)]
 pub const REFERENCE: Reference = Reference {
-    size: [14.0, 15.5],
-    settings: &[],
+    size: [14.0, 18.5],
+    settings: &[(43, 0.0), (65, 0.0)],
     cases: &[
         Case {
             name: "OSC 1",
@@ -530,17 +632,17 @@ pub const REFERENCE: Reference = Reference {
             flags: &[],
             rows: &[
                 row(1, Widget::Tabs, TABS, [0.0, 0.0, 14.0, 1.25]).h(Size::U(1.25)),
-                row(2, Widget::Display, "", [0.0, 1.25, 14.0, 1.0]).h(Size::U(1.0)),
-                row(3, Widget::Knob, "Frame", [0.0, 2.25, 3.5, 2.62]).p(1),
-                row(4, Widget::MenuButton, "Morph", [3.5, 2.25, 3.5, 2.62]).p(23),
-                row(5, Widget::Knob, "Morph Amt", [7.0, 2.25, 3.5, 2.62]).p(24).value("0 %"),
-                row(6, Widget::Knob, "Level", [10.5, 2.25, 3.5, 2.62]).p(6),
-                row(7, Widget::MenuButton, "Distort", [0.0, 4.87, 3.5, 2.62]).p(4),
-                row(8, Widget::Knob, "Dist Amt", [3.5, 4.87, 3.5, 2.62]).p(5),
-                row(9, Widget::Knob, "Unison", [7.0, 4.87, 3.5, 2.62]).p(2),
-                row(10, Widget::Knob, "Detune", [10.5, 4.87, 3.5, 2.62]).p(3),
-                row(11, Widget::Knob, "Detune Power", [0.0, 7.49, 7.0, 2.62]).p(36).w(Size::U(7.0)),
-                row(12, Widget::MenuButton, "Stack", [7.0, 7.49, 7.0, 2.62]).p(37).w(Size::U(7.0)),
+                row(2, Widget::Display, "", [0.0, 1.25, 14.0, 2.5]).h(Size::U(2.5)),
+                row(3, Widget::Knob, "Frame", [0.0, 3.75, 3.5, 2.62]).p(1),
+                row(4, Widget::MenuButton, "Morph", [3.5, 3.75, 3.5, 2.62]).p(23),
+                row(5, Widget::Knob, "Morph Amt", [7.0, 3.75, 3.5, 2.62]).p(24).value("0 %"),
+                row(6, Widget::Knob, "Level", [10.5, 3.75, 3.5, 2.62]).p(6),
+                row(7, Widget::MenuButton, "Distort", [0.0, 6.37, 3.5, 2.62]).p(4),
+                row(8, Widget::Knob, "Dist Amt", [3.5, 6.37, 3.5, 2.62]).p(5),
+                row(9, Widget::Knob, "Unison", [7.0, 6.37, 3.5, 2.62]).p(2),
+                row(10, Widget::Knob, "Detune", [10.5, 6.37, 3.5, 2.62]).p(3),
+                row(11, Widget::Knob, "Detune Power", [0.0, 8.99, 7.0, 2.62]).w(Size::U(7.0)).p(36),
+                row(12, Widget::MenuButton, "Stack", [7.0, 8.99, 7.0, 2.62]).w(Size::U(7.0)).p(37),
             ],
         },
         Case {
@@ -551,17 +653,17 @@ pub const REFERENCE: Reference = Reference {
             flags: &[],
             rows: &[
                 row(1, Widget::Tabs, TABS, [0.0, 0.0, 14.0, 1.25]).h(Size::U(1.25)),
-                row(13, Widget::Display, "", [0.0, 1.25, 14.0, 1.0]).h(Size::U(1.0)),
-                row(14, Widget::Knob, "Frame", [0.0, 2.25, 3.5, 2.62]).p(47),
-                row(15, Widget::MenuButton, "Morph", [3.5, 2.25, 3.5, 2.62]).p(53),
-                row(16, Widget::Knob, "Morph Amt", [7.0, 2.25, 3.5, 2.62]).p(54).value("0 %"),
-                row(17, Widget::Knob, "Level", [10.5, 2.25, 3.5, 2.62]).p(52),
-                row(18, Widget::MenuButton, "Distort", [0.0, 4.87, 3.5, 2.62]).p(50),
-                row(19, Widget::Knob, "Dist Amt", [3.5, 4.87, 3.5, 2.62]).p(51),
-                row(20, Widget::Knob, "Unison", [7.0, 4.87, 3.5, 2.62]).p(48),
-                row(21, Widget::Knob, "Detune", [10.5, 4.87, 3.5, 2.62]).p(49),
-                row(22, Widget::Knob, "Detune Power", [0.0, 7.49, 7.0, 2.62]).p(55).w(Size::U(7.0)),
-                row(23, Widget::MenuButton, "Stack", [7.0, 7.49, 7.0, 2.62]).p(56).w(Size::U(7.0)),
+                row(13, Widget::Display, "", [0.0, 1.25, 14.0, 2.5]).h(Size::U(2.5)),
+                row(14, Widget::Knob, "Frame", [0.0, 3.75, 3.5, 2.62]).p(47),
+                row(15, Widget::MenuButton, "Morph", [3.5, 3.75, 3.5, 2.62]).p(53),
+                row(16, Widget::Knob, "Morph Amt", [7.0, 3.75, 3.5, 2.62]).p(54).value("0 %"),
+                row(17, Widget::Knob, "Level", [10.5, 3.75, 3.5, 2.62]).p(52),
+                row(18, Widget::MenuButton, "Distort", [0.0, 6.37, 3.5, 2.62]).p(50),
+                row(19, Widget::Knob, "Dist Amt", [3.5, 6.37, 3.5, 2.62]).p(51),
+                row(20, Widget::Knob, "Unison", [7.0, 6.37, 3.5, 2.62]).p(48),
+                row(21, Widget::Knob, "Detune", [10.5, 6.37, 3.5, 2.62]).p(49),
+                row(22, Widget::Knob, "Detune Power", [0.0, 8.99, 7.0, 2.62]).w(Size::U(7.0)).p(55),
+                row(23, Widget::MenuButton, "Stack", [7.0, 8.99, 7.0, 2.62]).w(Size::U(7.0)).p(56),
             ],
         },
         Case {
@@ -572,17 +674,17 @@ pub const REFERENCE: Reference = Reference {
             flags: &[],
             rows: &[
                 row(1, Widget::Tabs, TABS, [0.0, 0.0, 14.0, 1.25]).h(Size::U(1.25)),
-                row(24, Widget::Display, "", [0.0, 1.25, 14.0, 1.0]).h(Size::U(1.0)),
-                row(25, Widget::Knob, "Frame", [0.0, 2.25, 3.5, 2.62]).p(57),
-                row(26, Widget::MenuButton, "Morph", [3.5, 2.25, 3.5, 2.62]).p(63),
-                row(27, Widget::Knob, "Morph Amt", [7.0, 2.25, 3.5, 2.62]).p(64).value("0 %"),
-                row(28, Widget::Knob, "Level", [10.5, 2.25, 3.5, 2.62]).p(62),
-                row(29, Widget::MenuButton, "Distort", [0.0, 4.87, 3.5, 2.62]).p(60),
-                row(30, Widget::Knob, "Dist Amt", [3.5, 4.87, 3.5, 2.62]).p(61),
-                row(31, Widget::Knob, "Unison", [7.0, 4.87, 3.5, 2.62]).p(58),
-                row(32, Widget::Knob, "Detune", [10.5, 4.87, 3.5, 2.62]).p(59),
-                row(33, Widget::Knob, "Detune Power", [0.0, 7.49, 7.0, 2.62]).p(65).w(Size::U(7.0)),
-                row(34, Widget::MenuButton, "Stack", [7.0, 7.49, 7.0, 2.62]).p(66).w(Size::U(7.0)),
+                row(24, Widget::Display, "", [0.0, 1.25, 14.0, 2.5]).h(Size::U(2.5)),
+                row(25, Widget::Knob, "Frame", [0.0, 3.75, 3.5, 2.62]).p(57),
+                row(26, Widget::MenuButton, "Morph", [3.5, 3.75, 3.5, 2.62]).p(63),
+                row(27, Widget::Knob, "Morph Amt", [7.0, 3.75, 3.5, 2.62]).p(64).value("0 %"),
+                row(28, Widget::Knob, "Level", [10.5, 3.75, 3.5, 2.62]).p(62),
+                row(29, Widget::MenuButton, "Distort", [0.0, 6.37, 3.5, 2.62]).p(60),
+                row(30, Widget::Knob, "Dist Amt", [3.5, 6.37, 3.5, 2.62]).p(61),
+                row(31, Widget::Knob, "Unison", [7.0, 6.37, 3.5, 2.62]).p(58),
+                row(32, Widget::Knob, "Detune", [10.5, 6.37, 3.5, 2.62]).p(59),
+                row(33, Widget::Knob, "Detune Power", [0.0, 8.99, 7.0, 2.62]).w(Size::U(7.0)).p(65),
+                row(34, Widget::MenuButton, "Stack", [7.0, 8.99, 7.0, 2.62]).w(Size::U(7.0)).p(66),
             ],
         },
         Case {
@@ -593,14 +695,14 @@ pub const REFERENCE: Reference = Reference {
             flags: &[],
             rows: &[
                 row(1, Widget::Tabs, TABS, [0.0, 0.0, 14.0, 1.25]).h(Size::U(1.25)),
-                row(35, Widget::Display, "", [0.0, 1.25, 14.0, 1.0]).h(Size::U(1.0)),
-                row(36, Widget::MenuButton, "Model", [0.0, 2.25, 4.66, 2.62]).p(34),
-                row(37, Widget::MenuButton, "Style", [4.66, 2.25, 4.67, 2.62]).p(10),
-                row(38, Widget::Knob, "Env Amt", [9.33, 2.25, 4.67, 2.62]).p(11),
-                row(39, Widget::Knob, "Cut", [0.0, 4.87, 3.5, 2.62]).p(7),
-                row(40, Widget::Knob, "Res", [3.5, 4.87, 3.5, 2.62]).p(8),
-                row(41, Widget::Knob, "Mix", [7.0, 4.87, 3.5, 2.62]).p(9),
-                row(42, Widget::Knob, "Key Trk", [10.5, 4.87, 3.5, 2.62]).p(44),
+                row(35, Widget::Display, "", [0.0, 1.25, 14.0, 2.5]).h(Size::U(2.5)),
+                row(36, Widget::MenuButton, "Model", [0.0, 3.75, 4.66, 2.62]).p(34),
+                row(37, Widget::MenuButton, "Style", [4.66, 3.75, 4.67, 2.62]).p(10),
+                row(38, Widget::Knob, "Env Amt", [9.33, 3.75, 4.67, 2.62]).p(11),
+                row(39, Widget::Knob, "Cut", [0.0, 6.37, 3.5, 2.62]).p(7),
+                row(40, Widget::Knob, "Res", [3.5, 6.37, 3.5, 2.62]).p(8),
+                row(41, Widget::Knob, "Mix", [7.0, 6.37, 3.5, 2.62]).p(9),
+                row(42, Widget::Knob, "Key Trk", [10.5, 6.37, 3.5, 2.62]).p(44),
             ],
         },
         Case {
@@ -611,27 +713,28 @@ pub const REFERENCE: Reference = Reference {
             flags: &[],
             rows: &[
                 row(1, Widget::Tabs, TABS, [0.0, 0.0, 14.0, 1.25]).h(Size::U(1.25)),
-                row(43, Widget::Display, "", [0.0, 1.25, 14.0, 1.0]).h(Size::U(1.0)),
-                row(44, Widget::Text, "Amp", [0.0, 2.25, 1.2, 2.62]).w(Size::U(1.2)),
-                row(45, Widget::Knob, "A", [1.2, 2.25, 3.2, 2.62]).p(12),
-                row(46, Widget::Knob, "D", [4.4, 2.25, 3.2, 2.62]).p(13),
-                row(47, Widget::Knob, "S", [7.6, 2.25, 3.2, 2.62]).p(14),
-                row(48, Widget::Knob, "R", [10.8, 2.25, 3.2, 2.62]).p(15),
-                row(49, Widget::Text, "Flt", [0.0, 4.87, 1.2, 2.62]).w(Size::U(1.2)),
-                row(50, Widget::Knob, "A", [1.2, 4.87, 3.2, 2.62]).p(16),
-                row(51, Widget::Knob, "D", [4.4, 4.87, 3.2, 2.62]).p(17),
-                row(52, Widget::Knob, "S", [7.6, 4.87, 3.2, 2.62]).p(18),
-                row(53, Widget::Knob, "R", [10.8, 4.87, 3.2, 2.62]).p(19),
-                row(54, Widget::Text, "Env 3", [0.0, 7.49, 1.2, 2.62]).w(Size::U(1.2)),
-                row(55, Widget::Knob, "A", [1.2, 7.49, 3.2, 2.62]).p(82),
-                row(56, Widget::Knob, "D", [4.4, 7.49, 3.2, 2.62]).p(83),
-                row(57, Widget::Knob, "S", [7.6, 7.49, 3.2, 2.62]).p(84),
-                row(58, Widget::Knob, "R", [10.8, 7.49, 3.2, 2.62]).p(85),
-                row(59, Widget::Text, "Env 4", [0.0, 10.11, 1.2, 2.62]).w(Size::U(1.2)),
-                row(60, Widget::Knob, "A", [1.2, 10.11, 3.2, 2.62]).p(86),
-                row(61, Widget::Knob, "D", [4.4, 10.11, 3.2, 2.62]).p(87),
-                row(62, Widget::Knob, "S", [7.6, 10.11, 3.2, 2.62]).p(88),
-                row(63, Widget::Knob, "R", [10.8, 10.11, 3.2, 2.62]).p(89),
+                row(43, Widget::Spinner, "Env", [0.0, 1.25, 4.0, 0.9]).w(Size::U(4.0)).items("Amp · Flt · Env 3 · Env 4"),
+                row(44, Widget::Display, "", [0.0, 2.15, 14.0, 3.5]).h(Size::U(3.5)),
+                row(45, Widget::Text, "Amp", [0.0, 5.65, 1.2, 2.62]).w(Size::U(1.2)),
+                row(46, Widget::Knob, "A", [1.2, 5.65, 3.2, 2.62]).p(12),
+                row(47, Widget::Knob, "D", [4.4, 5.65, 3.2, 2.62]).p(13),
+                row(48, Widget::Knob, "S", [7.6, 5.65, 3.2, 2.62]).p(14),
+                row(49, Widget::Knob, "R", [10.8, 5.65, 3.2, 2.62]).p(15),
+                row(50, Widget::Text, "Flt", [0.0, 8.27, 1.2, 2.62]).w(Size::U(1.2)),
+                row(51, Widget::Knob, "A", [1.2, 8.27, 3.2, 2.62]).p(16),
+                row(52, Widget::Knob, "D", [4.4, 8.27, 3.2, 2.62]).p(17),
+                row(53, Widget::Knob, "S", [7.6, 8.27, 3.2, 2.62]).p(18),
+                row(54, Widget::Knob, "R", [10.8, 8.27, 3.2, 2.62]).p(19),
+                row(55, Widget::Text, "Env 3", [0.0, 10.89, 1.2, 2.62]).w(Size::U(1.2)),
+                row(56, Widget::Knob, "A", [1.2, 10.89, 3.2, 2.62]).p(82),
+                row(57, Widget::Knob, "D", [4.4, 10.89, 3.2, 2.62]).p(83),
+                row(58, Widget::Knob, "S", [7.6, 10.89, 3.2, 2.62]).p(84),
+                row(59, Widget::Knob, "R", [10.8, 10.89, 3.2, 2.62]).p(85),
+                row(60, Widget::Text, "Env 4", [0.0, 13.51, 1.2, 2.62]).w(Size::U(1.2)),
+                row(61, Widget::Knob, "A", [1.2, 13.51, 3.2, 2.62]).p(86),
+                row(62, Widget::Knob, "D", [4.4, 13.51, 3.2, 2.62]).p(87),
+                row(63, Widget::Knob, "S", [7.6, 13.51, 3.2, 2.62]).p(88),
+                row(64, Widget::Knob, "R", [10.8, 13.51, 3.2, 2.62]).p(89),
             ],
         },
         Case {
@@ -642,27 +745,28 @@ pub const REFERENCE: Reference = Reference {
             flags: &[],
             rows: &[
                 row(1, Widget::Tabs, TABS, [0.0, 0.0, 14.0, 1.25]).h(Size::U(1.25)),
-                row(64, Widget::Display, "", [0.0, 1.25, 14.0, 1.0]).h(Size::U(1.0)),
-                row(65, Widget::Text, "LFO 1", [0.0, 2.25, 1.2, 2.62]).w(Size::U(1.2)),
-                row(66, Widget::MenuButton, "Wave", [1.2, 2.25, 4.26, 2.62]).p(35),
-                row(67, Widget::Knob, "Rate", [5.46, 2.25, 4.27, 2.62]).p(20),
-                row(68, Widget::MenuButton, "Beats", [9.73, 2.25, 4.27, 2.62]).p(99),
-                row(69, Widget::Knob, "Amt", [0.0, 4.87, 3.5, 2.62]).p(21),
-                row(70, Widget::Knob, "Fade", [3.5, 4.87, 3.5, 2.62]).p(22),
-                row(71, Widget::MenuButton, "Mode", [7.0, 4.87, 3.5, 2.62]).p(43),
-                row(72, Widget::Toggle, "Audio", [10.5, 4.87, 3.5, 2.62]).p(46),
-                row(73, Widget::Text, "LFO 2", [0.0, 7.49, 1.2, 2.62]).w(Size::U(1.2)),
-                row(74, Widget::MenuButton, "Wave", [1.2, 7.49, 4.26, 2.62]).p(90),
-                row(75, Widget::Knob, "Rate", [5.46, 7.49, 4.27, 2.62]).p(91),
-                row(76, Widget::MenuButton, "Beats", [9.73, 7.49, 4.27, 2.62]).p(92),
-                row(77, Widget::Text, "LFO 3", [0.0, 10.11, 1.2, 2.62]).w(Size::U(1.2)),
-                row(78, Widget::MenuButton, "Wave", [1.2, 10.11, 4.26, 2.62]).p(93),
-                row(79, Widget::Knob, "Rate", [5.46, 10.11, 4.27, 2.62]).p(94),
-                row(80, Widget::MenuButton, "Beats", [9.73, 10.11, 4.27, 2.62]).p(95),
-                row(81, Widget::Text, "LFO 4", [0.0, 12.73, 1.2, 2.62]).w(Size::U(1.2)),
-                row(82, Widget::MenuButton, "Wave", [1.2, 12.73, 4.26, 2.62]).p(96),
-                row(83, Widget::Knob, "Rate", [5.46, 12.73, 4.27, 2.62]).p(97),
-                row(84, Widget::MenuButton, "Beats", [9.73, 12.73, 4.27, 2.62]).p(98),
+                row(65, Widget::Spinner, "LFO", [0.0, 1.25, 4.0, 0.9]).w(Size::U(4.0)).items("LFO 1 · LFO 2 · LFO 3 · LFO 4"),
+                row(66, Widget::Display, "", [0.0, 2.15, 14.0, 3.0]).h(Size::U(3.0)),
+                row(67, Widget::Text, "LFO 1", [0.0, 5.15, 1.2, 2.62]).w(Size::U(1.2)),
+                row(68, Widget::MenuButton, "Wave", [1.2, 5.15, 4.26, 2.62]).p(35),
+                row(69, Widget::Knob, "Rate", [5.46, 5.15, 4.27, 2.62]).p(20),
+                row(70, Widget::MenuButton, "Beats", [9.73, 5.15, 4.27, 2.62]).p(99),
+                row(71, Widget::Knob, "Amt", [0.0, 7.77, 3.5, 2.62]).p(21),
+                row(72, Widget::Knob, "Fade", [3.5, 7.77, 3.5, 2.62]).p(22),
+                row(73, Widget::MenuButton, "Mode", [7.0, 7.77, 3.5, 2.62]).p(43),
+                row(74, Widget::Toggle, "Audio", [10.5, 7.77, 3.5, 2.62]).p(46),
+                row(75, Widget::Text, "LFO 2", [0.0, 10.39, 1.2, 2.62]).w(Size::U(1.2)),
+                row(76, Widget::MenuButton, "Wave", [1.2, 10.39, 4.26, 2.62]).p(90),
+                row(77, Widget::Knob, "Rate", [5.46, 10.39, 4.27, 2.62]).p(91),
+                row(78, Widget::MenuButton, "Beats", [9.73, 10.39, 4.27, 2.62]).p(92),
+                row(79, Widget::Text, "LFO 3", [0.0, 13.01, 1.2, 2.62]).w(Size::U(1.2)),
+                row(80, Widget::MenuButton, "Wave", [1.2, 13.01, 4.26, 2.62]).p(93),
+                row(81, Widget::Knob, "Rate", [5.46, 13.01, 4.27, 2.62]).p(94),
+                row(82, Widget::MenuButton, "Beats", [9.73, 13.01, 4.27, 2.62]).p(95),
+                row(83, Widget::Text, "LFO 4", [0.0, 15.63, 1.2, 2.62]).w(Size::U(1.2)),
+                row(84, Widget::MenuButton, "Wave", [1.2, 15.63, 4.26, 2.62]).p(96),
+                row(85, Widget::Knob, "Rate", [5.46, 15.63, 4.27, 2.62]).p(97),
+                row(86, Widget::MenuButton, "Beats", [9.73, 15.63, 4.27, 2.62]).p(98),
             ],
         },
         Case {
@@ -673,12 +777,12 @@ pub const REFERENCE: Reference = Reference {
             flags: &[],
             rows: &[
                 row(1, Widget::Tabs, TABS, [0.0, 0.0, 14.0, 1.25]).h(Size::U(1.25)),
-                row(85, Widget::Knob, "Bend", [0.0, 1.25, 4.66, 2.62]).p(39),
-                row(86, Widget::Knob, "Portamento", [4.66, 1.25, 4.67, 2.62]).p(38),
-                row(87, Widget::Knob, "Transpose", [9.33, 1.25, 4.67, 2.62]).p(40),
-                row(88, Widget::Knob, "FM", [0.0, 3.87, 4.66, 2.62]).p(41),
-                row(89, Widget::Knob, "RM", [4.66, 3.87, 4.67, 2.62]).p(42),
-                row(90, Widget::Knob, "FM Ratio", [9.33, 3.87, 4.67, 2.62]).p(45),
+                row(87, Widget::Knob, "Bend", [0.0, 1.25, 4.66, 2.62]).p(39),
+                row(88, Widget::Knob, "Portamento", [4.66, 1.25, 4.67, 2.62]).p(38),
+                row(89, Widget::Knob, "Transpose", [9.33, 1.25, 4.67, 2.62]).p(40),
+                row(90, Widget::Knob, "FM", [0.0, 3.87, 4.66, 2.62]).p(41),
+                row(91, Widget::Knob, "RM", [4.66, 3.87, 4.67, 2.62]).p(42),
+                row(92, Widget::Knob, "FM Ratio", [9.33, 3.87, 4.67, 2.62]).p(45),
             ],
         },
         Case {
@@ -689,38 +793,38 @@ pub const REFERENCE: Reference = Reference {
             flags: &[],
             rows: &[
                 row(1, Widget::Tabs, TABS, [0.0, 0.0, 14.0, 1.25]).h(Size::U(1.25)),
-                row(91, Widget::Text, "1", [0.0, 1.25, 0.8, 2.62]).w(Size::U(0.8)),
-                row(92, Widget::MenuButton, "Source", [0.8, 1.25, 2.0, 2.62]).p(25).w(Size::U(2.0)),
-                row(93, Widget::MenuButton, "Dest", [2.8, 1.25, 2.0, 2.62]).p(26).w(Size::U(2.0)),
-                row(94, Widget::Knob, "Amount", [4.8, 1.25, 2.2, 2.62]).p(27).w(Size::U(2.2)),
-                row(95, Widget::Text, "5", [7.0, 1.25, 0.8, 2.62]).w(Size::U(0.8)),
-                row(96, Widget::MenuButton, "Source", [7.8, 1.25, 2.0, 2.62]).p(70).w(Size::U(2.0)),
-                row(97, Widget::MenuButton, "Dest", [9.8, 1.25, 2.0, 2.62]).p(71).w(Size::U(2.0)),
-                row(98, Widget::Knob, "Amount", [11.8, 1.25, 2.2, 2.62]).p(72).w(Size::U(2.2)),
-                row(99, Widget::Text, "2", [0.0, 3.87, 0.8, 2.62]).w(Size::U(0.8)),
-                row(100, Widget::MenuButton, "Source", [0.8, 3.87, 2.0, 2.62]).p(28).w(Size::U(2.0)),
-                row(101, Widget::MenuButton, "Dest", [2.8, 3.87, 2.0, 2.62]).p(29).w(Size::U(2.0)),
-                row(102, Widget::Knob, "Amount", [4.8, 3.87, 2.2, 2.62]).p(30).w(Size::U(2.2)),
-                row(103, Widget::Text, "6", [7.0, 3.87, 0.8, 2.62]).w(Size::U(0.8)),
-                row(104, Widget::MenuButton, "Source", [7.8, 3.87, 2.0, 2.62]).p(73).w(Size::U(2.0)),
-                row(105, Widget::MenuButton, "Dest", [9.8, 3.87, 2.0, 2.62]).p(74).w(Size::U(2.0)),
-                row(106, Widget::Knob, "Amount", [11.8, 3.87, 2.2, 2.62]).p(75).w(Size::U(2.2)),
-                row(107, Widget::Text, "3", [0.0, 6.49, 0.8, 2.62]).w(Size::U(0.8)),
-                row(108, Widget::MenuButton, "Source", [0.8, 6.49, 2.0, 2.62]).p(31).w(Size::U(2.0)),
-                row(109, Widget::MenuButton, "Dest", [2.8, 6.49, 2.0, 2.62]).p(32).w(Size::U(2.0)),
-                row(110, Widget::Knob, "Amount", [4.8, 6.49, 2.2, 2.62]).p(33).w(Size::U(2.2)),
-                row(111, Widget::Text, "7", [7.0, 6.49, 0.8, 2.62]).w(Size::U(0.8)),
-                row(112, Widget::MenuButton, "Source", [7.8, 6.49, 2.0, 2.62]).p(76).w(Size::U(2.0)),
-                row(113, Widget::MenuButton, "Dest", [9.8, 6.49, 2.0, 2.62]).p(77).w(Size::U(2.0)),
-                row(114, Widget::Knob, "Amount", [11.8, 6.49, 2.2, 2.62]).p(78).w(Size::U(2.2)),
-                row(115, Widget::Text, "4", [0.0, 9.11, 0.8, 2.62]).w(Size::U(0.8)),
-                row(116, Widget::MenuButton, "Source", [0.8, 9.11, 2.0, 2.62]).p(67).w(Size::U(2.0)),
-                row(117, Widget::MenuButton, "Dest", [2.8, 9.11, 2.0, 2.62]).p(68).w(Size::U(2.0)),
-                row(118, Widget::Knob, "Amount", [4.8, 9.11, 2.2, 2.62]).p(69).w(Size::U(2.2)),
-                row(119, Widget::Text, "8", [7.0, 9.11, 0.8, 2.62]).w(Size::U(0.8)),
-                row(120, Widget::MenuButton, "Source", [7.8, 9.11, 2.0, 2.62]).p(79).w(Size::U(2.0)),
-                row(121, Widget::MenuButton, "Dest", [9.8, 9.11, 2.0, 2.62]).p(80).w(Size::U(2.0)),
-                row(122, Widget::Knob, "Amount", [11.8, 9.11, 2.2, 2.62]).p(81).w(Size::U(2.2)),
+                row(93, Widget::Text, "1", [0.0, 1.25, 0.8, 2.62]).w(Size::U(0.8)),
+                row(94, Widget::MenuButton, "Source", [0.8, 1.25, 2.0, 2.62]).w(Size::U(2.0)).p(25),
+                row(95, Widget::MenuButton, "Dest", [2.8, 1.25, 2.0, 2.62]).w(Size::U(2.0)).p(26),
+                row(96, Widget::Knob, "Amount", [4.8, 1.25, 2.2, 2.62]).w(Size::U(2.2)).p(27),
+                row(97, Widget::Text, "5", [7.0, 1.25, 0.8, 2.62]).w(Size::U(0.8)),
+                row(98, Widget::MenuButton, "Source", [7.8, 1.25, 2.0, 2.62]).w(Size::U(2.0)).p(70),
+                row(99, Widget::MenuButton, "Dest", [9.8, 1.25, 2.0, 2.62]).w(Size::U(2.0)).p(71),
+                row(100, Widget::Knob, "Amount", [11.8, 1.25, 2.2, 2.62]).w(Size::U(2.2)).p(72),
+                row(101, Widget::Text, "2", [0.0, 3.87, 0.8, 2.62]).w(Size::U(0.8)),
+                row(102, Widget::MenuButton, "Source", [0.8, 3.87, 2.0, 2.62]).w(Size::U(2.0)).p(28),
+                row(103, Widget::MenuButton, "Dest", [2.8, 3.87, 2.0, 2.62]).w(Size::U(2.0)).p(29),
+                row(104, Widget::Knob, "Amount", [4.8, 3.87, 2.2, 2.62]).w(Size::U(2.2)).p(30),
+                row(105, Widget::Text, "6", [7.0, 3.87, 0.8, 2.62]).w(Size::U(0.8)),
+                row(106, Widget::MenuButton, "Source", [7.8, 3.87, 2.0, 2.62]).w(Size::U(2.0)).p(73),
+                row(107, Widget::MenuButton, "Dest", [9.8, 3.87, 2.0, 2.62]).w(Size::U(2.0)).p(74),
+                row(108, Widget::Knob, "Amount", [11.8, 3.87, 2.2, 2.62]).w(Size::U(2.2)).p(75),
+                row(109, Widget::Text, "3", [0.0, 6.49, 0.8, 2.62]).w(Size::U(0.8)),
+                row(110, Widget::MenuButton, "Source", [0.8, 6.49, 2.0, 2.62]).w(Size::U(2.0)).p(31),
+                row(111, Widget::MenuButton, "Dest", [2.8, 6.49, 2.0, 2.62]).w(Size::U(2.0)).p(32),
+                row(112, Widget::Knob, "Amount", [4.8, 6.49, 2.2, 2.62]).w(Size::U(2.2)).p(33),
+                row(113, Widget::Text, "7", [7.0, 6.49, 0.8, 2.62]).w(Size::U(0.8)),
+                row(114, Widget::MenuButton, "Source", [7.8, 6.49, 2.0, 2.62]).w(Size::U(2.0)).p(76),
+                row(115, Widget::MenuButton, "Dest", [9.8, 6.49, 2.0, 2.62]).w(Size::U(2.0)).p(77),
+                row(116, Widget::Knob, "Amount", [11.8, 6.49, 2.2, 2.62]).w(Size::U(2.2)).p(78),
+                row(117, Widget::Text, "4", [0.0, 9.11, 0.8, 2.62]).w(Size::U(0.8)),
+                row(118, Widget::MenuButton, "Source", [0.8, 9.11, 2.0, 2.62]).w(Size::U(2.0)).p(67),
+                row(119, Widget::MenuButton, "Dest", [2.8, 9.11, 2.0, 2.62]).w(Size::U(2.0)).p(68),
+                row(120, Widget::Knob, "Amount", [4.8, 9.11, 2.2, 2.62]).w(Size::U(2.2)).p(69),
+                row(121, Widget::Text, "8", [7.0, 9.11, 0.8, 2.62]).w(Size::U(0.8)),
+                row(122, Widget::MenuButton, "Source", [7.8, 9.11, 2.0, 2.62]).w(Size::U(2.0)).p(79),
+                row(123, Widget::MenuButton, "Dest", [9.8, 9.11, 2.0, 2.62]).w(Size::U(2.0)).p(80),
+                row(124, Widget::Knob, "Amount", [11.8, 9.11, 2.2, 2.62]).w(Size::U(2.2)).p(81),
             ],
         },
     ],

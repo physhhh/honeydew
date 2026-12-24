@@ -63,6 +63,7 @@ impl FrameSpectrum {
 }
 
 /// `Wavetable::WavetableData`: what the oscillator reads, one frame a slot.
+#[derive(Clone)]
 pub struct WavetableData {
     pub num_frames: usize,
     pub frequency_ratio: f32,
@@ -95,6 +96,7 @@ impl WavetableData {
 }
 
 /// `vital::Wavetable`.
+#[derive(Clone)]
 pub struct Wavetable {
     max_frames: usize,
     name: String,

@@ -480,6 +480,7 @@ pub fn panel_for(type_id: u16) -> Option<&'static Panel> {
             (flm_audio::half_time::HALF_TIME, fx::half_time::panel()),
             (flm_audio::ott::OTT, fx::ott::panel()),
             (flm_audio::disperser::DISPERSER, fx::disperser::panel()),
+            (flm_audio::chroma::CHROMA, fx::chroma::panel()),
         ];
         fx.chain(inst).chain(lemon).collect()
     });
@@ -610,6 +611,57 @@ fn text_env_id() -> Id {
 /// What [`set_text_env`] lent for this frame: the default (0 BPM, no audio) until it did.
 fn text_env(ui: &Ui) -> TextCx<'static> {
     ui.data(|d| d.get_temp(text_env_id())).unwrap_or_default()
+}
+
+/// Lends the panels drawn after it whether their channel is sounding (a key is held), as the rack does each frame:
+/// a modulated knob only animates while its note is down, matching the engine's note-gated LFO and envelopes.
+pub fn set_sounding(ctx: &Context, sounding: bool) {
+    ctx.data_mut(|d| d.insert_temp(sounding_id(), sounding));
+}
+
+fn sounding_id() -> Id {
+    Id::new("panel sounding")
+}
+
+/// What [`set_sounding`] lent this frame: false until the rack lends it.
+pub(crate) fn sounding(ui: &Ui) -> bool {
+    ui.data(|d| d.get_temp(sounding_id())).unwrap_or(false)
+}
+
+/// Lends the panels drawn after it their channel's live modulated-param values, as the engine published them
+/// ([`flm_audio::device::Modulated`]): `(instance id, param, value)`, the value NaN where nothing moves it. A knob
+/// whose param is listed draws the engine's value, in exact sync with the audio, and rests at its base when nothing
+/// modulates it.
+pub fn set_modulated(ctx: &Context, modulated: &[(i32, i32, f32)]) {
+    ctx.data_mut(|d| d.insert_temp(modulated_id(), modulated.to_vec()));
+}
+
+fn modulated_id() -> Id {
+    Id::new("panel modulated")
+}
+
+/// What [`set_modulated`] lent this frame: `(instance id, param, value)`.
+pub(crate) fn modulated(ui: &Ui) -> Vec<(i32, i32, f32)> {
+    ui.data(|d| d.get_temp(modulated_id())).unwrap_or_default()
+}
+
+/// Queues a drawn waveform for the rack to send to the audio (the Vital draw tool): `(instance id, oscillator,
+/// samples)`.
+pub fn push_waveform(ctx: &Context, instance_id: i32, osc: usize, samples: Vec<f32>) {
+    ctx.data_mut(|d| {
+        let mut q: Vec<(i32, usize, Vec<f32>)> = d.get_temp(waveform_id()).unwrap_or_default();
+        q.push((instance_id, osc, samples));
+        d.insert_temp(waveform_id(), q);
+    });
+}
+
+fn waveform_id() -> Id {
+    Id::new("panel drawn waveform")
+}
+
+/// Takes the waveforms the panels queued this frame, clearing them.
+pub(crate) fn take_waveforms(ctx: &Context) -> Vec<(i32, usize, Vec<f32>)> {
+    ctx.data(|d| d.get_temp(waveform_id())).unwrap_or_default()
 }
 
 /// Lends the panels drawn after it their channel's MIDI CC links (its `CCLK`), as the rack does each frame: a bound
@@ -769,11 +821,19 @@ pub fn show(
             }
         let edit = match leaf.widget {
             Widget::Knob => {
-                // A modulated knob animates: the modulator's value sits on the param, and a drag moves the param by
-                // the same amount the needle moved, so the finger never fights the LFO or envelope.
-                let mod_extra = leaf.mod_fn.map_or(0.0, |f| {
-                    f(&module.params, leaf.param.unwrap_or(0), ui.input(|i| i.time) as f32, text_env(ui).tempo_bpm)
-                });
+                // A modulated knob shows the engine's live value when the audio has one (in exact sync, resting at the
+                // base while nothing modulates it); without audio it falls back to the panel's preview, gated on a
+                // sounding note.
+                let live = leaf
+                    .param
+                    .and_then(|p| modulated(ui).into_iter().find(|(id, param, _)| *id == module.instance_id && *param == p as i32));
+                let mod_extra = match live {
+                    Some((_, _, value)) if value.is_finite() => value - *value!(),
+                    _ if sounding(ui) => leaf.mod_fn.map_or(0.0, |f| {
+                        f(&module.params, leaf.param.unwrap_or(0), ui.input(|i| i.time) as f32, text_env(ui).tempo_bpm)
+                    }),
+                    _ => 0.0,
+                };
                 let mut shown = *value!() + mod_extra;
                 let response = widgets::knob(ui, cx, &c, &mut shown, |v| text(&module.params, v));
                 if response.changed() {

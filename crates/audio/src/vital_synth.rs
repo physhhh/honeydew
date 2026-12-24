@@ -161,8 +161,8 @@ pub const DEFAULTS: [f32; PARAMS] = [
     0.0, 0.0, 0.5,
     // The filter model: the digital SVF.
     3.0 / 7.0,
-    // The LFO wave (sine), the unison's detune power (linear) and its stack style (normal).
-    0.0, 1.0, 0.0,
+    // The LFO wave (square), the unison's detune power (linear) and its stack style (normal).
+    0.4, 1.0, 0.0,
     // The glide (5 ms, i.e. no glide), the bend and the transpose (both centred).
     0.0, 0.5, 0.5,
     // No FM and no RM.
@@ -186,10 +186,10 @@ pub const DEFAULTS: [f32; PARAMS] = [
     // The third and fourth envelopes, short like the filter envelope's.
     0.05, 0.2, 0.5, 0.25,
     0.05, 0.2, 0.5, 0.25,
-    // The second, third and fourth LFOs: sine, about 1.7 Hz, free-running (no beat division).
-    0.0, 0.3, 0.0,
-    0.0, 0.3, 0.0,
-    0.0, 0.3, 0.0,
+    // The second, third and fourth LFOs: square, about 1.7 Hz, free-running (no beat division).
+    0.4, 0.3, 0.0,
+    0.4, 0.3, 0.0,
+    0.4, 0.3, 0.0,
     // The first LFO's beat division: off, the rate knob runs it.
     0.0,
 ];
@@ -484,13 +484,18 @@ fn glide_note(voice: &Voice) -> f32 {
 pub struct VitalSynth {
     params: [f32; PARAMS],
     voices: Vec<Voice>,
-    table: Wavetable,
+    /// One wavetable an oscillator, so each morphs its own frames and never the others'.
+    tables: [Wavetable; 3],
     sample_rate: f32,
     tempo_bpm: f32,
     /// The modulation matrix, one row a route.
     routes: Vec<ModulationRoute>,
     /// The mod wheel (controller 1), `0…1`, a matrix source.
     mod_wheel: f32,
+    /// The params the matrix moved as the last block left them — `(param, value)` — for the UI's animated knobs,
+    /// one entry an active route. Cleared each block, so while nothing sounds (or nothing is routed) it is empty and
+    /// the knobs rest at their bases. Capacity one entry a route: no allocation on the audio thread.
+    modulated: Vec<(usize, f32)>,
     /// The seeded stages the random morph reads, built once so the audio thread borrows instead of allocating.
     random: spectral::RandomStages,
     /// The pristine copy of each oscillator's frame the morph is currently rebuilding, so moving the knob again never
@@ -512,14 +517,16 @@ impl VitalSynth {
         let mut creator = crate::vital::wavetable_creator::WavetableCreator::new(257);
         creator.init_predefined_waves();
         let table = creator.into_wavetable();
+        let tables = [table.clone(), table.clone(), table];
         Self {
             params: DEFAULTS,
             voices: Vec::with_capacity(MAX_VOICES),
-            table,
+            tables,
             sample_rate,
             tempo_bpm: 120.0,
             routes: DEFAULT_ROUTES.to_vec(),
             mod_wheel: 0.0,
+            modulated: Vec::with_capacity(MATRIX_ROWS),
             morph_target: [crate::vital::WaveFrame::new(), crate::vital::WaveFrame::new(), crate::vital::WaveFrame::new()],
             pristine_index: [None, None, None],
             pristine_frame: [crate::vital::WaveFrame::new(), crate::vital::WaveFrame::new(), crate::vital::WaveFrame::new()],
@@ -532,14 +539,16 @@ impl VitalSynth {
 
     #[cfg(test)]
     fn with_table(table: Wavetable) -> Self {
+        let tables = [table.clone(), table.clone(), table];
         Self {
             params: DEFAULTS,
             voices: Vec::with_capacity(MAX_VOICES),
-            table,
+            tables,
             sample_rate: 44100.0,
             tempo_bpm: 120.0,
             routes: DEFAULT_ROUTES.to_vec(),
             mod_wheel: 0.0,
+            modulated: Vec::with_capacity(MATRIX_ROWS),
             morph_target: [crate::vital::WaveFrame::new(), crate::vital::WaveFrame::new(), crate::vital::WaveFrame::new()],
             // The defaults' morphs are the identity.
             morph: [(morph_of(0.0), 0.0); 3],
@@ -557,9 +566,9 @@ impl VitalSynth {
     /// The frame the player reads at `frame` (`0…1` across the table), as `points` samples over one cycle: the
     /// editor's waveform preview, straight from the wavetable.
     pub fn wave_preview(&self, frame: f32, points: usize) -> Vec<f32> {
-        let frames = self.table.data().num_frames;
+        let frames = self.tables[0].data().num_frames;
         let index = (frame.clamp(0.0, 1.0) * (frames as f32 - 1.0)).round() as usize;
-        let wave = &self.table.data().wave_data[index];
+        let wave = &self.tables[0].data().wave_data[index];
         let n = wave.len();
         let mut out = Vec::with_capacity(points);
         for i in 0..points {
@@ -572,6 +581,7 @@ impl VitalSynth {
         }
         out
     }
+
 
     /// Morphs the table's second frame (the saw) in its spectrum and rebuilds it, the way Vital's oscillator morphs the
     /// frame it reads. The first frame stays the plain sine.
@@ -591,8 +601,15 @@ impl VitalSynth {
         let index = self.morph_index(osc);
         if self.pristine_index[osc] != Some(index) {
             self.pristine_frame[osc]
-                .copy_from_wave(&self.table.data().wave_data[index]);
+                .copy_from_wave(&self.tables[osc].data().wave_data[index]);
             self.pristine_index[osc] = Some(index);
+        }
+        // At the resting spot nothing is morphed: put the pristine frame back and skip the transform, so switching a
+        // mode at 0 % (or the centre for the bipolar kinds) never changes the wave — the table-reading transforms
+        // rebuild the frame through the spectrum and would not round-trip it exactly.
+        if morph.abs() < 1e-6 {
+            self.tables[osc].set_frame(index, &self.pristine_frame[osc]);
+            return;
         }
         self.morph_target[osc].copy_from(&self.pristine_frame[osc]);
         match kind {
@@ -600,43 +617,67 @@ impl VitalSynth {
             // points at — with the default table's two frames it lands on the frame itself, so it changes nothing.
             // Its shift is `v² · kSkewScale`, as the original's.
             MorphKind::Skew => {
-                spectral::skew_frame_with(&self.table, index, &mut self.morph_target[osc], morph * morph * spectral::SKEW_SCALE, &mut self.scratch)
+                spectral::skew_frame_with(&self.tables[osc], index, &mut self.morph_target[osc], morph * morph * spectral::SKEW_SCALE, &mut self.scratch)
             }
             // The phase morph rotates the played frame's own harmonics by `−(2v − 1) · kPhaseDisperseScale`.
             MorphKind::Phase => {
-                spectral::phase_frame_with(&self.table, index, &mut self.morph_target[osc], -morph * spectral::PHASE_DISPERSE_SCALE, &mut self.scratch)
+                spectral::phase_frame_with(&self.tables[osc], index, &mut self.morph_target[osc], -morph * spectral::PHASE_DISPERSE_SCALE, &mut self.scratch)
             }
             // It moves the played frame's harmonics off whole numbers by `2 ^ (kMaxInharmonicScale · (2v − 1))`.
             MorphKind::Inharmonic => {
-                spectral::inharmonic_frame_with(&self.table, index, &mut self.morph_target[osc], morph, &mut self.scratch)
+                spectral::inharmonic_frame_with(&self.tables[osc], index, &mut self.morph_target[osc], morph, &mut self.scratch)
             }
             // The Shepard step slides the whole spectrum an octave, out of the played frame's own harmonics.
             MorphKind::Shepard => {
-                spectral::shepard_frame_with(&self.table, index, &mut self.morph_target[osc], morph, &mut self.scratch)
+                spectral::shepard_frame_with(&self.tables[osc], index, &mut self.morph_target[osc], morph, &mut self.scratch)
             }
             // The vocode and the form scale share one kernel; their shifts are `2^−(2v − 1)` and `2^−2(2v − 1)`.
             MorphKind::Vocode => {
                 let shift = (-morph).exp2();
-                spectral::vocode_frame_with(&self.table, index, &mut self.morph_target[osc], shift, &mut self.scratch)
+                spectral::vocode_frame_with(&self.tables[osc], index, &mut self.morph_target[osc], shift, &mut self.scratch)
             }
             MorphKind::FormScale => {
                 let shift = (-2.0 * morph).exp2();
-                spectral::vocode_frame_with(&self.table, index, &mut self.morph_target[osc], shift, &mut self.scratch)
+                spectral::vocode_frame_with(&self.tables[osc], index, &mut self.morph_target[osc], shift, &mut self.scratch)
             }
             // The random morph scales each harmonic by its draw from the seeded stage buffer.
             MorphKind::Random => {
                 let shift = morph * (spectral::RANDOM_STAGES - 1) as f32;
-                spectral::random_frame_with(&self.table, index, &mut self.morph_target[osc], shift, &self.random.values(), &mut self.scratch)
+                spectral::random_frame_with(&self.tables[osc], index, &mut self.morph_target[osc], shift, &self.random.values(), &mut self.scratch)
             }
             _ => spectral::morph_frame_with(&mut self.morph_target[osc], kind, morph, &mut self.scratch),
         }
-        self.table.set_frame(index, &self.morph_target[osc]);
+        self.tables[osc].set_frame(index, &self.morph_target[osc]);
     }
 
     /// The frame the player reads at the frame knob's current value, the morph's target and its table index.
     fn morph_index(&self, osc: usize) -> usize {
-        let frames = self.table.data().num_frames;
+        let frames = self.tables[0].data().num_frames;
         (self.params[OSC_PARAM[osc][O_FRAME]] * (frames as f32 - 1.0)).round() as usize
+    }
+
+    /// Replaces the frame the knob points at with the drawn waveform `samples` (any length, resampled): its spectrum is
+    /// taken, so it plays band-limited like any wavetable frame, and it becomes the pristine base later morphs build on.
+    /// The editor's draw tool: the UI sends the drawn points, the audio thread turns them into a frame here.
+    pub fn set_waveform(&mut self, osc: usize, samples: &[f32]) {
+        let index = self.morph_index(osc);
+        let mut frame = crate::vital::WaveFrame::new();
+        let n = samples.len().max(2);
+        let td = &mut frame.time_domain;
+        let td_len = td.len();
+        for (i, slot) in td.iter_mut().enumerate() {
+            let t = i as f32 / (td_len - 1) as f32 * (n as f32 - 1.0);
+            let j = t as usize;
+            let frac = t - j as f32;
+            let a = samples[j.min(n - 1)];
+            let b = samples[(j + 1).min(n - 1)];
+            *slot = a + (b - a) * frac;
+        }
+        frame.to_frequency_domain();
+        frame.to_time_domain();
+        self.tables[osc].set_frame(index, &frame);
+        self.pristine_frame[osc].copy_from(&frame);
+        self.pristine_index[osc] = Some(index);
     }
 
     /// The matrix row a set of parameters asks for.
@@ -657,6 +698,13 @@ impl VitalSynth {
         }
         self.routes.clear();
         self.routes.extend_from_slice(&rows);
+        // The published modulated-param list follows the routes: one entry an active route, NaN until a block renders.
+        self.modulated.clear();
+        for route in &self.routes {
+            if route.amount.abs() >= 1e-6 {
+                self.modulated.push((route.destination, f32::NAN));
+            }
+        }
     }
 
     /// The matrix, for a caller that sets routes.
@@ -949,9 +997,17 @@ impl VitalSynth {
             self.lfo_params(false, LFO4_RATE, LFO4_BEATS),
         ];
         // Borrowed once, so the voices can be borrowed mutably below.
-        let table = &self.table;
+        let tables = &self.tables;
         let routes = &self.routes;
         let base = self.params;
+        let mut pending_morph: Option<[(MorphKind, f32); 3]> = None;
+        let mut display: Vec<(usize, f32)> = Vec::with_capacity(MATRIX_ROWS);
+        // The published list rests at NaN while nothing sounds; the first active voice below overwrites the values.
+        for route in routes {
+            if route.amount.abs() >= 1e-6 {
+                display.push((route.destination, f32::NAN));
+            }
+        }
 
         for voice in &mut self.voices {
             if !voice.active {
@@ -1008,6 +1064,28 @@ impl VitalSynth {
                 self.mod_wheel,
             ];
             let params = modulate(&base, routes, &sources);
+            // The morph is baked into the wavetable frame (a spectral rebuild), so a route onto the morph amount — or
+            // the morph menu — would not move the sound unless the frame is re-morphed. The first active voice's
+            // modulated morph is remembered and applied after the loop, one control block later, the way Vital's
+            // engine morphs per block.
+            if pending_morph.is_none() {
+                let mut m = [(MorphKind::Smear, 0.0f32); 3];
+                for osc in 0..3 {
+                    m[osc] = (
+                        morph_of(params[OSC_PARAM[osc][O_MORPH]]),
+                        params[OSC_PARAM[osc][O_MORPH_AMOUNT]],
+                    );
+                }
+                pending_morph = Some(m);
+                // The first active voice's modulated values, for the UI's animated knobs: one entry an active route.
+                display.clear();
+                for route in routes {
+                    if route.amount.abs() < 1e-6 {
+                        continue;
+                    }
+                    display.push((route.destination, params[route.destination]));
+                }
+            }
             let block = FilterBlock {
                 cutoff: cutoff_note(params[FILTER_CUTOFF]) + (voice.key as f32 - 60.0) * params[KEYTRACK],
                 resonance_percent: params[FILTER_RESONANCE],
@@ -1046,9 +1124,9 @@ impl VitalSynth {
                 params[OSC_PARAM[2][O_DISTORTION_AMOUNT]],
             ];
             let frame_position = [
-                params[OSC_PARAM[0][O_FRAME]] * (table.data().num_frames as f32 - 1.0),
-                params[OSC_PARAM[1][O_FRAME]] * (table.data().num_frames as f32 - 1.0),
-                params[OSC_PARAM[2][O_FRAME]] * (table.data().num_frames as f32 - 1.0),
+                params[OSC_PARAM[0][O_FRAME]] * (tables[0].data().num_frames as f32 - 1.0),
+                params[OSC_PARAM[1][O_FRAME]] * (tables[1].data().num_frames as f32 - 1.0),
+                params[OSC_PARAM[2][O_FRAME]] * (tables[2].data().num_frames as f32 - 1.0),
             ];
             let level = [params[OSC_PARAM[0][O_LEVEL]], params[OSC_PARAM[1][O_LEVEL]], params[OSC_PARAM[2][O_LEVEL]]];
             let velocity_gain = voice.velocity;
@@ -1071,7 +1149,7 @@ impl VitalSynth {
                 // The modulator oscillator: the carrier's table read at the ratio's phase. FM and RM both take it as
                 // their modulation buffer (Vital's `first_mod_oscillator_`).
                 voice.mod_phase.advance(voice.mod_increment as u32);
-                let modulate_sample = oscillator::read_phase(table, frame_position[0], voice.mod_phase);
+                let modulate_sample = oscillator::read_phase(&tables[0], frame_position[0], voice.mod_phase);
                 // FM: the phase offset from the modulator, `toInt(mod · fm · kFmPhaseMult) · kMaxFmModulation`
                 // (the original's wrapping fixed-point multiply).
                 let fm_offset = if fm > 0.0 {
@@ -1088,7 +1166,7 @@ impl VitalSynth {
                         phase.advance(*increment as u32);
                         let read = distortion::adjust_phase(distortion[osc], *phase, distortion_value[osc], voice.distortion_phase[osc]);
                         let read = Phase(read.0.wrapping_add(if osc == 0 { fm_offset as u32 } else { 0 }));
-                        sum += oscillator::read_phase(table, frame_position[osc], read) * window[osc];
+                        sum += oscillator::read_phase(&tables[osc], frame_position[osc], read) * window[osc];
                     }
                     let mut contribution = sum / unison[osc] as f32 * level[osc];
                     if osc == 0 {
@@ -1125,6 +1203,23 @@ impl VitalSynth {
                 right[i] += filtered;
             }
         }
+        // The first active voice's modulated morph, applied here where the voice borrow is gone: only the oscillators
+        // whose morph a route actually moves rebuild their frame, so an unmodulated morph (set straight through the
+        // params) is never re-built here.
+        if let Some(m) = pending_morph {
+            let moved: [bool; 3] = std::array::from_fn(|osc| {
+                self.routes.iter().any(|r| {
+                    r.destination == OSC_PARAM[osc][O_MORPH] || r.destination == OSC_PARAM[osc][O_MORPH_AMOUNT]
+                })
+            });
+            for osc in 0..3 {
+                if moved[osc] && m[osc] != self.morph[osc] {
+                    self.set_morph(osc, m[osc].0, m[osc].1);
+                }
+            }
+        }
+        // The modulated values for the UI's knobs, empty while nothing sounds or nothing is routed.
+        std::mem::swap(&mut self.modulated, &mut display);
     }
 }
 
@@ -1210,6 +1305,14 @@ impl Instrument for VitalSynth {
 
     fn set_tempo_bpm(&mut self, bpm: f32) {
         self.tempo_bpm = bpm;
+    }
+
+    fn modulated(&self) -> &[(usize, f32)] {
+        &self.modulated
+    }
+
+    fn set_waveform(&mut self, osc: usize, samples: &[f32]) {
+        VitalSynth::set_waveform(self, osc, samples);
     }
 }
 
@@ -1742,17 +1845,99 @@ mod tests {
 
     #[test]
     fn the_inharmonic_morph_brightens_by_moving_harmonics_up() {
-        // Harmonic 2 leaves 2 for 3.29, so the second harmonic's energy climbs: the render's mean step grows while the
-        // fundamental stays where it was.
+        // A small positive morph (the knob just past its centre) moves harmonic 2 up: the render's mean step grows
+        // while the fundamental stays where it was.
         let mut open = player_with(&[(OSC_FRAME, 1.0), (FILTER_CUTOFF, 1.0), (AMP_SUSTAIN, 1.0)]);
         let before = brightness(&mut open);
         let mut moved = player_with(&[(OSC_FRAME, 1.0), (FILTER_CUTOFF, 1.0), (AMP_SUSTAIN, 1.0)]);
         moved.set_parameter(OSC_MORPH, 6.0 / (MORPH_KINDS - 1) as f32);
-        moved.set_parameter(OSC_MORPH_AMOUNT, 0.5);
+        moved.set_parameter(OSC_MORPH_AMOUNT, 0.55);
         assert_eq!(morph_of(moved.params()[OSC_MORPH]), MorphKind::Inharmonic);
         let after = brightness(&mut moved);
         assert!(after > before, "{after} against {before}");
         assert!(after.is_finite());
+    }
+
+    #[test]
+    fn every_morph_at_its_resting_spot_leaves_the_saw() {
+        // Switching a mode at 0 % (or the centre for the bipolar kinds) must not change the frame the player reads.
+        let plain = VitalSynth::new(SAMPLE_RATE).wave_preview(1.0, 512);
+        for kind in 0..MORPH_KINDS {
+            let mut synth = VitalSynth::new(SAMPLE_RATE);
+            let k = morph_of(kind as f32 / (MORPH_KINDS - 1) as f32);
+            synth.set_morph(0, k, if morph_bipolar(k) { 0.5 } else { 0.0 });
+            let wave = synth.wave_preview(1.0, 512);
+            let diff = plain.iter().zip(&wave).map(|(a, b)| (a - b).abs()).fold(0.0f32, f32::max);
+            assert!(diff < 1e-4, "{kind:?} changes the saw at its resting spot: {diff}");
+        }
+    }
+
+    #[test]
+    #[test]
+    #[test]
+    fn drawing_a_wave_replaces_the_frame() {
+        // The draw tool replaces the frame the knob points at: a flat line makes the saw frame silent.
+        let mut synth = player_with(&[(OSC_FRAME, 1.0), (FILTER_CUTOFF, 1.0), (AMP_SUSTAIN, 1.0)]);
+        synth.set_waveform(0, &vec![0.0; 256]);
+        synth.note_on(45, 1.0, 0.5);
+        let (_, rms) = render(&mut synth, 0.2);
+        assert!(rms < 1e-3, "a drawn flat line still sounds: {rms}");
+    }
+
+    fn a_route_onto_the_morph_amount_reshapes_the_sound() {
+        // The morph is baked into the frame, so a route onto its amount must re-morph per block: a fast LFO sweeping a
+        // low-pass morph darkens the saw on average.
+        let brightness_at = |route: bool| {
+            let mut synth = player_with(&[
+                (OSC_FRAME, 1.0),
+                (FILTER_CUTOFF, 1.0),
+                (AMP_SUSTAIN, 1.0),
+                (LFO_RATE, 0.6),
+            ]);
+            synth.set_parameter(OSC_MORPH, 1.0 / (MORPH_KINDS - 1) as f32); // LowPass
+            if route {
+                let dest_pos = DEST_PARAMS.iter().position(|&p| p == OSC_MORPH_AMOUNT).unwrap() as f32;
+                synth.set_parameter(MATRIX_SOURCE[0], 5.0 / (SOURCES - 1) as f32); // Lfo
+                synth.set_parameter(MATRIX_DEST[0], dest_pos / (DESTINATIONS - 1) as f32);
+                synth.set_parameter(MATRIX_AMOUNT[0], 1.0);
+            }
+            synth.note_on(60, 1.0, 0.5);
+            brightness(&mut synth)
+        };
+        let plain = brightness_at(false);
+        let modded = brightness_at(true);
+        assert!(
+            (modded - plain).abs() / plain > 0.02,
+            "morph modulation inaudible: {plain} vs {modded}"
+        );
+    }
+
+    fn one_oscillators_morph_stays_on_its_oscillator() {
+        // OSC 2 alone: morphing its frame darkens the sound.
+        let mut audible = player_with(&[
+            (OSC_LEVEL, 0.0),
+            (OSC2_LEVEL, 1.0),
+            (OSC3_LEVEL, 0.0),
+            (FILTER_CUTOFF, 1.0),
+            (AMP_SUSTAIN, 1.0),
+        ]);
+        let before = brightness(&mut audible);
+        audible.set_parameter(OSC2_MORPH, 1.0 / (MORPH_KINDS - 1) as f32);
+        audible.set_parameter(OSC2_MORPH_AMOUNT, 1.0);
+        let after = brightness(&mut audible);
+        assert!(after < before, "{after} against {before}");
+        // OSC 2's morph while OSC 2 is silent must not change OSC 1's sound.
+        let solo = [(OSC_LEVEL, 1.0), (OSC2_LEVEL, 0.0), (OSC3_LEVEL, 0.0), (FILTER_CUTOFF, 1.0), (AMP_SUSTAIN, 1.0)];
+        let mut plain = player_with(&solo);
+        let untouched_before = brightness(&mut plain);
+        let mut morphed = player_with(&solo);
+        morphed.set_parameter(OSC2_MORPH, 1.0 / (MORPH_KINDS - 1) as f32);
+        morphed.set_parameter(OSC2_MORPH_AMOUNT, 1.0);
+        let untouched_after = brightness(&mut morphed);
+        assert!(
+            (untouched_before - untouched_after).abs() < untouched_before * 1e-3,
+            "{untouched_before} against {untouched_after}"
+        );
     }
 
     #[test]
