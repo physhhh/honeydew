@@ -150,6 +150,28 @@ pub(crate) fn reset_of(leaf: &Leaf, pspec: Option<&ParamSpec>, type_id: u16) -> 
     pspec.map_or(leaf.default, |s| s.reset)
 }
 
+/// The Vital morph amount's resting spot follows its kind — the bipolar morphs rest at the centre, the rest at zero —
+/// so a double-tap or `Reset` lands where nothing is morphed. `None` for any other control.
+fn vital_morph_resting(module: &ModuleInstance, leaf: &Leaf) -> Option<f32> {
+    if module.type_id != crate::params::vital::TYPE_ID {
+        return None;
+    }
+    let param = leaf.param?;
+    let amounts = [
+        flm_audio::vital_synth::OSC_MORPH_AMOUNT,
+        flm_audio::vital_synth::OSC2_MORPH_AMOUNT,
+        flm_audio::vital_synth::OSC3_MORPH_AMOUNT,
+    ];
+    let kinds = [
+        flm_audio::vital_synth::OSC_MORPH,
+        flm_audio::vital_synth::OSC2_MORPH,
+        flm_audio::vital_synth::OSC3_MORPH,
+    ];
+    let osc = amounts.iter().position(|&a| a == param)?;
+    let kind = flm_audio::vital_synth::morph_of(*module.params.get(kinds[osc])?);
+    Some(if flm_audio::vital_synth::morph_bipolar(kind) { 0.5 } else { 0.0 })
+}
+
 /// The item a setting is on: settings of lists and spinners hold the item index itself, toggles and buttons 0 or 1.
 fn setting_item(v: f32) -> usize {
     // `max` also reads NaN as 0.
@@ -792,7 +814,8 @@ pub fn show(
         };
         // A DW Sampler's program resets its Attack and Release to the values it set.
         let program = leaf.param.and_then(|p| module.program_reset(p));
-        let reset = program.unwrap_or_else(|| reset_of(leaf, pspec, module.type_id));
+        let reset = program
+            .unwrap_or_else(|| vital_morph_resting(module, leaf).unwrap_or_else(|| reset_of(leaf, pspec, module.type_id)));
         let c = Control {
             label_font: leaf.font.unwrap_or(label_font),
             steps: (!menu.is_empty()).then_some(menu.len()),
@@ -857,13 +880,19 @@ pub fn show(
                 let response = widgets::knob(ui, cx, &c, &mut shown, |v| text(&module.params, v));
                 // A drag moves the param by the pointer's delta: subtract the modulation as it was when the drag
                 // started, never the wobbling current one, or a moving LFO would smear itself into the base and the
-                // knob would land somewhere the finger never was.
+                // knob would land somewhere the finger never was. The temp leaves on release, so the released knob
+                // returns to riding the live modulation — left behind, it would pin the needle to the stale value and
+                // the knob would look like it never moved.
                 let mod_at_start = ui.data_mut(|d| {
                     let key = c.id.with("mod start");
                     if response.drag_started() {
                         d.insert_temp(key, mod_extra);
                     }
-                    d.get_temp(key).unwrap_or(mod_extra)
+                    let held = d.get_temp(key).unwrap_or(mod_extra);
+                    if response.drag_stopped() {
+                        d.remove::<f32>(key);
+                    }
+                    held
                 });
                 if response.changed() {
                     *value!() = shown - mod_at_start;

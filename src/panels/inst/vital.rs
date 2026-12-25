@@ -315,9 +315,10 @@ fn filled_curve(ui: &Ui, points: &[Pos2], bottom: f32, fill: Color32, ink: Color
     ui.painter().add(Shape::line(points.to_vec(), Stroke::new(px, ink)));
 }
 
-/// The oscillator's wavetable preview, doubling as Vital's draw tool: the shape the frame knob points at, and the user
-/// drags on it to draw a new waveform. A drag reshapes the samples under the pointer (a short taper so a finger paints
-/// a smooth line); on release the drawn wave is left in [`PanelState::waveform`] for the rack to send to the audio.
+/// The oscillator's wavetable preview, doubling as Vital's draw tool: the shape the frame knob points at, as the morph
+/// amount shapes it, and the user drags on it to draw a new waveform. A drag reshapes the samples under the pointer (a
+/// short taper so a finger paints a smooth line); on release the drawn wave is left in [`PanelState::waveform`] for the
+/// rack to send to the audio.
 fn wave_draw(
     ui: &mut Ui,
     cx: &UiCtx,
@@ -326,18 +327,22 @@ fn wave_draw(
     module: &mut ModuleInstance,
     _state: &mut PanelState,
     frame_param: usize,
+    kind_param: usize,
     morph_param: usize,
     osc: usize,
 ) -> Vec<usize> {
     let n = 256;
     let frame = module.params[frame_param];
-    // The drawn wave in −1…1, remembered while the frame is unchanged; it starts as the shape the frame shows.
+    let morph = module.params[morph_param];
+    // The drawn wave in −1…1, remembered while the frame and the morph amount are unchanged; it starts as the shape
+    // the frame shows at the morph. The morph is part of the key: a knob turn must re-shape the preview, or a drawn
+    // wave would stick at what it looked like when it was drawn.
     let key = id.with("drawn wave");
-    let (stored_frame, mut wave): (f32, Vec<f32>) = ui
-        .data_mut(|d| d.get_persisted::<(f32, Vec<f32>)>(key))
-        .unwrap_or((f32::NAN, Vec::new()));
-    if stored_frame != frame || wave.len() != n {
-        wave = shape_samples(frame, module.params[morph_param], n);
+    let (stored, mut wave): ((f32, f32), Vec<f32>) = ui
+        .data_mut(|d| d.get_persisted::<((f32, f32), Vec<f32>)>(key))
+        .unwrap_or(((f32::NAN, f32::NAN), Vec::new()));
+    if stored != (frame, morph) || wave.len() != n {
+        wave = shape_samples(frame, morph, module.params[kind_param], n);
     }
     let resp = ui.interact(r, id.with("wave draw"), Sense::click_and_drag());
     if resp.dragged() && let Some(p) = resp.interact_pointer_pos() {
@@ -348,7 +353,7 @@ fn wave_draw(
             let falloff = (1.0 - (k as f32 - at as f32).abs() / 3.0).max(0.0);
             wave[k] += (amp - wave[k]) * falloff * 0.6;
         }
-        ui.data_mut(|d| d.insert_persisted(key, (frame, wave.clone())));
+        ui.data_mut(|d| d.insert_persisted(key, ((frame, morph), wave.clone())));
     }
     if resp.drag_stopped() {
         crate::panels::push_waveform(ui.ctx(), module.instance_id, osc, wave.clone());
@@ -365,8 +370,11 @@ fn wave_draw(
     Vec::new()
 }
 
-/// The shape the frame knob shows, as `n` samples in −1…1, the same approximation the display drew.
-fn shape_samples(frame: f32, morph: f32, n: usize) -> Vec<f32> {
+/// The shape the frame knob shows, as `n` samples in −1…1, the same approximation the display drew. `morph` is the
+/// engine's amount and `kind` the morph menu value: the bipolar kinds map around the centre (`(v − 0.5) · 2`, identity
+/// at 0.5) so the preview rests where the engine rests, the rest pass straight through.
+fn shape_samples(frame: f32, morph: f32, kind: f32, n: usize) -> Vec<f32> {
+    let morph = if morph_bipolar(morph_of(kind)) { (morph - 0.5) * 2.0 } else { morph };
     let idx = (frame * 214.0).round() as usize;
     (0..n)
         .map(|i| {
@@ -388,15 +396,15 @@ fn shape_samples(frame: f32, morph: f32, n: usize) -> Vec<f32> {
 }
 
 fn osc1_wave(ui: &mut Ui, cx: &UiCtx, id: Id, r: Rect, module: &mut ModuleInstance, state: &mut PanelState, _ink: Color32) -> Vec<usize> {
-    wave_draw(ui, cx, id, r, module, state, OSC_FRAME, OSC_MORPH_AMOUNT, 0)
+    wave_draw(ui, cx, id, r, module, state, OSC_FRAME, OSC_MORPH, OSC_MORPH_AMOUNT, 0)
 }
 
 fn osc2_wave(ui: &mut Ui, cx: &UiCtx, id: Id, r: Rect, module: &mut ModuleInstance, state: &mut PanelState, _ink: Color32) -> Vec<usize> {
-    wave_draw(ui, cx, id, r, module, state, OSC2_FRAME, OSC2_MORPH_AMOUNT, 1)
+    wave_draw(ui, cx, id, r, module, state, OSC2_FRAME, OSC2_MORPH, OSC2_MORPH_AMOUNT, 1)
 }
 
 fn osc3_wave(ui: &mut Ui, cx: &UiCtx, id: Id, r: Rect, module: &mut ModuleInstance, state: &mut PanelState, _ink: Color32) -> Vec<usize> {
-    wave_draw(ui, cx, id, r, module, state, OSC3_FRAME, OSC3_MORPH_AMOUNT, 2)
+    wave_draw(ui, cx, id, r, module, state, OSC3_FRAME, OSC3_MORPH, OSC3_MORPH_AMOUNT, 2)
 }
 
 /// The envelope curve of the switcher's envelope: draggable attack, decay, sustain and release handles, the

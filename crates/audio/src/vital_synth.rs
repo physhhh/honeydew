@@ -1953,6 +1953,44 @@ mod tests {
     }
 
     #[test]
+    fn a_morphed_drawn_wave_stays_morphed_through_renders() {
+        // Drawing a wave then morphing it must keep the morph once the knob stops moving: renders re-morph only what
+        // a route moves, so the frame stays where `set_morph` left it — the drawn wave never comes back on its own.
+        let mut synth = player_with(&[(OSC_FRAME, 1.0), (FILTER_CUTOFF, 1.0), (AMP_SUSTAIN, 1.0)]);
+        // A drawn saw: harmonics for the morph to act on.
+        let drawn: Vec<f32> = (0..256).map(|i| 2.0 * (i as f32 / 256.0) - 1.0).collect();
+        synth.set_waveform(0, &drawn);
+        let plain = synth.wave_preview(1.0, 512);
+        synth.set_parameter(OSC_MORPH, 3.0 / (MORPH_KINDS - 1) as f32); // HarmonicScale (bipolar)
+        synth.set_parameter(OSC_MORPH_AMOUNT, 0.75); // +50 %
+        let morphed = synth.wave_preview(1.0, 512);
+        let diff = plain.iter().zip(&morphed).map(|(a, b)| (a - b).abs()).fold(0.0f32, f32::max);
+        assert!(diff > 1e-3, "the morph left the drawn frame alone: {diff}");
+        synth.note_on(45, 1.0, 0.5);
+        let _ = render(&mut synth, 0.5);
+        let later = synth.wave_preview(1.0, 512);
+        assert_eq!(morphed, later, "the morph reverted after renders");
+    }
+
+    #[test]
+    fn a_route_keeps_adding_to_the_knobs_value() {
+        // The matrix adds to the knob's value: a ModWheel route at full amount rides on top of the morph amount as it
+        // stands, and the engine publishes the summed (clamped) value for the UI's knob — never a value from zero.
+        let mut synth = player_with(&[(OSC_FRAME, 1.0), (FILTER_CUTOFF, 1.0), (AMP_SUSTAIN, 1.0)]);
+        synth.set_parameter(OSC_MORPH_AMOUNT, 0.6);
+        let dest_pos = DEST_PARAMS.iter().position(|&p| p == OSC_MORPH_AMOUNT).unwrap() as f32;
+        synth.set_parameter(MATRIX_SOURCE[0], 11.0 / (SOURCES - 1) as f32); // ModWheel
+        synth.set_parameter(MATRIX_DEST[0], dest_pos / (DESTINATIONS - 1) as f32);
+        synth.set_parameter(MATRIX_AMOUNT[0], 1.0); // +100 %
+        synth.set_controller(1, 0.2);
+        synth.note_on(60, 1.0, 0.5);
+        let _ = render(&mut synth, 0.3);
+        let published = synth.modulated();
+        let entry = published.iter().find(|(p, _)| *p == OSC_MORPH_AMOUNT).unwrap_or_else(|| panic!("no published entry: {published:?}"));
+        assert!((entry.1 - 0.8).abs() < 1e-6, "expected the sum 0.6 + 0.2, published {}", entry.1);
+    }
+
+    #[test]
     fn a_route_onto_the_morph_amount_reshapes_the_sound() {
         // The morph is baked into the frame, so a route onto its amount must re-morph per block: a fast LFO sweeping a
         // low-pass morph darkens the saw on average.

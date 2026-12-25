@@ -7,13 +7,14 @@ use eframe::egui::{self, UiBuilder};
 use super::{AppCtx, Nav, Overlay};
 use crate::audio_engine::slicer::write_auto_clip;
 use flm_audio::device::AudioCommand;
+use flm_audio::vital_synth::{self, OSC_MORPH, OSC2_MORPH, OSC3_MORPH};
 use crate::flm::chunk::ContentPath;
 use crate::flm::sf2d::Sf2d;
 use crate::panels::inst::soundfont_player;
 use crate::sf2::{Preset, Sf2Error};
 use crate::song::ModuleInstance;
 use crate::ui::ctrl_menu::Touch;
-use crate::ui::rack::{Held, RackPanel, create_send, modulation_names, send_targets, slide};
+use crate::ui::rack::{Held, ParamChange, RackPanel, create_send, modulation_names, send_targets, slide};
 
 /// The rack of the channel it was last drawn for; see [`RackPanel`] for what another channel's rack keeps.
 #[derive(Default)]
@@ -266,11 +267,35 @@ pub fn show(
     if !actions.params.is_empty() || actions.minimized || actions.settings {
         app.channel_param_edited();
     }
+    // Vital: switching a morph kind recentres its amount to the kind's resting spot (the centre for the bipolar kinds,
+    // zero for the rest) wherever the edit came from — the panel's own hook covers the panel path, this covers the
+    // parameter list and the automation.
+    let mut recentred = Vec::new();
     for change in actions.params {
         // A DW Sampler's kept Attack or Release init value follows its control.
         if let Some(module) = app.song.channels[channel].rack.get_mut(change.instance_id) {
             module.init_follows(change.index);
+            if module.type_id == crate::params::vital::TYPE_ID
+                && let Some(kind_param) = [OSC_MORPH, OSC2_MORPH, OSC3_MORPH]
+                    .into_iter()
+                    .find(|&k| k as i32 == change.index)
+            {
+                let resting = if vital_synth::morph_bipolar(vital_synth::morph_of(change.value)) { 0.5 } else { 0.0 };
+                let amount_param = kind_param + 1;
+                if amount_param < module.params.len() && (module.params[amount_param] - resting).abs() > 1e-6 {
+                    module.params[amount_param] = resting;
+                    recentred.push(ParamChange {
+                        channel: change.channel,
+                        instance_id: change.instance_id,
+                        index: amount_param as i32,
+                        value: resting,
+                    });
+                }
+            }
         }
+        app.audio.send(change.command());
+    }
+    for change in recentred {
         app.audio.send(change.command());
     }
     for change in actions.ccs {

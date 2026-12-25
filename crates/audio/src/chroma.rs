@@ -1,7 +1,9 @@
 //! Chroma (module type [`CHROMA`]), a port of Lyxberg's free HyperArea2.0 — a "color" plug-in in the family of
-//! Chroma/Prisma: an STFT spectral snap. Every partial of the input is quantised onto the chosen scale (each bin's
-//! magnitude lands on the nearest scale note, ±octave, ±shift), the energy is kept, and the spectrum is
-//! re-synthesised with an accumulated phase — monophonic pitch material is "morphed" onto the scale, timbre intact.
+//! Chroma/Prisma: an STFT spectral snap that keeps the tone. When the monophonic pitch detector has a note, its
+//! harmonic series (the bins near integer multiples of f0) shifts together onto the nearest scale note — the harmonic
+//! ratios survive, so the timbre stays — while the non-harmonic bins (transients, noise, inharmonic tails) stay put
+//! apart from the octave/shift transpose; without a note the frame only gets a gentle ±1-semitone nudge. The energy
+//! is kept, and the spectrum is re-synthesised with an accumulated phase.
 //! A 4-band EQ (high-pass, two peaking, high shelf) shapes the wet path, a mix blends against the latency-aligned
 //! dry, and an output gain closes the chain.
 //!
@@ -531,6 +533,7 @@ impl ChromaState {
         let shift = shift_semitones(self.params[SHIFT]);
         let cur_root = self.cur_root;
         let cur_mask = self.cur_mask;
+        let f0_midi = self.candidate_midi;
 
         let mask = FFT_SIZE - 1;
         for (n, slot) in fft_buf.iter_mut().take(FFT_SIZE).enumerate() {
@@ -556,12 +559,38 @@ impl ChromaState {
             residual[2 * k + 1] = 0.0;
         }
 
-        // The spectral snap: every partial's energy lands on the nearest scale note, octave- and shift-moved, the
-        // whole energy kept.
+        // The spectral snap, reworked to keep the tone. A detected note drives its harmonic series: the bins near
+        // integer multiples of f0 shift together onto the nearest scale note (the ratios survive, so the timbre does),
+        // while the non-harmonic bins — transients, noise, inharmonic tails — only take the global octave/shift and
+        // stay otherwise put. Without a note the frame falls back to a gentle ±1-semitone nudge, so polyphonic or
+        // noisy material is nudged toward the scale, never dragged across it.
         for slot in mag_acc.iter_mut() {
             *slot = 0.0;
         }
         let bin_hz = sr / FFT_SIZE as f32;
+        // The global transpose: the octave and shift apply to every bin.
+        let global = 2f32.powf((12 * octave + shift) as f32 / 12.0);
+        // A detected note (MIDI 12…108) drives the harmonic-series snap: (its shift, its bin position).
+        let series = if f0_midi >= 12 {
+            let f0_hz = 440.0 * 2f32.powf((f0_midi as f32 - 69.0) / 12.0);
+            let f0_bin = f0_hz / bin_hz;
+            let mut best = f0_midi;
+            for d in 0..=6i32 {
+                let up = ((f0_midi + d - cur_root) % 12 + 12) % 12;
+                let down = ((f0_midi - d - cur_root) % 12 + 12) % 12;
+                if cur_mask[up as usize] {
+                    best = f0_midi + d;
+                    break;
+                }
+                if cur_mask[down as usize] {
+                    best = f0_midi - d;
+                    break;
+                }
+            }
+            Some((2f32.powf((best - f0_midi) as f32 / 12.0), f0_bin))
+        } else {
+            None
+        };
         let mut in_e = 0.0f64;
         for k in 1..HALF {
             let mag = residual[2 * k];
@@ -573,28 +602,42 @@ impl ChromaState {
                 continue;
             }
             in_e += mag as f64;
-            let midi = (69.0 + 12.0 * (f as f64 / 440.0).log2()).round() as i32;
-            let mut best = midi;
-            for d in 0..=6i32 {
-                let up = ((midi + d - cur_root) % 12 + 12) % 12;
-                let down = ((midi - d - cur_root) % 12 + 12) % 12;
-                if cur_mask[up as usize] {
-                    best = midi + d;
-                    break;
+            let factor = match series {
+                // The note's own harmonics move with it; the rest only transpose.
+                Some((h, fb)) => {
+                    let n = (k as f32 / fb).round();
+                    let tol = (fb * 0.25).clamp(0.6, 2.0);
+                    if n >= 1.0 && (k as f32 - n * fb).abs() <= tol {
+                        global * h
+                    } else {
+                        global
+                    }
                 }
-                if cur_mask[down as usize] {
-                    best = midi - d;
-                    break;
+                // No note: a gentle nudge within a semitone, plus the transpose.
+                None => {
+                    let midi = (69.0 + 12.0 * (f as f64 / 440.0).log2()).round() as i32;
+                    let mut best = midi;
+                    for d in 0..=1i32 {
+                        let up = ((midi + d - cur_root) % 12 + 12) % 12;
+                        let down = ((midi - d - cur_root) % 12 + 12) % 12;
+                        if cur_mask[up as usize] {
+                            best = midi + d;
+                            break;
+                        }
+                        if cur_mask[down as usize] {
+                            best = midi - d;
+                            break;
+                        }
+                    }
+                    global * 2f32.powf((best - midi) as f32 / 12.0)
                 }
-            }
-            let tm = best + 12 * octave + shift;
-            let tf = 440.0 * 2f64.powf((tm - 69) as f64 / 12.0);
-            let tb = tf / bin_hz as f64;
-            if !(1.0..(HALF - 1) as f64).contains(&tb) {
+            };
+            let tb = k as f32 * factor;
+            if !(1.0..(HALF - 1) as f64).contains(&(tb as f64)) {
                 continue;
             }
             let t0 = tb as usize;
-            let fr = (tb - t0 as f64) as f32;
+            let fr = (tb - t0 as f32) as f32;
             mag_acc[t0] += mag * (1.0 - fr);
             mag_acc[t0 + 1] += mag * fr;
         }
@@ -723,5 +766,78 @@ mod tests {
         assert!((eq4_hz(1.0) - 20_000.0).abs() < 2.0);
         assert!((eq_peak_hz(EQ2_550) - 550.0).abs() < 5.0);
         assert!((eq_peak_hz(EQ3_2500) - 2500.0).abs() < 20.0);
+    }
+
+    /// The dominant frequency of `sig` within `lo`…`hi` Hz, via normalised autocorrelation.
+    fn dominant_hz(sig: &[f32], sr: f32, lo: f32, hi: f32) -> f32 {
+        let min_lag = (sr / hi) as usize;
+        let max_lag = (sr / lo) as usize;
+        let mut best_v = -1.0f32;
+        let mut best_lag = 1usize;
+        for lag in min_lag..=max_lag {
+            let mut sum = 0.0f64;
+            let mut e1 = 0.0f64;
+            let mut e2 = 0.0f64;
+            for n in 0..sig.len() - lag {
+                let a = sig[n] as f64;
+                let b = sig[n + lag] as f64;
+                sum += a * b;
+                e1 += a * a;
+                e2 += b * b;
+            }
+            let v = (sum / (e1 * e2 + 1.0e-12).sqrt()) as f32;
+            if v > best_v {
+                best_v = v;
+                best_lag = lag;
+            }
+        }
+        sr / best_lag as f32
+    }
+
+    #[test]
+    fn a_harmonic_series_shifts_together() {
+        // A 220 Hz saw (A3) through C minor pentatonic: the nearest degree is Bb3 (+1 st). The whole harmonic series
+        // moves with it, so the output's fundamental lands at ~233 Hz — a single shifted note, not a spray of scale
+        // notes from per-bin snapping.
+        let mut state = ChromaState::new(48_000.0);
+        let mut params = DEFAULTS;
+        params[MIX] = 1.0;
+        state.refresh(&params, 48_000.0);
+        let mut out = Vec::with_capacity(48_000);
+        for i in 0..48_000 {
+            let t = i as f32 / 48_000.0;
+            let ph = 220.0 * t;
+            let x = 0.25 * (2.0 * (ph - ph.floor()) - 1.0);
+            out.push(state.process_frame(x, x).0);
+        }
+        let f = dominant_hz(&out[24_000..], 48_000.0, 180.0, 300.0);
+        assert!((f - 233.08).abs() < 3.0, "fundamental {f} Hz, expected ~233 Hz");
+    }
+
+    #[test]
+    fn transients_keep_their_level() {
+        // A white-noise burst has no reliable pitch, so the fallback must not drag its energy onto scale notes: the
+        // wet level stays close to the dry (within an order of magnitude), instead of collapsing or exploding.
+        let mut state = ChromaState::new(48_000.0);
+        let mut params = DEFAULTS;
+        params[MIX] = 1.0;
+        state.refresh(&params, 48_000.0);
+        let mut seed = 0x1234_5678u32;
+        let mut next = move || {
+            seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+            (seed >> 8) as f32 / (1u32 << 24) as f32 - 0.5
+        };
+        let mut wet_acc = 0.0f64;
+        let mut dry_acc = 0.0f64;
+        for _ in 0..48_000 {
+            let x = next() * 0.3;
+            let (l, _) = state.process_frame(x, x);
+            wet_acc += (l as f64) * (l as f64);
+            dry_acc += (x as f64) * (x as f64);
+        }
+        let wet = (wet_acc / 48_000.0).sqrt() as f32;
+        let dry = (dry_acc / 48_000.0).sqrt() as f32;
+        assert!(wet > 1e-4, "wet silent: {wet}");
+        assert!(wet < dry * 3.0 && wet > dry * 0.1, "level off: wet {wet} dry {dry}");
     }
 }
