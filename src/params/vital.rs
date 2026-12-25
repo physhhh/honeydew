@@ -8,6 +8,8 @@ use super::{Display, ModuleSpec, ParamSpec as P};
 const PERCENT: Display = Display::linear(0.0, 100.0, 0, " %");
 /// A percent knob that reaches 200, as the distortion amount and the filter amount do.
 const PERCENT_200: Display = Display::linear(0.0, 200.0, 0, " %");
+/// A bipolar percent, −100…100, as the matrix's amounts are: half travel is no modulation.
+const BIPOLAR: Display = Display::linear(-100.0, 100.0, 0, " %");
 /// Detune in cents, ± a semitone.
 const CENTS: Display = Display::linear(-50.0, 50.0, 0, " ct");
 /// Times, in milliseconds: the engine's `5 ms · 400^v` law.
@@ -30,7 +32,7 @@ const STYLES: &[&str] = &["12 dB", "24 dB", "Notch Swap", "Dual Notch", "Peak No
 /// The eight filter models, in `Model`'s order. The ladder is ported; the others route through the digital core.
 const MODELS: &[&str] = &["Analog", "Dirty", "Ladder", "Digital", "Diode", "Formant", "Comb", "Phase"];
 /// The LFO's waveforms, in `lfo::WaveShape`'s order.
-const LFO_WAVES: &[&str] = &["Sine", "Triangle", "Square", "Saw", "Ramp", "Random"];
+const LFO_WAVES: &[&str] = &["Sine", "Triangle", "Square", "Saw", "Ramp", "Random", "Custom"];
 /// The LFO's sync types, in `lfo::SyncType`'s order.
 const LFO_SYNCS: &[&str] = &["Trigger", "Sync", "Envelope", "Sustain Env", "Loop Point", "Loop Hold"];
 /// The unison stack's ratio tables, in `StackStyle::ALL`'s order.
@@ -164,13 +166,13 @@ pub static VITAL: &[crate::params::ParamSpec] = &[
     // The matrix: three rows of source, destination and amount.
     P::menu("Source 1", v::DEFAULTS[v::MATRIX_SOURCE[0]], SOURCES), // 25
     P::menu("Dest 1", v::DEFAULTS[v::MATRIX_DEST[0]], DESTINATIONS), // 26
-    P::cont("Amount 1", v::DEFAULTS[v::MATRIX_AMOUNT[0]], PERCENT), // 27
+    P::cont("Amount 1", v::DEFAULTS[v::MATRIX_AMOUNT[0]], BIPOLAR), // 27
     P::menu("Source 2", v::DEFAULTS[v::MATRIX_SOURCE[1]], SOURCES), // 28
     P::menu("Dest 2", v::DEFAULTS[v::MATRIX_DEST[1]], DESTINATIONS), // 29
-    P::cont("Amount 2", v::DEFAULTS[v::MATRIX_AMOUNT[1]], PERCENT), // 30
+    P::cont("Amount 2", v::DEFAULTS[v::MATRIX_AMOUNT[1]], BIPOLAR), // 30
     P::menu("Source 3", v::DEFAULTS[v::MATRIX_SOURCE[2]], SOURCES), // 31
     P::menu("Dest 3", v::DEFAULTS[v::MATRIX_DEST[2]], DESTINATIONS), // 32
-    P::cont("Amount 3", v::DEFAULTS[v::MATRIX_AMOUNT[2]], PERCENT), // 33
+    P::cont("Amount 3", v::DEFAULTS[v::MATRIX_AMOUNT[2]], BIPOLAR), // 33
     P::menu("Model", v::DEFAULTS[v::FILTER_MODEL], MODELS),           // 34
     P::menu("LFO Wave", v::DEFAULTS[v::LFO_WAVE], LFO_WAVES),         // 35
     P::cont("Detune Power", v::DEFAULTS[v::OSC_DETUNE_POWER], PERCENT), // 36
@@ -209,19 +211,19 @@ pub static VITAL: &[crate::params::ParamSpec] = &[
     // The matrix rows four to eight.
     P::menu("Source 4", v::DEFAULTS[v::MATRIX_SOURCE[3]], SOURCES), // 67
     P::menu("Dest 4", v::DEFAULTS[v::MATRIX_DEST[3]], DESTINATIONS), // 68
-    P::cont("Amount 4", v::DEFAULTS[v::MATRIX_AMOUNT[3]], PERCENT), // 69
+    P::cont("Amount 4", v::DEFAULTS[v::MATRIX_AMOUNT[3]], BIPOLAR), // 69
     P::menu("Source 5", v::DEFAULTS[v::MATRIX_SOURCE[4]], SOURCES), // 70
     P::menu("Dest 5", v::DEFAULTS[v::MATRIX_DEST[4]], DESTINATIONS), // 71
-    P::cont("Amount 5", v::DEFAULTS[v::MATRIX_AMOUNT[4]], PERCENT), // 72
+    P::cont("Amount 5", v::DEFAULTS[v::MATRIX_AMOUNT[4]], BIPOLAR), // 72
     P::menu("Source 6", v::DEFAULTS[v::MATRIX_SOURCE[5]], SOURCES), // 73
     P::menu("Dest 6", v::DEFAULTS[v::MATRIX_DEST[5]], DESTINATIONS), // 74
-    P::cont("Amount 6", v::DEFAULTS[v::MATRIX_AMOUNT[5]], PERCENT), // 75
+    P::cont("Amount 6", v::DEFAULTS[v::MATRIX_AMOUNT[5]], BIPOLAR), // 75
     P::menu("Source 7", v::DEFAULTS[v::MATRIX_SOURCE[6]], SOURCES), // 76
     P::menu("Dest 7", v::DEFAULTS[v::MATRIX_DEST[6]], DESTINATIONS), // 77
-    P::cont("Amount 7", v::DEFAULTS[v::MATRIX_AMOUNT[6]], PERCENT), // 78
+    P::cont("Amount 7", v::DEFAULTS[v::MATRIX_AMOUNT[6]], BIPOLAR), // 78
     P::menu("Source 8", v::DEFAULTS[v::MATRIX_SOURCE[7]], SOURCES), // 79
     P::menu("Dest 8", v::DEFAULTS[v::MATRIX_DEST[7]], DESTINATIONS), // 80
-    P::cont("Amount 8", v::DEFAULTS[v::MATRIX_AMOUNT[7]], PERCENT), // 81
+    P::cont("Amount 8", v::DEFAULTS[v::MATRIX_AMOUNT[7]], BIPOLAR), // 81
     // The third and fourth envelopes, free modulators.
     P::cont("Env 3 Attack", v::DEFAULTS[v::ENV3_ATTACK], TIME), // 82
     P::cont("Env 3 Decay", v::DEFAULTS[v::ENV3_DECAY], TIME),   // 83

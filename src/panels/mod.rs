@@ -664,6 +664,25 @@ pub(crate) fn take_waveforms(ctx: &Context) -> Vec<(i32, usize, Vec<f32>)> {
     ctx.data(|d| d.get_temp(waveform_id())).unwrap_or_default()
 }
 
+/// Queues a drawn LFO cycle for the rack to send to the audio (the Vital curve editor): `(instance id, lfo,
+/// samples)`.
+pub fn push_lfo_waveform(ctx: &Context, instance_id: i32, lfo: usize, samples: Vec<f32>) {
+    ctx.data_mut(|d| {
+        let mut q: Vec<(i32, usize, Vec<f32>)> = d.get_temp(lfo_waveform_id()).unwrap_or_default();
+        q.push((instance_id, lfo, samples));
+        d.insert_temp(lfo_waveform_id(), q);
+    });
+}
+
+fn lfo_waveform_id() -> Id {
+    Id::new("panel drawn lfo waveform")
+}
+
+/// Takes the LFO cycles the panels queued this frame, clearing them.
+pub(crate) fn take_lfo_waveforms(ctx: &Context) -> Vec<(i32, usize, Vec<f32>)> {
+    ctx.data(|d| d.get_temp(lfo_waveform_id())).unwrap_or_default()
+}
+
 /// Lends the panels drawn after it their channel's MIDI CC links (its `CCLK`), as the rack does each frame: a bound
 /// control whose param one of them drives has [`ParamMenu::Linked`], which enables its `Unlink from MIDI CC`. Until
 /// then nothing is linked.

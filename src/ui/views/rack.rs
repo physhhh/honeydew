@@ -234,6 +234,15 @@ pub fn show(
             samples: samples.into_boxed_slice(),
         });
     }
+    // The Vital curve editor: a drawn LFO cycle becomes the Custom wave.
+    for (instance_id, lfo, samples) in crate::panels::take_lfo_waveforms(ui.ctx()) {
+        app.audio.send(AudioCommand::SetLfoWave {
+            channel,
+            instance_id,
+            lfo,
+            samples: samples.into_boxed_slice(),
+        });
+    }
     state.touch = actions.touch.map(|t| (channel, t)).or(state.touch);
     state.ask_delete = actions
         .ask_delete

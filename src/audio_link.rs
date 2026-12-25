@@ -1096,6 +1096,12 @@ pub(crate) mod testing {
                 osc,
                 samples,
             } => format!("SetWave {channel} {instance_id} {osc} ({})", samples.len()),
+            AudioCommand::SetLfoWave {
+                channel,
+                instance_id,
+                lfo,
+                samples,
+            } => format!("SetLfoWave {channel} {instance_id} {lfo} ({})", samples.len()),
         }
     }
 

@@ -167,6 +167,8 @@ pub trait AudioRenderer: Send + 'static {
     /// Replaces instrument `instance_id`'s oscillator `osc` wavetable frame with the drawn `samples` (the Vital
     /// editor's draw tool). The default ignores it.
     fn set_waveform(&mut self, _channel: usize, _instance_id: i32, _osc: usize, _samples: &[f32]) {}
+    /// A drawn cycle replaces LFO `lfo` of the instrument ([`flm_audio::instrument::Instrument::set_lfo_waveform`]).
+    fn set_lfo_waveform(&mut self, _channel: usize, _instance_id: i32, _lfo: usize, _samples: &[f32]) {}
     /// The tempo is now `bpm` from the next rendered frame, the song position kept in beats (a tempo drag): what plays
     /// goes on. The default ignores it.
     fn set_tempo(&mut self, _bpm: f32) {}
@@ -191,6 +193,13 @@ pub enum AudioCommand<R> {
         channel: usize,
         instance_id: i32,
         osc: usize,
+        samples: Box<[f32]>,
+    },
+    /// [`AudioRenderer::set_lfo_waveform`]: the Vital LFO curve editor's drawn cycle.
+    SetLfoWave {
+        channel: usize,
+        instance_id: i32,
+        lfo: usize,
         samples: Box<[f32]>,
     },
     Play,
@@ -1318,6 +1327,12 @@ impl<R: AudioRenderer> CallbackState<R> {
                         osc,
                         samples,
                     } => self.renderer.set_waveform(channel, instance_id, osc, &samples),
+                    AudioCommand::SetLfoWave {
+                        channel,
+                        instance_id,
+                        lfo,
+                        samples,
+                    } => self.renderer.set_lfo_waveform(channel, instance_id, lfo, &samples),
                     AudioCommand::Play => self.renderer.play(),
                     AudioCommand::Stop => self.renderer.stop(),
                     AudioCommand::Seek(tick) => self.renderer.seek(tick),

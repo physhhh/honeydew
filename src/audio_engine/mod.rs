@@ -1373,6 +1373,14 @@ impl AudioRenderer for SongAudioEngine {
             }
         }
     }
+
+    fn set_lfo_waveform(&mut self, channel: usize, instance_id: i32, lfo: usize, samples: &[f32]) {
+        if let Some(instruments) = self.instruments.get_mut(channel) {
+            if let Some((_, module)) = instruments.iter_mut().find(|(id, _)| *id == instance_id) {
+                module.instrument.set_lfo_waveform(lfo, samples);
+            }
+        }
+    }
 }
 
 #[cfg(all(test, multi_core))]

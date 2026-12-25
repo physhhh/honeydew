@@ -241,7 +241,7 @@ fn vital_modulation(params: &[f32], index: usize, time: f32, tempo: f64) -> f32 
         if destination_of(params[MATRIX_DEST[row]]) != index {
             continue;
         }
-        let amount = params[MATRIX_AMOUNT[row]];
+        let amount = params[MATRIX_AMOUNT[row]] * 2.0 - 1.0;
         if amount.abs() < 1e-6 {
             continue;
         }
@@ -505,31 +505,52 @@ fn lfo_grid(
 ) -> Vec<usize> {
     let sel = state.settings.get(&LFO_SWITCH).copied().unwrap_or(0.0).round() as usize;
     let (name, triple) = (LFO_NAMES[sel.min(LFO_NAMES.len() - 1)], LFO_TRIPLES[sel.min(LFO_TRIPLES.len() - 1)]);
-    let wave = (module.params[triple[0]] * 5.0).round() as usize;
+    let wave_v = module.params[triple[0]];
+    let wave_idx = (wave_v * 6.0).round() as usize;
+    let custom = wave_idx >= 6;
+    // The drawn curve in −1…1, remembered while the wave stays Custom; a preset resets it.
+    let n = 256;
+    let key = id.with(("lfo curve", sel));
+    let (stored_v, mut curve): (f32, Vec<f32>) = ui
+        .data_mut(|d| d.get_persisted::<(f32, Vec<f32>)>(key))
+        .unwrap_or((f32::NAN, Vec::new()));
+    if !custom || (stored_v - wave_v).abs() > 1e-4 || curve.len() != n {
+        curve = (0..n).map(|i| lfo_shape(wave_idx.min(5), i as f32 / n as f32)).collect();
+    }
     let h = r.height();
-    let y = |v: f32| r.bottom() - v * h;
-    let n = 64;
+    let y = |v: f32| r.bottom() - (0.5 + 0.45 * v) * h;
     let mut points = Vec::with_capacity(n + 1);
-    for i in 0..=n {
-        let t = i as f32 / n as f32;
-        points.push(pos2(r.left() + t * r.width(), y(lfo_shape(wave, t))));
+    for (i, &v) in curve.iter().enumerate() {
+        points.push(pos2(r.left() + i as f32 / (n - 1) as f32 * r.width(), y(v)));
     }
     let px = 1.0 / cx.m.ppp();
     let mut changed = Vec::new();
-    let lfo_resp = ui.interact(r, id.with("lfo grid"), Sense::drag());
-    if lfo_resp.dragged() {
-        let delta = lfo_resp.drag_delta();
-        if delta.x.abs() > delta.y.abs() {
-            let rate = (module.params[triple[1]] - delta.x / (6.0 * r.width())).clamp(0.0, 1.0);
-            module.params[triple[1]] = rate;
-            changed.push(triple[1]);
-        } else if sel == 0 {
-            let amount = (module.params[LFO_AMOUNT] + delta.y / (4.0 * r.height())).clamp(0.0, 1.0);
-            module.params[LFO_AMOUNT] = amount;
-            changed.push(LFO_AMOUNT);
+    // The curve editor: press and drag to draw the LFO's cycle, like Vital's LFO editor.
+    let resp = ui.interact(r, id.with("lfo curve draw"), Sense::click_and_drag());
+    if resp.is_pointer_button_down_on()
+        && let Some(pos) = resp.interact_pointer_pos()
+    {
+        let t = ((pos.x - r.left()) / r.width()).clamp(0.0, 1.0);
+        let target = (((r.bottom() - pos.y) / h - 0.5) / 0.45).clamp(-1.0, 1.0);
+        let center = (t * (n - 1) as f32).round() as usize;
+        let radius = n / 16;
+        for i in center.saturating_sub(radius)..=(center + radius).min(n - 1) {
+            let d = (i as f32 - center as f32).abs() / radius as f32;
+            let w = (1.0 - d).max(0.0) * 0.6;
+            curve[i] += (target - curve[i]) * w;
+        }
+        if !custom {
+            // Drawing switches the wave to Custom: the drawn cycle becomes the source.
+            module.params[triple[0]] = 1.0;
+            changed.push(triple[0]);
+        }
+        ui.data_mut(|d| d.insert_persisted(key, (module.params[triple[0]], curve.clone())));
+        if resp.drag_stopped() {
+            crate::panels::push_lfo_waveform(ui.ctx(), module.instance_id, sel, curve.clone());
         }
     }
     ui.painter().text(pos2(r.left() + 0.02 * r.width(), r.top() + 0.1 * r.height()), Align2::LEFT_CENTER, name, eframe::egui::FontId::proportional(0.22 * r.height()), GRAY);
+    ui.painter().text(pos2(r.right() - 0.02 * r.width(), r.bottom() - 0.06 * r.height()), Align2::RIGHT_BOTTOM, "drag: draw the curve", eframe::egui::FontId::proportional(0.16 * r.height()), GRAY);
     filled_curve(ui, &points, r.bottom(), TEAL.gamma_multiply(0.18), TEAL, px);
     changed
 }

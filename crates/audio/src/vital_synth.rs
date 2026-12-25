@@ -156,13 +156,13 @@ pub const DEFAULTS: [f32; PARAMS] = [
     // The morph: a smear at no amount, which leaves the saw alone.
     0.0, 0.0,
     // The matrix, every row off at the defaults (source None, destination None, amount zero).
-    0.0, 0.0, 0.0,
-    0.0, 0.0, 0.0,
-    0.0, 0.0, 0.0,
+    0.0, 0.0, 0.5,
+    0.0, 0.0, 0.5,
+    0.0, 0.0, 0.5,
     // The filter model: the digital SVF.
     3.0 / 7.0,
-    // The LFO wave (square), the unison's detune power (linear) and its stack style (normal).
-    0.4, 1.0, 0.0,
+    // The LFO wave (triangle), the unison's detune power (linear) and its stack style (normal).
+    1.0 / 6.0, 1.0, 0.0,
     // The glide (5 ms, i.e. no glide), the bend and the transpose (both centred).
     0.0, 0.5, 0.5,
     // No FM and no RM.
@@ -178,18 +178,18 @@ pub const DEFAULTS: [f32; PARAMS] = [
     // The third oscillator, also silent.
     1.0, 0.0, 0.2, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0,
     // The matrix rows four to eight, off like the first three.
-    0.0, 0.0, 0.0,
-    0.0, 0.0, 0.0,
-    0.0, 0.0, 0.0,
-    0.0, 0.0, 0.0,
-    0.0, 0.0, 0.0,
+    0.0, 0.0, 0.5,
+    0.0, 0.0, 0.5,
+    0.0, 0.0, 0.5,
+    0.0, 0.0, 0.5,
+    0.0, 0.0, 0.5,
     // The third and fourth envelopes, short like the filter envelope's.
     0.05, 0.2, 0.5, 0.25,
     0.05, 0.2, 0.5, 0.25,
-    // The second, third and fourth LFOs: square, about 1.7 Hz, free-running (no beat division).
-    0.4, 0.3, 0.0,
-    0.4, 0.3, 0.0,
-    0.4, 0.3, 0.0,
+    // The second, third and fourth LFOs: triangle, about 1.7 Hz, free-running (no beat division).
+    1.0 / 6.0, 0.3, 0.0,
+    1.0 / 6.0, 0.3, 0.0,
+    1.0 / 6.0, 0.3, 0.0,
     // The first LFO's beat division: off, the rate knob runs it.
     0.0,
 ];
@@ -496,6 +496,8 @@ pub struct VitalSynth {
     /// one entry an active route. Cleared each block, so while nothing sounds (or nothing is routed) it is empty and
     /// the knobs rest at their bases. Capacity one entry a route: no allocation on the audio thread.
     modulated: Vec<(usize, f32)>,
+    /// Each LFO's drawn cycle (the curve editor's), 512 samples: the Custom wave's source. A sine until drawn.
+    lfo_custom: [Vec<f32>; 4],
     /// The seeded stages the random morph reads, built once so the audio thread borrows instead of allocating.
     random: spectral::RandomStages,
     /// The pristine copy of each oscillator's frame the morph is currently rebuilding, so moving the knob again never
@@ -527,6 +529,7 @@ impl VitalSynth {
             routes: DEFAULT_ROUTES.to_vec(),
             mod_wheel: 0.0,
             modulated: Vec::with_capacity(MATRIX_ROWS),
+            lfo_custom: std::array::from_fn(|_| lfo::WaveShape::Sine.table(512)),
             morph_target: [crate::vital::WaveFrame::new(), crate::vital::WaveFrame::new(), crate::vital::WaveFrame::new()],
             pristine_index: [None, None, None],
             pristine_frame: [crate::vital::WaveFrame::new(), crate::vital::WaveFrame::new(), crate::vital::WaveFrame::new()],
@@ -549,6 +552,7 @@ impl VitalSynth {
             routes: DEFAULT_ROUTES.to_vec(),
             mod_wheel: 0.0,
             modulated: Vec::with_capacity(MATRIX_ROWS),
+            lfo_custom: std::array::from_fn(|_| lfo::WaveShape::Sine.table(512)),
             morph_target: [crate::vital::WaveFrame::new(), crate::vital::WaveFrame::new(), crate::vital::WaveFrame::new()],
             // The defaults' morphs are the identity.
             morph: [(morph_of(0.0), 0.0); 3],
@@ -688,9 +692,9 @@ impl VitalSynth {
         ModulationRoute {
             source: source_of(self.params[MATRIX_SOURCE[row]]),
             destination: destination_of(self.params[MATRIX_DEST[row]]),
-            // The amount is unipolar: `0…1` adds `amount · source` to the param as it stands, so a route modulates
-            // around the knob's value instead of around zero.
-            amount: self.params[MATRIX_AMOUNT[row]],
+            // The amount is bipolar: `−1…1` adds `amount · source` to the param as it stands, so a route modulates
+            // around the knob's value — positive rides up from it, negative rides down.
+            amount: self.params[MATRIX_AMOUNT[row]] * 2.0 - 1.0,
         }
     }
 
@@ -751,16 +755,23 @@ impl VitalSynth {
             .find(|voice| voice.active)
             .map(glide_note);
         let mut voice = Voice::new(key, velocity);
+        // A Custom LFO keeps its drawn cycle; the presets rebuild from the shape.
         let waves = [
             self.lfo_wave(LFO_WAVE),
             self.lfo_wave(LFO2_WAVE),
             self.lfo_wave(LFO3_WAVE),
             self.lfo_wave(LFO4_WAVE),
         ];
-        voice.lfo_source = waves[0].table(512);
-        voice.lfo2_source = waves[1].table(512);
-        voice.lfo3_source = waves[2].table(512);
-        voice.lfo4_source = waves[3].table(512);
+        let custom = [
+            self.lfo_custom_index(self.params[LFO_WAVE]),
+            self.lfo_custom_index(self.params[LFO2_WAVE]),
+            self.lfo_custom_index(self.params[LFO3_WAVE]),
+            self.lfo_custom_index(self.params[LFO4_WAVE]),
+        ];
+        voice.lfo_source = if custom[0] { self.lfo_custom[0].clone() } else { waves[0].table(512) };
+        voice.lfo2_source = if custom[1] { self.lfo_custom[1].clone() } else { waves[1].table(512) };
+        voice.lfo3_source = if custom[2] { self.lfo_custom[2].clone() } else { waves[2].table(512) };
+        voice.lfo4_source = if custom[3] { self.lfo_custom[3].clone() } else { waves[3].table(512) };
         voice.glide_from = from_note.unwrap_or(key as f32);
         voice.glide_time = time_seconds(self.params[PORTAMENTO]);
         voice.glide_elapsed = 0.0;
@@ -913,6 +924,35 @@ impl VitalSynth {
     /// The voices' LFO source buffer for the waveform a wave param picks.
     fn lfo_wave(&self, wave_param: usize) -> lfo::WaveShape {
         lfo::WaveShape::of(self.params[wave_param])
+    }
+
+    /// A drawn cycle replaces LFO `lfo`'s source: `samples` (any length) resampled to the 512 the player reads.
+    /// The wave menu on Custom plays it.
+    pub fn set_lfo_waveform(&mut self, lfo: usize, samples: &[f32]) {
+        let Some(custom) = self.lfo_custom.get_mut(lfo) else {
+            return;
+        };
+        let n = samples.len().max(1);
+        let len = custom.len();
+        for (i, slot) in custom.iter_mut().enumerate() {
+            let pos = i as f32 / len as f32 * (n - 1) as f32;
+            let k = pos as usize;
+            let t = pos - k as f32;
+            let a = samples[k.min(n - 1)];
+            let b = samples[(k + 1).min(n - 1)];
+            *slot = (a + (b - a) * t).clamp(-1.0, 1.0);
+        }
+        let drawn = custom.clone();
+        for voice in &mut self.voices {
+            [&mut voice.lfo_source, &mut voice.lfo2_source, &mut voice.lfo3_source, &mut voice.lfo4_source][lfo]
+                .copy_from_slice(&drawn);
+        }
+    }
+
+
+    /// Whether the wave menu sits on Custom, the seventh item: the drawn [`VitalSynth::lfo_custom`] cycle plays.
+    fn lfo_custom_index(&self, v: f32) -> bool {
+        (v.clamp(0.0, 1.0) * 6.0).round() as usize >= 6
     }
 
     fn lfo_sync(&self) -> SyncType {
@@ -1271,11 +1311,20 @@ impl Instrument for VitalSynth {
         } else if MATRIX_SOURCE.contains(&index) || MATRIX_DEST.contains(&index) || MATRIX_AMOUNT.contains(&index) {
             self.routes_from_params();
         } else if let Some(lfo_index) = [LFO_WAVE, LFO2_WAVE, LFO3_WAVE, LFO4_WAVE].iter().position(|&p| p == index) {
+            // A preset wave rebuilds the voices' cycle; Custom keeps the drawn table (`set_lfo_waveform` wrote it).
             let wave_param = [LFO_WAVE, LFO2_WAVE, LFO3_WAVE, LFO4_WAVE][lfo_index];
-            let table = self.lfo_wave(wave_param).table(512);
-            for voice in &mut self.voices {
-                [&mut voice.lfo_source, &mut voice.lfo2_source, &mut voice.lfo3_source, &mut voice.lfo4_source][lfo_index]
-                    .copy_from_slice(&table);
+            if self.lfo_custom_index(self.params[wave_param]) {
+                let custom = self.lfo_custom[lfo_index].clone();
+                for voice in &mut self.voices {
+                    [&mut voice.lfo_source, &mut voice.lfo2_source, &mut voice.lfo3_source, &mut voice.lfo4_source][lfo_index]
+                        .copy_from_slice(&custom);
+                }
+            } else {
+                let table = self.lfo_wave(wave_param).table(512);
+                for voice in &mut self.voices {
+                    [&mut voice.lfo_source, &mut voice.lfo2_source, &mut voice.lfo3_source, &mut voice.lfo4_source][lfo_index]
+                        .copy_from_slice(&table);
+                }
             }
         }
     }
@@ -1314,6 +1363,10 @@ impl Instrument for VitalSynth {
 
     fn modulated(&self) -> &[(usize, f32)] {
         &self.modulated
+    }
+
+    fn set_lfo_waveform(&mut self, lfo: usize, samples: &[f32]) {
+        VitalSynth::set_lfo_waveform(self, lfo, samples);
     }
 
     fn set_waveform(&mut self, osc: usize, samples: &[f32]) {
@@ -2083,9 +2136,12 @@ mod tests {
             synth.routes()[0],
             ModulationRoute { source: ModSource::Key, destination: FILTER_CUTOFF, amount: 1.0 }
         );
-        // Zero amount is no modulation.
-        synth.set_parameter(MATRIX_AMOUNT[0], 0.0);
+        // The centred amount is no modulation.
+        synth.set_parameter(MATRIX_AMOUNT[0], 0.5);
         assert_eq!(synth.routes()[0].amount, 0.0);
+        // The bottom of the knob inverts it.
+        synth.set_parameter(MATRIX_AMOUNT[0], 0.0);
+        assert_eq!(synth.routes()[0].amount, -1.0);
         // The other rows are untouched.
         assert_eq!(synth.routes()[1], DEFAULT_ROUTES[1]);
         assert_eq!(synth.routes()[2], DEFAULT_ROUTES[2]);
@@ -2111,7 +2167,7 @@ mod tests {
             let mean = rms.iter().sum::<f32>() / rms.len() as f32;
             rms.iter().fold(0.0f32, |m, v| m.max((v - mean).abs())) / mean.max(1e-9)
         };
-        let steady = spread(0.0);
+        let steady = spread(0.5);
         let routed = spread(0.95);
         assert!(routed > steady * 1.5, "routed {routed} against steady {steady}");
     }

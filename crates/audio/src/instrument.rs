@@ -34,6 +34,9 @@ pub trait Instrument: Send {
     fn modulated(&self) -> &[(usize, f32)] {
         &[]
     }
+    /// A drawn waveform replaces LFO `lfo`'s cycle (`samples` any length, −1…1), as the panel's curve editor draws
+    /// it. The default ignores it.
+    fn set_lfo_waveform(&mut self, _lfo: usize, _samples: &[f32]) {}
     /// Replaces oscillator `osc`'s current wavetable frame with the drawn waveform `samples` (the Vital editor's draw
     /// tool). The default ignores it.
     fn set_waveform(&mut self, _osc: usize, _samples: &[f32]) {}    /// Channel param `index` is now `value`, the param's normalized v in 0..=1: 4 Pitch Bend,
