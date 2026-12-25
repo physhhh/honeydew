@@ -1,27 +1,13 @@
 //! Chroma ([`flm_audio::chroma`]), a port of Lyxberg's free HyperArea2.0: its params and value texts, in the
-//! engine's order and laws.
+//! engine's order and laws. The scale is the twelve degree toggles themselves, played on the panel's piano keys.
 
 use flm_audio::chroma::{
     self as c, DEGREES, DEFAULTS, EQ1_FREQ, EQ2_FREQ, EQ2_GAIN, EQ3_FREQ, EQ3_GAIN, EQ4_FREQ, EQ4_GAIN, MIX, OCTAVE,
-    OUTPUT, PARAMS, ROOT, SCALE, SHIFT,
+    OUTPUT, PARAMS, SHIFT,
 };
 
 use super::{Display, ModuleSpec, ParamSpec as P};
 
-/// The twelve roots.
-const NOTES: &[&str] = &["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
-/// The eight scales and Custom.
-const SCALE_ITEMS: &[&str] = &[
-    "Chromatic",
-    "Major",
-    "Minor",
-    "Minor Pentatonic",
-    "Major Pentatonic",
-    "Dorian",
-    "Phrygian",
-    "Harmonic Minor",
-    "Custom",
-];
 /// The octaves, centred.
 const OCTAVE_ITEMS: &[&str] = &["-2", "-1", "0", "+1", "+2"];
 
@@ -51,8 +37,6 @@ fn eq4_text(v: f32) -> String {
 
 static PARAM_SPECS: [P; PARAMS] = {
     let mut p = [P::ENABLE; PARAMS];
-    p[ROOT] = P::menu("Root", DEFAULTS[ROOT], NOTES);
-    p[SCALE] = P::menu("Scale", DEFAULTS[SCALE], SCALE_ITEMS);
     p[OCTAVE] = P::menu("Octave", DEFAULTS[OCTAVE], OCTAVE_ITEMS);
     p[SHIFT] = P::cont("Shift", DEFAULTS[SHIFT], Display::linear(-24.0, 24.0, 0, " st"));
     p[MIX] = P::cont("Mix", DEFAULTS[MIX], Display::linear(0.0, 100.0, 0, " %"));

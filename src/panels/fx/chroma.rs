@@ -1,13 +1,12 @@
 //! Chroma ([`flm_audio::chroma`]), UIHeight 16.9 U: one page laid out like the original HyperArea editor without its
-//! visualisation — the root, scale and octave menus across the top, the mix knob big with the output and shift knobs
-//! beside it, the twelve scale degrees as the original's round piano keys (the five black keys over the seven white),
+//! visualisation — the octave, shift and output knobs across the top, the mix knob big below, the twelve scale
+//! degrees as the original's round piano keys (the five black keys over the seven white — they are the scale itself),
 //! and the four EQ bands at the bottom.
 
 use eframe::egui::{Align2, Color32, Id, Rect, Sense, Ui, Vec2, pos2};
 
 use flm_audio::chroma::{
-    DEGREES, EQ1_FREQ, EQ2_FREQ, EQ2_GAIN, EQ3_FREQ, EQ3_GAIN, EQ4_FREQ, EQ4_GAIN, MIX, OCTAVE, OUTPUT, ROOT, SCALE,
-    SHIFT,
+    DEGREES, EQ1_FREQ, EQ2_FREQ, EQ2_GAIN, EQ3_FREQ, EQ3_GAIN, EQ4_FREQ, EQ4_GAIN, MIX, OCTAVE, OUTPUT, SHIFT,
 };
 
 use crate::panels::build::*;
@@ -27,8 +26,8 @@ const OFF: Color32 = Color32::from_rgb(0x3a, 0x3f, 0x45);
 /// The key labels.
 const KEY_TEXT: Color32 = Color32::from_rgb(0xd9, 0xdd, 0xe0);
 
-/// The twelve round piano keys, five black above seven white: a tap toggles the Custom scale's degree, the root's
-/// row lit as the original shows it.
+/// The twelve round piano keys, five black above seven white: a tap toggles the degree, and the degrees are the
+/// scale — the lit keys are the notes a bin snaps onto.
 fn degree_keyboard(
     ui: &mut Ui,
     _cx: &UiCtx,
@@ -42,10 +41,13 @@ fn degree_keyboard(
     let w = r.width();
     let mut changed = Vec::new();
     let mut key = |deg: usize, white: bool| {
+        // A black key straddles the boundary to the next white key, as on a piano: b2 after R, b3 after 2, then the
+        // b5–b6–b7 cluster after 4, 5 and 6.
         let x = if white {
             r.left() + (WHITE.iter().position(|&d| d == deg).unwrap() as f32 + 0.5) * w / 7.0
         } else {
-            r.left() + (BLACK.iter().position(|&d| d == deg).unwrap() as f32 + 1.0) * w / 7.0
+            let before = WHITE.iter().position(|&d| d == deg - 1).unwrap();
+            r.left() + (before as f32 + 1.0) * w / 7.0
         };
         let radius = if white { w / 7.0 * 0.42 } else { w / 7.0 * 0.28 };
         let c = pos2(x, if white { r.top() + 0.66 * r.height() } else { r.top() + 0.34 * r.height() });
@@ -77,39 +79,32 @@ fn degree_keyboard(
 
 pub(in crate::panels) fn panel() -> Panel {
     Panel::new(vstack([
-        // The bar: root, scale and octave, the original's three slots.
+        // The bar: octave, shift and output, the original's top row without root and scale.
         hstack([
-            menu_button(1, "Root").p(ROOT),
-            menu_button(2, "Scale").p(SCALE),
-            menu_button(3, "Octave").p(OCTAVE),
+            menu_button(1, "Octave").p(OCTAVE),
+            knob(2, "Shift").p(SHIFT),
+            knob(3, "Out").p(OUTPUT),
         ])
         .h(Size::U(2.62)),
-        // The mix knob, big, with the output and shift knobs beside it.
-        hstack([
-            knob(4, "MIX").p(MIX).w(Size::U(7.0)),
-            vstack([
-                knob(5, "OUT").p(OUTPUT).h(Size::U(1.75)),
-                knob(6, "SFT").p(SHIFT).h(Size::U(1.75)),
-            ]),
-        ])
-        .h(Size::U(3.5)),
+        // The mix knob, big.
+        knob(4, "MIX").p(MIX).w(Size::U(14.0)).h(Size::U(3.5)),
         // The degrees' params, bound to never-shown toggles; the keyboard display above edits them.
-        hstack((0..12).map(|d| toggle(7 + d as u32, DEGREE_NAMES[d]).p(DEGREES + d)))
+        hstack((0..12).map(|d| toggle(5 + d as u32, DEGREE_NAMES[d]).p(DEGREES + d)))
             .show(Show::Never),
-        // The twelve round piano keys.
-        display(19).h(Size::U(3.5)).draw(degree_keyboard),
+        // The twelve round piano keys: the scale itself.
+        display(17).h(Size::U(3.5)).draw(degree_keyboard),
         // The four EQ bands.
         hstack([
-            knob(20, "HP").p(EQ1_FREQ),
-            knob(21, "Mid F").p(EQ2_FREQ),
-            knob(22, "Mid G").p(EQ2_GAIN),
-            knob(23, "Mid 2 F").p(EQ3_FREQ),
+            knob(18, "HP").p(EQ1_FREQ),
+            knob(19, "Mid F").p(EQ2_FREQ),
+            knob(20, "Mid G").p(EQ2_GAIN),
+            knob(21, "Mid 2 F").p(EQ3_FREQ),
         ])
         .h(Size::U(2.62)),
         hstack([
-            knob(24, "Mid 2 G").p(EQ3_GAIN),
-            knob(25, "Shelf F").p(EQ4_FREQ),
-            knob(26, "Shelf G").p(EQ4_GAIN),
+            knob(22, "Mid 2 G").p(EQ3_GAIN),
+            knob(23, "Shelf F").p(EQ4_FREQ),
+            knob(24, "Shelf G").p(EQ4_GAIN),
         ])
         .h(Size::U(2.62)),
     ]))

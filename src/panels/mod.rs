@@ -836,8 +836,18 @@ pub fn show(
                 };
                 let mut shown = *value!() + mod_extra;
                 let response = widgets::knob(ui, cx, &c, &mut shown, |v| text(&module.params, v));
+                // A drag moves the param by the pointer's delta: subtract the modulation as it was when the drag
+                // started, never the wobbling current one, or a moving LFO would smear itself into the base and the
+                // knob would land somewhere the finger never was.
+                let mod_at_start = ui.data_mut(|d| {
+                    let key = c.id.with("mod start");
+                    if response.drag_started() {
+                        d.insert_temp(key, mod_extra);
+                    }
+                    d.get_temp(key).unwrap_or(mod_extra)
+                });
                 if response.changed() {
-                    *value!() = shown - mod_extra;
+                    *value!() = shown - mod_at_start;
                 }
                 response.changed()
             }

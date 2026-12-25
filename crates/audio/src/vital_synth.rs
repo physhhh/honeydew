@@ -1878,9 +1878,6 @@ mod tests {
     }
 
     #[test]
-    #[test]
-    #[test]
-    #[test]
     fn a_table_morph_reads_a_drawn_waves_spectrum() {
         // A drawn silence: a table-reading morph (Phase) rebuilds from the frame's spectrum, so it must stay silent —
         // reading the stale pre-draw spectrum would resurrect the old saw.
@@ -1892,6 +1889,7 @@ mod tests {
         assert!(loud < 1e-3, "a drawn wave's spectrum was not morphed: {loud}");
     }
 
+    #[test]
     fn drawing_a_wave_replaces_the_frame() {
         // The draw tool replaces the frame the knob points at: a flat line makes the saw frame silent.
         let mut synth = player_with(&[(OSC_FRAME, 1.0), (FILTER_CUTOFF, 1.0), (AMP_SUSTAIN, 1.0)]);
@@ -1901,6 +1899,7 @@ mod tests {
         assert!(rms < 1e-3, "a drawn flat line still sounds: {rms}");
     }
 
+    #[test]
     fn a_route_onto_the_morph_amount_reshapes_the_sound() {
         // The morph is baked into the frame, so a route onto its amount must re-morph per block: a fast LFO sweeping a
         // low-pass morph darkens the saw on average.
@@ -1929,6 +1928,7 @@ mod tests {
         );
     }
 
+    #[test]
     fn one_oscillators_morph_stays_on_its_oscillator() {
         // OSC 2 alone: morphing its frame darkens the sound.
         let mut audible = player_with(&[

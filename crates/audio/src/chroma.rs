@@ -32,36 +32,33 @@ use crate::vital::fft::Transform;
 /// The module type: after Vital's 1010 and Disperser's 1011.
 pub const CHROMA: u16 = 1012;
 
-/// The root note (C…B), a menu.
-pub const ROOT: usize = 1;
-/// The scale (8 masks, then Custom), a menu.
-pub const SCALE: usize = 2;
 /// The octave, −2…+2, a menu.
-pub const OCTAVE: usize = 3;
+pub const OCTAVE: usize = 1;
 /// The fixed shift, −24…+24 semitones.
-pub const SHIFT: usize = 4;
+pub const SHIFT: usize = 2;
 /// The wet/dry mix, 0…1 (100 % wet at 1).
-pub const MIX: usize = 5;
+pub const MIX: usize = 3;
 /// The output gain, −24…+24 dB.
-pub const OUTPUT: usize = 6;
+pub const OUTPUT: usize = 4;
 /// EQ band 1: high-pass frequency, 20…2000 Hz.
-pub const EQ1_FREQ: usize = 7;
+pub const EQ1_FREQ: usize = 5;
 /// EQ band 2: peaking frequency, 30…18 000 Hz.
-pub const EQ2_FREQ: usize = 8;
+pub const EQ2_FREQ: usize = 6;
 /// EQ band 2 gain, −18…+18 dB.
-pub const EQ2_GAIN: usize = 9;
+pub const EQ2_GAIN: usize = 7;
 /// EQ band 3: peaking frequency, 30…18 000 Hz.
-pub const EQ3_FREQ: usize = 10;
+pub const EQ3_FREQ: usize = 8;
 /// EQ band 3 gain, −18…+18 dB.
-pub const EQ3_GAIN: usize = 11;
+pub const EQ3_GAIN: usize = 9;
 /// EQ band 4: high-shelf frequency, 200…20 000 Hz.
-pub const EQ4_FREQ: usize = 12;
+pub const EQ4_FREQ: usize = 10;
 /// EQ band 4 gain, −18…+18 dB.
-pub const EQ4_GAIN: usize = 13;
-/// The twelve Custom-scale degrees, toggles; the first is degree 0.
-pub const DEGREES: usize = 14;
-/// Enable and the twenty-five above.
-pub const PARAMS: usize = 26;
+pub const EQ4_GAIN: usize = 11;
+/// The twelve scale degrees, toggles — they are the scale: the mask a bin snaps onto, relative to C; the first is
+/// degree 0 (the root).
+pub const DEGREES: usize = 12;
+/// Enable and the twenty-three above.
+pub const PARAMS: usize = 24;
 
 /// The FFT: 2048 real points, 1024 half bins, 512-sample hop.
 pub const FFT_SIZE: usize = 2048;
@@ -75,28 +72,6 @@ pub const ANA_SIZE: usize = 4096;
 pub const ANA_DEC: usize = 8;
 /// The decimated window: 512 samples.
 pub const ANA_WIN: usize = ANA_SIZE / ANA_DEC;
-
-/// The eight scale masks, degree 0 first, as the plug-in lists them.
-pub const SCALES: [[bool; 12]; 8] = [
-    [true, true, true, true, true, true, true, true, true, true, true, true],   // Chromatic
-    [true, false, true, false, true, true, false, true, false, true, false, true], // Major
-    [true, false, true, true, false, true, false, true, true, false, true, false], // Minor
-    [true, false, false, true, false, true, false, true, false, false, true, false], // Minor pentatonic
-    [true, false, true, false, true, false, false, true, false, true, false, false], // Major pentatonic
-    [true, false, true, true, false, true, false, true, false, true, false, true], // Dorian
-    [true, true, false, true, false, true, false, true, true, false, true, false], // Phrygian
-    [true, false, true, true, false, true, false, true, true, false, false, true], // Harmonic minor
-];
-
-/// The root for `v`, 0…11: `round(11·v)`.
-pub fn root_of(v: f32) -> usize {
-    (v.clamp(0.0, 1.0) * 11.0).round() as usize
-}
-
-/// The scale for `v`, 0…8: `round(8·v)`.
-pub fn scale_of(v: f32) -> usize {
-    (v.clamp(0.0, 1.0) * 8.0).round() as usize
-}
 
 /// The octave for `v`, −2…+2: `round(4·v) − 2`.
 pub fn octave_of(v: f32) -> i32 {
@@ -144,12 +119,10 @@ const EQ2_550: f32 = 0.016_539;
 /// The skew position the 2500 Hz default asks for.
 const EQ3_2500: f32 = 0.081_846;
 
-/// Enable, C root, Minor Pentatonic, octave 0, no shift, 100 % wet, 0 dB, the EQ's defaults and the
-/// minor-pentatonic degrees: the plug-in's default patch.
+/// Enable, octave 0, no shift, 100 % wet, 0 dB, the EQ's defaults and the minor-pentatonic degrees
+/// {0, 3, 5, 7, 10}: the plug-in's default patch.
 pub const DEFAULTS: [f32; PARAMS] = [
     1.0,     // Enable
-    0.0,     // Root: C
-    3.0 / 8.0, // Scale: Minor Pentatonic
     0.5,     // Octave: 0
     0.5,     // Shift: 0
     1.0,     // Mix: 100 %
@@ -161,7 +134,7 @@ pub const DEFAULTS: [f32; PARAMS] = [
     0.5,     // EQ3: 0 dB
     1.0,     // EQ4: 20 kHz
     0.5,     // EQ4: 0 dB
-    // The custom degrees, the minor pentatonic {0, 3, 5, 7, 10}.
+    // The scale degrees, the minor pentatonic {0, 3, 5, 7, 10}.
     1.0, 0.0, 0.0, 1.0, 0.0, 1.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0,
 ];
 
@@ -356,15 +329,10 @@ impl ChromaState {
             ch.eq[3].set_high_shelf(sr, hs, hg);
         }
 
-        // The active scale: the menu's mask, or the Custom degrees.
-        let scale = scale_of(self.params[SCALE]);
-        self.cur_root = root_of(self.params[ROOT]) as i32;
-        if scale == 8 {
-            for (d, slot) in self.cur_mask.iter_mut().enumerate() {
-                *slot = self.params[DEGREES + d] >= 0.5;
-            }
-        } else {
-            self.cur_mask = SCALES[scale.min(7)];
+        // The scale is the twelve degree toggles themselves: a bin snaps onto the nearest lit degree, around C.
+        self.cur_root = 0;
+        for (d, slot) in self.cur_mask.iter_mut().enumerate() {
+            *slot = self.params[DEGREES + d] >= 0.5;
         }
     }
 
@@ -744,10 +712,6 @@ mod tests {
 
     #[test]
     fn the_laws_cover_the_ranges() {
-        assert_eq!(root_of(0.0), 0);
-        assert_eq!(root_of(1.0), 11);
-        assert_eq!(scale_of(0.0), 0);
-        assert_eq!(scale_of(1.0), 8);
         assert_eq!(octave_of(0.0), -2);
         assert_eq!(octave_of(1.0), 2);
         assert_eq!(shift_semitones(0.0), -24);
