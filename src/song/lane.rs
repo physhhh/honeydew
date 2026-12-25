@@ -297,8 +297,9 @@ impl Clip {
         let at = move |pos: f64| events.partition_point(|e| f64::from(e.pos()) < pos);
         // A note whose head lies before the window start but whose tail reaches in: the head is covered, not the
         // note — it plays its tail from the window start, truncated, as the original does. The window start is the
-        // offset itself (not its rem_euclid image, so an offset of 0 covers nothing).
-        let start_off = self.offset_beats * f64::from(PPQ);
+        // offset's image in the loop (`off`), so a trim that wrapped past a loop still straddles correctly; an
+        // offset of a whole loop (no trim) covers nothing.
+        let trimmed = (self.offset_beats * f64::from(PPQ)).rem_euclid(lp) != 0.0;
         let straddles = move |e: &Event| {
             let len = match *e {
                 Event::Note { len_beats, .. } | Event::Drum { len_beats, .. } => {
@@ -306,7 +307,7 @@ impl Clip {
                 }
                 _ => 0.0,
             };
-            f64::from(e.pos()) < start_off && f64::from(e.pos()) + len > start_off
+            trimmed && f64::from(e.pos()) < off && f64::from(e.pos()) + len > off
         };
         /// `e`'s play from the window start: its tail, the covered head cut off.
         fn tail_of(e: &Event, off: f64) -> Event {
@@ -360,7 +361,7 @@ impl Clip {
                     self.rel_tick(e.pos())? + k as f64 * lp
                 };
                 let tick = clip_start + t.round() as u64;
-                (t < visible && (start..end).contains(&tick)).then_some((tick, if straddles(e) { tail_of(e, start_off) } else { *e }))
+                (t < visible && (start..end).contains(&tick)).then_some((tick, if straddles(e) { tail_of(e, off) } else { *e }))
             })
         })
     }

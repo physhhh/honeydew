@@ -1826,6 +1826,30 @@ fn a_note_whose_head_the_window_covers_plays_its_tail_from_the_window_start() {
 }
 
 #[test]
+fn a_trim_that_wrapped_past_a_loop_still_plays_a_covered_heads_tail() {
+    // The same note, but the clip's trim wrapped past a whole loop: the window starts at the offset's image in the
+    // loop, and the covered head still plays its tail from the window start instead of disappearing.
+    let mut c = Lane::new(LaneKind::Notes).add_clip(0, 4.0).clone();
+    (c.visible_len_beats, c.offset_beats) = (2.5, 5.5); // one loop + 1.5 beats
+    c.events = vec![Event::Note {
+        pos: 128,
+        len_beats: 1.0,
+        key: 60,
+        velocity: 127,
+        pan: 127,
+        slide: false,
+    }];
+    let plays: Vec<(u64, Event)> = c.events_in_song_range(0, u64::MAX).collect();
+    let note = |e: &Event| match *e {
+        Event::Note { len_beats, .. } => len_beats,
+        _ => unreachable!(),
+    };
+    assert_eq!(plays.len(), 1, "the covered note should play once: {plays:?}");
+    assert_eq!(plays[0].0, 0, "it plays from the window start");
+    assert!((note(&plays[0].1) - 0.5).abs() < 1e-9, "its tail: {} beats", note(&plays[0].1));
+}
+
+#[test]
 fn a_point_on_the_loop_end_plays_just_before_the_next_passs_content_0() {
     // fit_loop keeps a point on the loop end; it plays with the next pass's content 0, before it, so the lower
     // position lands last at the tie (as `flm_audio::automation` dispatches one), at any offset, in time order.

@@ -155,10 +155,10 @@ pub const DEFAULTS: [f32; PARAMS] = [
     0.0, 0.0,
     // The morph: a smear at no amount, which leaves the saw alone.
     0.0, 0.0,
-    // The matrix, every row off at the defaults (source None, destination None, amount centred).
-    0.0, 0.0, 0.5,
-    0.0, 0.0, 0.5,
-    0.0, 0.0, 0.5,
+    // The matrix, every row off at the defaults (source None, destination None, amount zero).
+    0.0, 0.0, 0.0,
+    0.0, 0.0, 0.0,
+    0.0, 0.0, 0.0,
     // The filter model: the digital SVF.
     3.0 / 7.0,
     // The LFO wave (square), the unison's detune power (linear) and its stack style (normal).
@@ -178,11 +178,11 @@ pub const DEFAULTS: [f32; PARAMS] = [
     // The third oscillator, also silent.
     1.0, 0.0, 0.2, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0,
     // The matrix rows four to eight, off like the first three.
-    0.0, 0.0, 0.5,
-    0.0, 0.0, 0.5,
-    0.0, 0.0, 0.5,
-    0.0, 0.0, 0.5,
-    0.0, 0.0, 0.5,
+    0.0, 0.0, 0.0,
+    0.0, 0.0, 0.0,
+    0.0, 0.0, 0.0,
+    0.0, 0.0, 0.0,
+    0.0, 0.0, 0.0,
     // The third and fourth envelopes, short like the filter envelope's.
     0.05, 0.2, 0.5, 0.25,
     0.05, 0.2, 0.5, 0.25,
@@ -676,6 +676,9 @@ impl VitalSynth {
         frame.to_frequency_domain();
         frame.to_time_domain();
         self.tables[osc].set_frame(index, &frame);
+        // The table-reading morphs (Skew, Phase, Inharmonic, Shepard, Vocode, FormScale, Random) rebuild the frame
+        // from the table's spectrum: sync it, or a drawn wave would be ignored by them.
+        self.tables[osc].set_frame_spectrum(index, &frame);
         self.pristine_frame[osc].copy_from(&frame);
         self.pristine_index[osc] = Some(index);
     }
@@ -685,7 +688,9 @@ impl VitalSynth {
         ModulationRoute {
             source: source_of(self.params[MATRIX_SOURCE[row]]),
             destination: destination_of(self.params[MATRIX_DEST[row]]),
-            amount: self.params[MATRIX_AMOUNT[row]] * 2.0 - 1.0,
+            // The amount is unipolar: `0…1` adds `amount · source` to the param as it stands, so a route modulates
+            // around the knob's value instead of around zero.
+            amount: self.params[MATRIX_AMOUNT[row]],
         }
     }
 
@@ -1875,6 +1880,18 @@ mod tests {
     #[test]
     #[test]
     #[test]
+    #[test]
+    fn a_table_morph_reads_a_drawn_waves_spectrum() {
+        // A drawn silence: a table-reading morph (Phase) rebuilds from the frame's spectrum, so it must stay silent —
+        // reading the stale pre-draw spectrum would resurrect the old saw.
+        let mut synth = player_with(&[(OSC_FRAME, 1.0)]);
+        synth.set_waveform(0, &vec![0.0f32; 256]);
+        synth.set_morph(0, MorphKind::Phase, 0.5);
+        let frame = &synth.tables[0].data().wave_data[214];
+        let loud = frame.iter().map(|s| s.abs()).sum::<f32>();
+        assert!(loud < 1e-3, "a drawn wave's spectrum was not morphed: {loud}");
+    }
+
     fn drawing_a_wave_replaces_the_frame() {
         // The draw tool replaces the frame the knob points at: a flat line makes the saw frame silent.
         let mut synth = player_with(&[(OSC_FRAME, 1.0), (FILTER_CUTOFF, 1.0), (AMP_SUSTAIN, 1.0)]);
@@ -2066,8 +2083,8 @@ mod tests {
             synth.routes()[0],
             ModulationRoute { source: ModSource::Key, destination: FILTER_CUTOFF, amount: 1.0 }
         );
-        // Half the amount is no modulation: the knob's middle is zero.
-        synth.set_parameter(MATRIX_AMOUNT[0], 0.5);
+        // Zero amount is no modulation.
+        synth.set_parameter(MATRIX_AMOUNT[0], 0.0);
         assert_eq!(synth.routes()[0].amount, 0.0);
         // The other rows are untouched.
         assert_eq!(synth.routes()[1], DEFAULT_ROUTES[1]);
@@ -2094,7 +2111,7 @@ mod tests {
             let mean = rms.iter().sum::<f32>() / rms.len() as f32;
             rms.iter().fold(0.0f32, |m, v| m.max((v - mean).abs())) / mean.max(1e-9)
         };
-        let steady = spread(0.5);
+        let steady = spread(0.0);
         let routed = spread(0.95);
         assert!(routed > steady * 1.5, "routed {routed} against steady {steady}");
     }

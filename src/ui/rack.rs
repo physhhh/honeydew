@@ -151,7 +151,7 @@ pub fn ui_height(type_id: u16) -> Option<f32> {
         2 => 9.5,
         19 => 7.0,
         23 => 9.0,
-        1010 => 20.5,
+        1010 => 13.75,
         33 => 8.5,
         39 => 10.0,
         52 => 8.5,
@@ -176,7 +176,7 @@ pub fn ui_height(type_id: u16) -> Option<f32> {
         flm_audio::half_time::HALF_TIME => 6.0,
         flm_audio::ott::OTT => 9.0,
         flm_audio::disperser::DISPERSER => 6.5,
-        flm_audio::chroma::CHROMA => 13.75,
+        flm_audio::chroma::CHROMA => 16.9,
         _ => return None,
     })
 }

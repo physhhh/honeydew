@@ -173,27 +173,28 @@ pub(in crate::panels) fn panel() -> Option<Panel> {
         vstack([
             hstack([spinner(ENV_SWITCH, "Env").items(&ENV_NAMES).w(Size::U(4.0))]).h(Size::U(0.9)),
             display(44).h(Size::U(3.5)).draw(env_grid),
-            env_row(45, "Amp", AMP_ATTACK, AMP_DECAY, AMP_SUSTAIN, AMP_RELEASE).h(Size::U(2.62)),
-            env_row(50, "Flt", FILTER_ATTACK, FILTER_DECAY, FILTER_SUSTAIN, FILTER_RELEASE).h(Size::U(2.62)),
-            env_row(55, "Env 3", ENV3_ATTACK, ENV3_DECAY, ENV3_SUSTAIN, ENV3_RELEASE).h(Size::U(2.62)),
-            env_row(60, "Env 4", ENV4_ATTACK, ENV4_DECAY, ENV4_SUSTAIN, ENV4_RELEASE).h(Size::U(2.62)),
+            env_row(45, "Amp", AMP_ATTACK, AMP_DECAY, AMP_SUSTAIN, AMP_RELEASE).show(Show::Setting(ENV_SWITCH, 0)).h(Size::U(2.62)),
+            env_row(50, "Flt", FILTER_ATTACK, FILTER_DECAY, FILTER_SUSTAIN, FILTER_RELEASE).show(Show::Setting(ENV_SWITCH, 1)).h(Size::U(2.62)),
+            env_row(55, "Env 3", ENV3_ATTACK, ENV3_DECAY, ENV3_SUSTAIN, ENV3_RELEASE).show(Show::Setting(ENV_SWITCH, 2)).h(Size::U(2.62)),
+            env_row(60, "Env 4", ENV4_ATTACK, ENV4_DECAY, ENV4_SUSTAIN, ENV4_RELEASE).show(Show::Setting(ENV_SWITCH, 3)).h(Size::U(2.62)),
         ])
         .show(Show::Tab(4)),
         // LFO: the switcher, the selected LFO's draggable wave, then the five rows.
         vstack([
             hstack([spinner(LFO_SWITCH, "LFO").items(&LFO_NAMES).w(Size::U(4.0))]).h(Size::U(0.9)),
             display(66).h(Size::U(3.0)).draw(lfo_grid),
-            lfo_row(67, "LFO 1", LFO_WAVE, LFO_RATE, LFO_BEATS).h(Size::U(2.62)),
+            lfo_row(67, "LFO 1", LFO_WAVE, LFO_RATE, LFO_BEATS).show(Show::Setting(LFO_SWITCH, 0)).h(Size::U(2.62)),
             hstack([
                 vknob(71, "Amt").p(LFO_AMOUNT),
                 vknob(72, "Fade").p(LFO_FADE),
                 menu_button(73, "Mode").p(LFO_SYNC),
                 toggle(74, "Audio").p(LFO_AUDIO_RATE),
             ])
+            .show(Show::Setting(LFO_SWITCH, 0))
             .h(Size::U(2.62)),
-            lfo_row(75, "LFO 2", LFO2_WAVE, LFO2_RATE, LFO2_BEATS).h(Size::U(2.62)),
-            lfo_row(79, "LFO 3", LFO3_WAVE, LFO3_RATE, LFO3_BEATS).h(Size::U(2.62)),
-            lfo_row(83, "LFO 4", LFO4_WAVE, LFO4_RATE, LFO4_BEATS).h(Size::U(2.62)),
+            lfo_row(75, "LFO 2", LFO2_WAVE, LFO2_RATE, LFO2_BEATS).show(Show::Setting(LFO_SWITCH, 1)).h(Size::U(2.62)),
+            lfo_row(79, "LFO 3", LFO3_WAVE, LFO3_RATE, LFO3_BEATS).show(Show::Setting(LFO_SWITCH, 2)).h(Size::U(2.62)),
+            lfo_row(83, "LFO 4", LFO4_WAVE, LFO4_RATE, LFO4_BEATS).show(Show::Setting(LFO_SWITCH, 3)).h(Size::U(2.62)),
         ])
         .show(Show::Tab(5)),
         // VOICE: the keyboard row and the FM/RM amounts.
@@ -240,7 +241,7 @@ fn vital_modulation(params: &[f32], index: usize, time: f32, tempo: f64) -> f32 
         if destination_of(params[MATRIX_DEST[row]]) != index {
             continue;
         }
-        let amount = params[MATRIX_AMOUNT[row]] * 2.0 - 1.0;
+        let amount = params[MATRIX_AMOUNT[row]];
         if amount.abs() < 1e-6 {
             continue;
         }
@@ -536,43 +537,72 @@ fn lfo_grid(
 /// The filter's response curve: a low-pass slope for the two ladder styles, a notch for the notch styles, a peak
 /// ring for the peak and a shelf for the shelving style, each with a resonance bump at the cutoff.
 fn filter_curve(ui: &mut Ui, cx: &UiCtx, _id: Id, r: Rect, module: &mut ModuleInstance, _state: &mut PanelState, _ink: Color32) -> Vec<usize> {
-    let (cut, res, style) = (module.params[FILTER_CUTOFF], module.params[FILTER_RESONANCE], module.params[FILTER_STYLE]);
+    let (cut, res, style, model) = (
+        module.params[FILTER_CUTOFF],
+        module.params[FILTER_RESONANCE],
+        module.params[FILTER_STYLE],
+        module.params[FILTER_MODEL],
+    );
     let top = r.top() + r.height() * 0.18;
     let bottom = r.bottom();
     let cut_x = r.left() + (0.12 + 0.72 * cut) * r.width();
     let s = (style * 5.0).round() as usize;
+    let m = (model * 7.0).round() as usize;
     let n = 48;
     let mut points = Vec::with_capacity(n + 1);
     for i in 0..=n {
         let x = r.left() + (i as f32 / n as f32) * r.width();
-        let y = match s {
-            // The two low-pass slopes, the second steeper.
-            0 | 1 => {
-                let slope = if s == 0 { 0.6 } else { 1.1 };
-                if x <= cut_x {
-                    top
-                } else {
-                    top + (bottom - top) * ((x - cut_x) / (r.width() * slope)).min(1.0)
+        let t = i as f32 / n as f32;
+        let y = match m {
+            // Formant: three vowel bumps, slid by the cutoff and brightened by the resonance.
+            5 => {
+                let bump = |center: f32| (-((t - center) / 0.07).powi(2)).exp();
+                top + (bottom - top)
+                    * (0.6 * bump(0.25 + 0.2 * cut) + 0.9 * bump(0.5 + 0.2 * cut) + 0.5 * bump(0.75 + 0.2 * cut))
+                        .min(1.0)
+            }
+            // Comb: evenly spaced teeth, denser with the cutoff, deeper with the resonance.
+            6 => {
+                let teeth = (4.0 + 8.0 * cut).max(4.0);
+                let phase = (t * teeth * 2.0 * std::f32::consts::PI).cos();
+                top + (bottom - top) * (0.5 + 0.5 * phase * (0.6 + 0.4 * res))
+            }
+            // Phase: marching notches, deepening with the resonance.
+            7 => {
+                let notches = (3.0 + 6.0 * cut).max(3.0);
+                let dip = 1.0 - (-((((t * notches + 0.5) % 1.0) - 0.5) / 0.06).powi(2)).exp();
+                top + (bottom - top) * dip * (0.5 + 0.5 * res)
+            }
+            // The low-pass models keep the style's curve.
+            _ => match s {
+                // The two low-pass slopes, the second steeper.
+                0 | 1 => {
+                    let slope = if s == 0 { 0.6 } else { 1.1 };
+                    if x <= cut_x {
+                        top
+                    } else {
+                        top + (bottom - top) * ((x - cut_x) / (r.width() * slope)).min(1.0)
+                    }
                 }
-            }
-            // The notch styles dip at the cutoff; the resonance deepens the dip.
-            2 | 3 => {
-                let depth = 0.35 + 0.5 * res;
-                top + (bottom - top) * (depth * (-((x - cut_x) / (r.width() * 0.08)).powi(2)).exp() + (1.0 - depth))
-            }
-            // The peak rings at the cutoff.
-            4 => {
-                let bump = 0.3 + 0.6 * res;
-                top + (bottom - top) * (1.0 - bump * (-((x - cut_x) / (r.width() * 0.08)).powi(2)).exp())
-            }
-            // The shelf: flat either side of the cutoff.
-            _ => {
-                if x <= cut_x {
-                    top
-                } else {
-                    top + (bottom - top) * 0.5
+                // The notch styles dip at the cutoff; the resonance deepens the dip.
+                2 | 3 => {
+                    let depth = 0.35 + 0.5 * res;
+                    top + (bottom - top) * (depth * (-((x - cut_x) / (r.width() * 0.08)).powi(2)).exp() + (1.0 - depth))
                 }
-            }
+                // The peak rings at the cutoff.
+                4 => {
+                    let bump = 0.3 + 0.6 * res;
+                    top + (bottom - top) * (1.0 - bump * (-((x - cut_x) / (r.width() * 0.08)).powi(2)).exp())
+                }
+                // The shelf: flat either side of the cutoff.
+                _ => {
+                    if x <= cut_x {
+                        top
+                    } else {
+                        top + (bottom - top) * 0.5
+                    }
+                }
+            },
         };
         points.push(pos2(x, y));
     }
@@ -621,7 +651,7 @@ fn morph_amt_3(params: &[f32], v: f32) -> String {
 
 #[cfg(test)]
 pub const REFERENCE: Reference = Reference {
-    size: [14.0, 18.5],
+    size: [14.0, 11.75],
     settings: &[(43, 0.0), (65, 0.0)],
     cases: &[
         Case {
@@ -706,10 +736,10 @@ pub const REFERENCE: Reference = Reference {
             ],
         },
         Case {
-            name: "ENV",
+            name: "Amp",
             tab: 4,
             params: &[],
-            settings: &[],
+            settings: &[(43, 0.0), (65, 0.0)],
             flags: &[],
             rows: &[
                 row(1, Widget::Tabs, TABS, [0.0, 0.0, 14.0, 1.25]).h(Size::U(1.25)),
@@ -718,30 +748,67 @@ pub const REFERENCE: Reference = Reference {
                 row(45, Widget::Text, "Amp", [0.0, 5.65, 1.2, 2.62]).w(Size::U(1.2)),
                 row(46, Widget::Knob, "A", [1.2, 5.65, 3.2, 2.62]).p(12),
                 row(47, Widget::Knob, "D", [4.4, 5.65, 3.2, 2.62]).p(13),
-                row(48, Widget::Knob, "S", [7.6, 5.65, 3.2, 2.62]).p(14),
+                row(48, Widget::Knob, "S", [7.6000000000000005, 5.65, 3.2, 2.62]).p(14),
                 row(49, Widget::Knob, "R", [10.8, 5.65, 3.2, 2.62]).p(15),
-                row(50, Widget::Text, "Flt", [0.0, 8.27, 1.2, 2.62]).w(Size::U(1.2)),
-                row(51, Widget::Knob, "A", [1.2, 8.27, 3.2, 2.62]).p(16),
-                row(52, Widget::Knob, "D", [4.4, 8.27, 3.2, 2.62]).p(17),
-                row(53, Widget::Knob, "S", [7.6, 8.27, 3.2, 2.62]).p(18),
-                row(54, Widget::Knob, "R", [10.8, 8.27, 3.2, 2.62]).p(19),
-                row(55, Widget::Text, "Env 3", [0.0, 10.89, 1.2, 2.62]).w(Size::U(1.2)),
-                row(56, Widget::Knob, "A", [1.2, 10.89, 3.2, 2.62]).p(82),
-                row(57, Widget::Knob, "D", [4.4, 10.89, 3.2, 2.62]).p(83),
-                row(58, Widget::Knob, "S", [7.6, 10.89, 3.2, 2.62]).p(84),
-                row(59, Widget::Knob, "R", [10.8, 10.89, 3.2, 2.62]).p(85),
-                row(60, Widget::Text, "Env 4", [0.0, 13.51, 1.2, 2.62]).w(Size::U(1.2)),
-                row(61, Widget::Knob, "A", [1.2, 13.51, 3.2, 2.62]).p(86),
-                row(62, Widget::Knob, "D", [4.4, 13.51, 3.2, 2.62]).p(87),
-                row(63, Widget::Knob, "S", [7.6, 13.51, 3.2, 2.62]).p(88),
-                row(64, Widget::Knob, "R", [10.8, 13.51, 3.2, 2.62]).p(89),
             ],
         },
         Case {
-            name: "LFO",
+            name: "Flt",
+            tab: 4,
+            params: &[],
+            settings: &[(43, 1.0), (65, 0.0)],
+            flags: &[],
+            rows: &[
+                row(1, Widget::Tabs, TABS, [0.0, 0.0, 14.0, 1.25]).h(Size::U(1.25)),
+                row(43, Widget::Spinner, "Env", [0.0, 1.25, 4.0, 0.9]).w(Size::U(4.0)).items("Amp · Flt · Env 3 · Env 4"),
+                row(44, Widget::Display, "", [0.0, 2.15, 14.0, 3.5]).h(Size::U(3.5)),
+                row(50, Widget::Text, "Flt", [0.0, 5.65, 1.2, 2.62]).w(Size::U(1.2)),
+                row(51, Widget::Knob, "A", [1.2, 5.65, 3.2, 2.62]).p(16),
+                row(52, Widget::Knob, "D", [4.4, 5.65, 3.2, 2.62]).p(17),
+                row(53, Widget::Knob, "S", [7.6000000000000005, 5.65, 3.2, 2.62]).p(18),
+                row(54, Widget::Knob, "R", [10.8, 5.65, 3.2, 2.62]).p(19),
+            ],
+        },
+        Case {
+            name: "Env 3",
+            tab: 4,
+            params: &[],
+            settings: &[(43, 2.0), (65, 0.0)],
+            flags: &[],
+            rows: &[
+                row(1, Widget::Tabs, TABS, [0.0, 0.0, 14.0, 1.25]).h(Size::U(1.25)),
+                row(43, Widget::Spinner, "Env", [0.0, 1.25, 4.0, 0.9]).w(Size::U(4.0)).items("Amp · Flt · Env 3 · Env 4"),
+                row(44, Widget::Display, "", [0.0, 2.15, 14.0, 3.5]).h(Size::U(3.5)),
+                row(55, Widget::Text, "Env 3", [0.0, 5.65, 1.2, 2.62]).w(Size::U(1.2)),
+                row(56, Widget::Knob, "A", [1.2, 5.65, 3.2, 2.62]).p(82),
+                row(57, Widget::Knob, "D", [4.4, 5.65, 3.2, 2.62]).p(83),
+                row(58, Widget::Knob, "S", [7.6000000000000005, 5.65, 3.2, 2.62]).p(84),
+                row(59, Widget::Knob, "R", [10.8, 5.65, 3.2, 2.62]).p(85),
+            ],
+        },
+        Case {
+            name: "Env 4",
+            tab: 4,
+            params: &[],
+            settings: &[(43, 3.0), (65, 0.0)],
+            flags: &[],
+            rows: &[
+                row(1, Widget::Tabs, TABS, [0.0, 0.0, 14.0, 1.25]).h(Size::U(1.25)),
+                row(43, Widget::Spinner, "Env", [0.0, 1.25, 4.0, 0.9]).w(Size::U(4.0)).items("Amp · Flt · Env 3 · Env 4"),
+                row(44, Widget::Display, "", [0.0, 2.15, 14.0, 3.5]).h(Size::U(3.5)),
+                row(60, Widget::Text, "Env 4", [0.0, 5.65, 1.2, 2.62]).w(Size::U(1.2)),
+                row(61, Widget::Knob, "A", [1.2, 5.65, 3.2, 2.62]).p(86),
+                row(62, Widget::Knob, "D", [4.4, 5.65, 3.2, 2.62]).p(87),
+                row(63, Widget::Knob, "S", [7.6000000000000005, 5.65, 3.2, 2.62]).p(88),
+                row(64, Widget::Knob, "R", [10.8, 5.65, 3.2, 2.62]).p(89),
+            ],
+        },
+
+        Case {
+            name: "LFO 1",
             tab: 5,
             params: &[],
-            settings: &[],
+            settings: &[(43, 0.0), (65, 0.0)],
             flags: &[],
             rows: &[
                 row(1, Widget::Tabs, TABS, [0.0, 0.0, 14.0, 1.25]).h(Size::U(1.25)),
@@ -755,20 +822,57 @@ pub const REFERENCE: Reference = Reference {
                 row(72, Widget::Knob, "Fade", [3.5, 7.77, 3.5, 2.62]).p(22),
                 row(73, Widget::MenuButton, "Mode", [7.0, 7.77, 3.5, 2.62]).p(43),
                 row(74, Widget::Toggle, "Audio", [10.5, 7.77, 3.5, 2.62]).p(46),
-                row(75, Widget::Text, "LFO 2", [0.0, 10.39, 1.2, 2.62]).w(Size::U(1.2)),
-                row(76, Widget::MenuButton, "Wave", [1.2, 10.39, 4.26, 2.62]).p(90),
-                row(77, Widget::Knob, "Rate", [5.46, 10.39, 4.27, 2.62]).p(91),
-                row(78, Widget::MenuButton, "Beats", [9.73, 10.39, 4.27, 2.62]).p(92),
-                row(79, Widget::Text, "LFO 3", [0.0, 13.01, 1.2, 2.62]).w(Size::U(1.2)),
-                row(80, Widget::MenuButton, "Wave", [1.2, 13.01, 4.26, 2.62]).p(93),
-                row(81, Widget::Knob, "Rate", [5.46, 13.01, 4.27, 2.62]).p(94),
-                row(82, Widget::MenuButton, "Beats", [9.73, 13.01, 4.27, 2.62]).p(95),
-                row(83, Widget::Text, "LFO 4", [0.0, 15.63, 1.2, 2.62]).w(Size::U(1.2)),
-                row(84, Widget::MenuButton, "Wave", [1.2, 15.63, 4.26, 2.62]).p(96),
-                row(85, Widget::Knob, "Rate", [5.46, 15.63, 4.27, 2.62]).p(97),
-                row(86, Widget::MenuButton, "Beats", [9.73, 15.63, 4.27, 2.62]).p(98),
             ],
         },
+        Case {
+            name: "LFO 2",
+            tab: 5,
+            params: &[],
+            settings: &[(43, 0.0), (65, 1.0)],
+            flags: &[],
+            rows: &[
+                row(1, Widget::Tabs, TABS, [0.0, 0.0, 14.0, 1.25]).h(Size::U(1.25)),
+                row(65, Widget::Spinner, "LFO", [0.0, 1.25, 4.0, 0.9]).w(Size::U(4.0)).items("LFO 1 · LFO 2 · LFO 3 · LFO 4"),
+                row(66, Widget::Display, "", [0.0, 2.15, 14.0, 3.0]).h(Size::U(3.0)),
+                row(75, Widget::Text, "LFO 2", [0.0, 5.15, 1.2, 2.62]).w(Size::U(1.2)),
+                row(76, Widget::MenuButton, "Wave", [1.2, 5.15, 4.26, 2.62]).p(90),
+                row(77, Widget::Knob, "Rate", [5.46, 5.15, 4.27, 2.62]).p(91),
+                row(78, Widget::MenuButton, "Beats", [9.73, 5.15, 4.27, 2.62]).p(92),
+            ],
+        },
+        Case {
+            name: "LFO 3",
+            tab: 5,
+            params: &[],
+            settings: &[(43, 0.0), (65, 2.0)],
+            flags: &[],
+            rows: &[
+                row(1, Widget::Tabs, TABS, [0.0, 0.0, 14.0, 1.25]).h(Size::U(1.25)),
+                row(65, Widget::Spinner, "LFO", [0.0, 1.25, 4.0, 0.9]).w(Size::U(4.0)).items("LFO 1 · LFO 2 · LFO 3 · LFO 4"),
+                row(66, Widget::Display, "", [0.0, 2.15, 14.0, 3.0]).h(Size::U(3.0)),
+                row(79, Widget::Text, "LFO 3", [0.0, 5.15, 1.2, 2.62]).w(Size::U(1.2)),
+                row(80, Widget::MenuButton, "Wave", [1.2, 5.15, 4.26, 2.62]).p(93),
+                row(81, Widget::Knob, "Rate", [5.46, 5.15, 4.27, 2.62]).p(94),
+                row(82, Widget::MenuButton, "Beats", [9.73, 5.15, 4.27, 2.62]).p(95),
+            ],
+        },
+        Case {
+            name: "LFO 4",
+            tab: 5,
+            params: &[],
+            settings: &[(43, 0.0), (65, 3.0)],
+            flags: &[],
+            rows: &[
+                row(1, Widget::Tabs, TABS, [0.0, 0.0, 14.0, 1.25]).h(Size::U(1.25)),
+                row(65, Widget::Spinner, "LFO", [0.0, 1.25, 4.0, 0.9]).w(Size::U(4.0)).items("LFO 1 · LFO 2 · LFO 3 · LFO 4"),
+                row(66, Widget::Display, "", [0.0, 2.15, 14.0, 3.0]).h(Size::U(3.0)),
+                row(83, Widget::Text, "LFO 4", [0.0, 5.15, 1.2, 2.62]).w(Size::U(1.2)),
+                row(84, Widget::MenuButton, "Wave", [1.2, 5.15, 4.26, 2.62]).p(96),
+                row(85, Widget::Knob, "Rate", [5.46, 5.15, 4.27, 2.62]).p(97),
+                row(86, Widget::MenuButton, "Beats", [9.73, 5.15, 4.27, 2.62]).p(98),
+            ],
+        },
+
         Case {
             name: "VOICE",
             tab: 6,
